@@ -5,6 +5,7 @@ on:
     branches:
       - main
     paths: &filterPaths
+      - ".github/**"
       - "charts/**"
       - "legacy-deployments/**"
       - "util/render-chart**"
@@ -65,7 +66,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add clusters/
+          git add legacy/
           if git diff --staged --quiet; then
             echo "No changes to rendered manifests."
             exit 0
