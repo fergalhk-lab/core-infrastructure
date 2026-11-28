@@ -2,6 +2,7 @@ package renderer
 
 import (
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"os/exec"
@@ -11,8 +12,9 @@ import (
 )
 
 // Render writes the config values to a temp file, runs helm template, then
-// appends any top-level extraObjects as additional YAML documents.
-func Render(cfg *config.Config) error {
+// appends any top-level extraObjects as additional YAML documents. Output goes
+// to w. Helm stderr stays on os.Stderr.
+func Render(cfg *config.Config, w io.Writer) error {
 	var valuesYAML []byte
 	if cfg.Values == nil {
 		valuesYAML = []byte("{}\n")
@@ -53,7 +55,7 @@ func Render(cfg *config.Config) error {
 
 	cmd := exec.Command("helm", args...)
 	cmd.Dir = workDir
-	cmd.Stdout = os.Stdout
+	cmd.Stdout = w
 	cmd.Stderr = os.Stderr
 
 	if err := cmd.Run(); err != nil {
@@ -65,10 +67,10 @@ func Render(cfg *config.Config) error {
 		if err != nil {
 			return fmt.Errorf("marshaling extra object: %w", err)
 		}
-		if _, err := fmt.Fprint(os.Stdout, "---\n"); err != nil {
+		if _, err := fmt.Fprint(w, "---\n"); err != nil {
 			return fmt.Errorf("writing extra object separator: %w", err)
 		}
-		if _, err := os.Stdout.Write(data); err != nil {
+		if _, err := w.Write(data); err != nil {
 			return fmt.Errorf("writing extra object: %w", err)
 		}
 	}

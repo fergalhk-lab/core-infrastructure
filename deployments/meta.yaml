@@ -1,0 +1,5 @@
+groups:
+  - name: management
+    clusterSelector:
+      matchLabels:
+        cluster-type: management

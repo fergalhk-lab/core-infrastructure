@@ -23,7 +23,7 @@ func main() {
 		log.Fatalf("Error: %s", err)
 	}
 
-	if err := renderer.Render(cfg); err != nil {
+	if err := renderer.Render(cfg, os.Stdout); err != nil {
 		log.Fatalf("Error: %s", err)
 	}
 }

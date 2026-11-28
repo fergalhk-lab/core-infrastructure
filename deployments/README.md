@@ -1,0 +1,86 @@
+# Deployments
+
+This directory holds the Helm chart configs for the apps that ArgoCD deploys.
+A pipeline renders each chart to plain YAML and pushes the YAML to the `k8s-deployments` repo.
+ArgoCD deploys from that repo.
+Apps are organised in groups, and each group binds to clusters through a label selector.
+All clusters in a group get identical manifests.
+
+## Source layout
+
+```
+deployments/
+  meta.yaml                    # lists the groups
+  {group}/charts/{app}.yaml    # one chart config for each app
+```
+
+## meta.yaml
+
+`meta.yaml` has one top-level key, `groups`.
+Each entry in `groups` has these fields:
+
+- `name`: the group name. It is also the name of the group directory.
+- `clusterSelector`: a Kubernetes label selector. ArgoCD deploys the group to every cluster that matches.
+
+The loader enforces these rules:
+
+- There is at least one group.
+- Each group name is a DNS label of 63 characters or fewer.
+- Group names are unique.
+- `clusterSelector` has only the keys `matchLabels` and `matchExpressions`.
+- At least one of `matchLabels` and `matchExpressions` has an entry.
+- Unknown keys in `meta.yaml` are an error.
+- Each directory in `deployments/` is a group in `meta.yaml`.
+
+A group without a directory, or without a `charts/` directory, is valid.
+It deploys no apps.
+
+## From group to Application
+
+The renderer writes two kinds of output:
+
+```
+appsets/{group}.yaml                 # one ArgoCD ApplicationSet for each group
+groups/{group}/{app}/manifest.yaml   # Namespace, then chart output, then extraObjects
+```
+
+The ApplicationSet matches every cluster that the group selector selects.
+It combines those clusters with each `groups/{group}/*` directory in the `k8s-deployments` repo.
+Each combination becomes one Application named `{group}-{cluster}-{app}`.
+For example, the `podinfo` app in the `management` group becomes `management-{cluster}-podinfo`.
+
+## Chart config
+
+Each app has one file, `deployments/{group}/charts/{app}.yaml`.
+The file name without `.yaml` must equal `name`.
+The app is deployed to a namespace with the same name, and the renderer creates that namespace.
+
+| Field | Meaning |
+|---|---|
+| `name` | The Helm release name and the namespace. Required. |
+| `chart.source` | A Helm repo URL, or a path to a local chart. A local path is relative to the config file. Required. |
+| `chart.name` | The chart name in the repo. Defaults to `name`. |
+| `chart.version` | The chart version. Required for a repo URL. |
+| `values` | Helm values. |
+| `extraObjects` | A list of extra Kubernetes objects. The renderer appends them after the chart output. |
+
+Example:
+
+```yaml
+name: podinfo
+chart:
+  source: https://stefanprodan.github.io/podinfo
+  version: 6.17.0
+values:
+  replicaCount: 1
+```
+
+## Render locally
+
+This command needs `helm` and network access for remote charts.
+
+```bash
+out="$(mktemp -d)"
+go run ./util/render-deployments -deployments deployments -output "$out"
+find "$out" -type f | sort
+```
