@@ -4,7 +4,7 @@ chart:
 values:
   image:
     repository: 740994137039.dkr.ecr.eu-west-1.amazonaws.com/capi-argocd-bootstrapper
-    tag: 8ce566c3b76058e9f5c9e68614d76bb7b2be1ee5
+    tag: cad7333a346e9c3becb94fbf18e6418c788891a1
     pullPolicy: IfNotPresent
   argoCDNamespace: argocd
   resources:
