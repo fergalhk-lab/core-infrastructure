@@ -1,4 +1,5 @@
 name: hccm
+namespace: kube-system
 chart:
   source: https://charts.hetzner.cloud
   name: hcloud-cloud-controller-manager

@@ -17,6 +17,7 @@ type Config struct {
 	Chart        ChartConfig      `json:"chart"`
 	Values       map[string]any   `json:"values"`
 	ExtraObjects []map[string]any `json:"extraObjects"`
+	Namespace    string           `json:"namespace"` // defaults to Name
 	// ConfigDir is the directory containing the config file; set by ParseConfig.
 	ConfigDir string `json:"-"`
 }
@@ -41,7 +42,11 @@ func (c *Config) ChartName() string {
 	return c.Name
 }
 
-func (c *Config) Namespace() string {
+func (c *Config) GetNamespace() string {
+	if c.Namespace != "" {
+		return c.Namespace
+	}
+
 	return c.Name
 }
 
