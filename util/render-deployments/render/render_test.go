@@ -59,7 +59,7 @@ func TestGroup_WritesAppSetAndManifest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: app-a\n---\nkind: Fake\n"
+	want := "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: app-a\n  annotations:\n    argocd.argoproj.io/sync-options: Prune=false\n---\nkind: Fake\n"
 	if string(got) != want {
 		t.Errorf("manifest = %q, want %q", got, want)
 	}

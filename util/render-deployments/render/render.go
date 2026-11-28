@@ -66,7 +66,7 @@ func renderApp(cfgPath, outputDir, group string, renderChart ChartFunc) error {
 
 	var buf bytes.Buffer
 	if cfg.CreateNamespace() {
-		fmt.Fprintf(&buf, "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: %s\n---\n", cfg.GetNamespace())
+		fmt.Fprintf(&buf, "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: %s\n  annotations:\n    argocd.argoproj.io/sync-options: Prune=false\n---\n", cfg.GetNamespace())
 	}
 	if err := renderChart(cfg, &buf); err != nil {
 		return fmt.Errorf("rendering chart: %w", err)
