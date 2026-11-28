@@ -39,6 +39,8 @@ Charts in `deployments/` become Kubernetes manifests in a second repository, `fe
 
 There is no rebase step. If the branch conflicts with `main`, GitHub does not start the job.
 
+**Permissions.** The `render-and-push` job can request the OIDC token, because its GitHub App token action assumes the AWS role. The `pr-diff` job cannot request it. Only `pr-diff` can write to pull requests.
+
 **How ArgoCD finds the output.** `cluster-bootstrap/application-deployments.yaml` is an Application named `deployments`.
 
 - It syncs the `appsets` path of `k8s-deployments` into the `argocd` namespace. The sync policy is automated with `prune` and `selfHeal`.

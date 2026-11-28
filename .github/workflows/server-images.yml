@@ -12,7 +12,6 @@ on:
   workflow_dispatch:
 
 permissions:
-  id-token: write
   contents: read
 
 jobs:
@@ -21,7 +20,7 @@ jobs:
     outputs:
       projects: ${{ steps.read.outputs.projects }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 1
 
@@ -34,27 +33,27 @@ jobs:
   detect-changes:
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.changed.outputs.all_changed_files }}
-      has_changes: ${{ steps.changed.outputs.any_changed }}
+      matrix: ${{ steps.changed.outputs.matrix }}
+      has_changes: ${{ steps.changed.outputs.has_changes }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
       - name: Get changed directories
         id: changed
-        uses: tj-actions/changed-files@v47
-        with:
-          files: images/server/*/**
-          dir_names: true
-          dir_names_max_depth: 3
-          matrix: true
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: .github/scripts/detect-image-changes.sh
 
   build:
     needs: [detect-changes, get-projects]
     if: needs.detect-changes.outputs.has_changes == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -62,7 +61,7 @@ jobs:
         project: ${{ fromJSON(needs.get-projects.outputs.projects) }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Build packer image
         uses: ./.github/actions/packer-build

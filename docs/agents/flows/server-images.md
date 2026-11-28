@@ -2,6 +2,7 @@
 sources:
   - images/server/
   - .github/workflows/server-images.yml
+  - .github/scripts/detect-image-changes.sh
   - .github/actions/packer-build/
   - .github/actions/get-hcloud-token/
   - .github/workflows/reap-orphaned-build-servers.yml
@@ -23,7 +24,16 @@ Packer builds a Hetzner snapshot that already holds k3s and its helpers. The man
 - A push to `main` changes a file under `images/server/`.
 - A person starts it by hand with `workflow_dispatch`.
 
-The `detect-changes` job lists the changed image directories, to a depth of three. See `images/server/` for the directories. The `get-projects` job reads the keys of `projects` in `config/hetzner.yaml`. The `build` job runs once for each pair of directory and Hetzner project.
+The `detect-changes` job runs `.github/scripts/detect-image-changes.sh`. The script returns the image directories to build.
+
+- On a pull request, it returns each directory below `images/server/` with a file that differs from the base branch.
+- On a push, it returns each directory below `images/server/` with a file that changed between the commits before and after the push.
+- On a push with an unknown before-commit, it returns every image directory.
+- On a manual run, it returns every image directory.
+
+A changed directory appears in the matrix if it still exists. It needs no `*.pkr.hcl` file. The script counts a renamed file as a change in the source directory and in the destination directory. A deleted directory is not in the matrix. An image directory is a directory under `images/server/` that holds a `*.pkr.hcl` file. Only the every-directory cases use that filter. See `images/server/` for the directories.
+
+The `get-projects` job reads the keys of `projects` in `config/hetzner.yaml`. The `build` job runs once for each pair of directory and Hetzner project.
 
 Pull requests build the image but do not keep it. Only a build on `main` saves the snapshot. The workflow passes `save_snapshot` as true when the ref is `refs/heads/main`. The Packer variable `save_snapshot` defaults to false.
 
@@ -50,6 +60,8 @@ Pull requests build the image but do not keep it. Only a build on `main` saves t
 
 **How Terraform selects the image.** `foundation/hetzner/management/bootstrap/_data-hetzner.tf` looks up an `hcloud_image`. The selector is `instance=k3s,version=<image_version>`. The value comes from `locals.management_k8s.image_version` in `k8s.tf`. A person copies the build time of the new snapshot into that local. A new snapshot is therefore never used until someone edits the local. The edit affects only a server that Terraform creates after it.
 
+Only the `build` job and the `reap` job can request the OIDC token. The other jobs in both workflows cannot.
+
 **The reaper.** `.github/workflows/reap-orphaned-build-servers.yml` runs on the schedule in the file and on demand. It runs once for each Hetzner project. It runs `go run ./util/reap-orphaned-servers` with the selector `type=packer-build` and the `-max-age` value in the file. See [../components/go-utilities.md](../components/go-utilities.md).
 
 A server is orphaned when two conditions hold. It matches the label selector. Its age is greater than the maximum age. Age is the time since the server was created. The reaper skips younger servers. It deletes servers that carry the label that Packer puts on its build server.
@@ -65,6 +77,8 @@ A server is orphaned when two conditions hold. It matches the label selector. It
 ## Intent
 
 - Pull requests build without saving, so a change is tested without adding snapshots. Evidence: commit 00462b6 added the `save_snapshot` variable with a description that says so.
+- A manual run builds each image directory. Evidence: statement from the user, 2026-11-28.
+- The workflow uses a local script and not an external action, so that a compromised action cannot change the build. Evidence: statement from the user, 2026-11-28.
 - Unknown. Why the reaper exists. The commit 00462b6 ("initial") gives no reason.
 - Unknown. Why the baked binary is installed at first start and not during the build.
 - Unknown. Why the reaper age limit and the schedule have their values.
@@ -79,3 +93,4 @@ A server is orphaned when two conditions hold. It matches the label selector. It
 - `get-hcloud-token` hard-codes the role ARN in the action file. The account ID is in that file.
 - The playbook hard-codes the Go version for the temporary toolchain. It does not read it from `go.mod`.
 - The build job matrix runs once for each Hetzner project. Adding a project to `config/hetzner.yaml` builds and saves a snapshot in it.
+- A manual run on `main` saves a new snapshot in each Hetzner project.
