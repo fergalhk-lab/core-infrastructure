@@ -18,7 +18,7 @@ No root module uses `terraform_remote_state`. Modules pass data to each other in
 - Through AWS SSM parameters. `common/tfmodules/k8s/cluster` writes them and `common/tfmodules/k8s/pod-role` reads them.
 - Through data sources that look up an object by name, such as an IAM OIDC provider, an S3 bucket, a Cloudflare zone or a Hetzner image.
 
-Nothing enforces an order between modules. The "Apply order" section below gives the order of dependency only. The pipeline runs all selected modules in parallel. See [../flows/terraform-pipeline.md](../flows/terraform-pipeline.md).
+Nothing enforces an order between modules. The "Dependency order" section below gives the order of dependency only. The pipeline runs all selected modules in parallel. See [../flows/terraform-pipeline.md](../flows/terraform-pipeline.md).
 
 ### foundation/terraform-state-backend
 
@@ -66,7 +66,7 @@ Nothing enforces an order between modules. The "Apply order" section below gives
 - Reads: the SSM parameters of the cluster, through `pod-role`.
 - Needs: `foundation/hetzner/management/bootstrap`.
 
-## Apply order
+### Dependency order
 
 This is the order of dependency, not an enforced order. The state backend and `foundation/aws/platform` depend on each other, so the first apply cannot follow it strictly. Use this order for a first apply:
 
@@ -81,6 +81,7 @@ This is the order of dependency, not an enforced order. The state backend and `f
 - [../flows/terraform-pipeline.md](../flows/terraform-pipeline.md) runs these modules.
 - [../flows/auth-and-identity.md](../flows/auth-and-identity.md) explains the roles and trust that these modules create.
 - [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md) uses the `bootstrap` module to start the cluster.
+- [../flows/rendered-manifests.md](../flows/rendered-manifests.md) relies on the webhook that `foundation/github/org` creates.
 - [common-tfmodules.md](common-tfmodules.md) describes the shared modules that these modules call.
 - [config.md](config.md) describes the `meta` values that these modules read.
 - [../conventions.md](../conventions.md) gives the file names that each module uses.

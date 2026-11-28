@@ -22,7 +22,7 @@ Charts in `legacy-deployments/` become Kubernetes manifests in a second reposito
 1. Edit or add `legacy-deployments/{cluster}/charts/{app}.yaml`. The syntax is in [../components/render-chart.md](../components/render-chart.md).
 2. Open a pull request. The `pr-diff` job posts the difference in the rendered output as a comment.
 3. Merge to `main`. The `render-and-push` job renders every chart and pushes the result to `k8s-deployments`.
-4. ArgoCD finds the new or changed files and syncs them to the cluster.
+4. ArgoCD finds the new or changed files and syncs them to the cluster. `foundation/github/org/org.tf` creates a push webhook on `k8s-deployments` and the secret `argocd/webhook-secret`. `legacy-deployments/management/charts/argocd.yaml` reads that secret. See [../components/terraform-modules.md](../components/terraform-modules.md).
 
 **Render and push.** The `render-and-push` job runs on `push` to the default branch and on `workflow_dispatch`.
 
@@ -59,6 +59,7 @@ ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart c
 - [cluster-bootstrap.md](cluster-bootstrap.md) explains how the first ArgoCD install loads `applicationset-legacy.yaml`.
 - [../components/capi-argocd-bootstrapper.md](../components/capi-argocd-bootstrapper.md) and [../components/cluster-chart.md](../components/cluster-chart.md) are local charts that the manifests in `legacy-deployments/` can name as their source.
 - [../components/go-utilities.md](../components/go-utilities.md) covers the Go module that `render-chart.sh` calls.
+- [../components/terraform-modules.md](../components/terraform-modules.md) describes `foundation/github/org`, which creates the webhook.
 - [auth-and-identity.md](auth-and-identity.md) covers the AWS role that the GitHub App token action assumes.
 
 ## Intent

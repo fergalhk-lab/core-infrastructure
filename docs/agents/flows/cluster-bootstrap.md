@@ -20,8 +20,8 @@ This page follows the management cluster from nothing to a cluster that manages 
 1. `network.tf` and `ssh.tf` create the Hetzner network and the SSH keys.
 2. `k8s.tf` creates the server. The image is a snapshot found by the label `instance=k3s` and the version in `locals.management_k8s.image_version`. [server-images.md](server-images.md) explains how the image is built.
 3. The `user_data` runs `/root/bootstrap-k3s.sh` with three arguments. They are the API hostname, the issuer hostname and the ARN of the ECR pull role.
-4. The script installs k3s and writes the ECR credential provider config. It waits for the API. It applies `oidc-anonymous-access.yaml` so that AWS can read the OIDC discovery endpoints.
-5. `k8s-aws-oidc.tf` creates the Cloudflare records and the IAM OIDC provider. See [auth-and-identity.md](auth-and-identity.md).
+4. The script writes the ECR credential provider config and then installs k3s. It waits for the API. It applies `oidc-anonymous-access.yaml` so that AWS can read the OIDC discovery endpoints. That manifest also creates a Traefik IngressRoute for the issuer hostname.
+5. `k8s.tf` and `k8s-aws-oidc.tf` create the two Cloudflare records. `k8s-aws-oidc.tf` creates the IAM OIDC provider. See [auth-and-identity.md](auth-and-identity.md).
 6. `ignore_changes = [image]` on the server means a new image version does not replace the running server.
 
 **Stage 2: manual ArgoCD install.** Nothing in the cluster exists to install ArgoCD, so a person does it. The steps are:
@@ -48,7 +48,7 @@ Evidence: statement from the user, 2026-11-28.
 ## Relationships
 
 - [server-images.md](server-images.md) builds the image that holds `bootstrap-k3s.sh`.
-- [auth-and-identity.md](auth-and-identity.md) explains the OIDC provider and the ECR pull role.
+- [auth-and-identity.md](auth-and-identity.md) explains the OIDC provider, the ECR pull role and the External Secrets role that the ArgoCD secrets depend on.
 - [rendered-manifests.md](rendered-manifests.md) explains how charts reach `k8s-deployments`.
 - [../components/render-chart.md](../components/render-chart.md) renders the first ArgoCD install.
 - [../components/capi-argocd-bootstrapper.md](../components/capi-argocd-bootstrapper.md) and [../components/cluster-chart.md](../components/cluster-chart.md) cover the CAPI charts.
@@ -66,7 +66,7 @@ Evidence: statement from the user, 2026-11-28.
 
 ## Gotchas
 
-- The `argocd` chart is the only chart that a person renders by hand, as the user described for the first install. Every later change goes through the pipeline. This is inferred from that statement.
+- The `argocd` chart is the only chart that a person renders by hand, Every later change goes through the pipeline. Inferred from the statement from the user, 2026-11-28: the `argocd` chart is the only chart that a person renders by hand.
 - ArgoCD needs the `external-secrets` chart before its ExternalSecrets resolve. Until then the repo credentials for `k8s-deployments` do not exist.
 - The `cluster-bootstrap/` directory holds only two files. Any new file there is synced into the `argocd` namespace.
 - The server name and the issuer name are in `locals.management_k8s`. Changing them changes the user data, the DNS records and the OIDC provider.

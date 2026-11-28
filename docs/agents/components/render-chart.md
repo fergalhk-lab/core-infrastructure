@@ -53,7 +53,7 @@ The output goes to standard output. Redirect it to a file to apply or compare it
 
 ## Relationships
 
-- [../flows/rendered-manifests.md](../flows/rendered-manifests.md) runs the wrapper for each chart on every pull request and every push to `main`.
+- [../flows/rendered-manifests.md](../flows/rendered-manifests.md) runs the wrapper for each chart on each pull request and each push to `main` that changes a trigger path.
 - [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md) uses the wrapper to render the first ArgoCD install by hand.
 - [capi-argocd-bootstrapper.md](capi-argocd-bootstrapper.md) and [cluster-chart.md](cluster-chart.md) are charts in this repository that a manifest can name as a local source.
 - [go-utilities.md](go-utilities.md) covers the Go module and how to run the tests.

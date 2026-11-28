@@ -48,9 +48,9 @@ Pull requests build the image but do not keep it. Only a build on `main` saves t
 
 **What `bootstrap-k3s.sh` does at first start.** Terraform user data calls it with three arguments. [cluster-bootstrap.md](cluster-bootstrap.md) describes the steps from the cluster's view. In short, the script installs k3s from the baked binary and waits for the API. It then applies the OIDC manifest. It sets `INSTALL_K3S_SKIP_DOWNLOAD`, so the installer script does not download the binary.
 
-**How Terraform selects the image.** `foundation/hetzner/management/bootstrap/_data-hetzner.tf` looks up an `hcloud_image`. The selector is `instance=k3s,version=<image_version>`. The value comes from `locals.management_k8s.image_version` in `k8s.tf`. A person copies the build time of the new snapshot into that local. A new snapshot is therefore never used until someone edits the local.
+**How Terraform selects the image.** `foundation/hetzner/management/bootstrap/_data-hetzner.tf` looks up an `hcloud_image`. The selector is `instance=k3s,version=<image_version>`. The value comes from `locals.management_k8s.image_version` in `k8s.tf`. A person copies the build time of the new snapshot into that local. A new snapshot is therefore never used until someone edits the local. The edit affects only a server that Terraform creates after it.
 
-**The reaper.** `.github/workflows/reap-orphaned-build-servers.yml` runs every four hours and on demand. It runs once for each Hetzner project. It runs `go run ./util/reap-orphaned-servers` with the selector `type=packer-build` and `-max-age 2h`. See [../components/go-utilities.md](../components/go-utilities.md).
+**The reaper.** `.github/workflows/reap-orphaned-build-servers.yml` runs on the schedule in the file and on demand. It runs once for each Hetzner project. It runs `go run ./util/reap-orphaned-servers` with the selector `type=packer-build` and the `-max-age` value in the file. See [../components/go-utilities.md](../components/go-utilities.md).
 
 A server is orphaned when two conditions hold. It matches the label selector. Its age is greater than the maximum age. Age is the time since the server was created. The reaper skips younger servers. It deletes servers that carry the label that Packer puts on its build server.
 
@@ -67,14 +67,13 @@ A server is orphaned when two conditions hold. It matches the label selector. It
 - Pull requests build without saving, so a change is tested without adding snapshots. Evidence: commit 00462b6 added the `save_snapshot` variable with a description that says so.
 - Unknown. Why the reaper exists. The commit 00462b6 ("initial") gives no reason.
 - Unknown. Why the baked binary is installed at first start and not during the build.
-- Unknown. Why the reaper limit is two hours and the schedule is four hours.
+- Unknown. Why the reaper age limit and the schedule have their values.
 - Unknown. Why the Terraform selector pins a version and does not take the newest snapshot.
 - Unknown. Why `config/hetzner.yaml` has an empty map for the project `management`.
 
 ## Gotchas
 
-- A merge to `main` that changes `images/server/` creates a snapshot. It does not change the running server. Edit `image_version` in `k8s.tf` to use it.
-- The Terraform server ignores image changes. See [cluster-bootstrap.md](cluster-bootstrap.md).
+- A merge to `main` that changes `images/server/` creates a snapshot. Nothing uses it until someone edits `image_version` in `k8s.tf`. Even then only a new or replaced server boots from it, because the server ignores image changes. See [cluster-bootstrap.md](cluster-bootstrap.md).
 - `images/server/README.md` says to run Packer by hand with a token. The pipeline is the normal route.
 - The snapshot label `base` says `ubuntu-22.04`. The source image in `image.pkr.hcl` is Ubuntu 24.04. Do not trust the label.
 - `get-hcloud-token` hard-codes the role ARN in the action file. The account ID is in that file.

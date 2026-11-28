@@ -7,6 +7,8 @@ sources:
   - foundation/hetzner/management/bootstrap/k8s-aws-oidc.tf
   - foundation/hetzner/management/bootstrap/k8s-roles.tf
   - foundation/hetzner/management/config/
+  - legacy-deployments/management/charts/external-secrets.yaml
+  - images/server/k3s-instance/ansible/files/oidc-anonymous-access.yaml
 ---
 
 # Auth and identity
@@ -30,15 +32,18 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 **Pod to AWS.**
 
 1. The k3s API server signs service account tokens with an issuer hostname. The hostname is `anonymous_issuer_endpoint` in `foundation/hetzner/management/bootstrap/k8s.tf`.
-2. `k8s-aws-oidc.tf` creates a proxied Cloudflare record for that hostname. It waits 90 seconds, reads the TLS certificate and creates an IAM OIDC provider with the certificate fingerprint.
-3. The `common/tfmodules/k8s/cluster` module writes the provider ARN, the issuer URL and the short cluster name to SSM parameters under `/k8s/<cluster name>/`.
-4. `common/tfmodules/k8s/pod-role` reads those parameters. It creates a role that trusts the provider. The condition names the audience `sts.amazonaws.com` and the subject `system:serviceaccount:<namespace>:<service account>`.
-5. A `*` for the namespace or the service account switches the subject test to `StringLike`. A `*` namespace requires `role_name`.
-6. Callers: `foundation/hetzner/management/config/roles.tf` and `apps/billsplit/main.tf`.
+2. `bootstrap-k3s.sh` sets the issuer and the JWKS URI on the API server and turns on anonymous auth. It applies `oidc-anonymous-access.yaml` from the server image. That manifest lets anonymous users read the two OIDC discovery paths. It also creates a Traefik IngressRoute that forwards those paths on the issuer hostname to the API server. The proxied Cloudflare record in the next step points at this ingress. Evidence: code comment in `foundation/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
+3. `k8s-aws-oidc.tf` creates a proxied Cloudflare record for that hostname. It waits a fixed time (`time_sleep` in the file), reads the TLS certificate and creates an IAM OIDC provider with the certificate fingerprint.
+4. The `common/tfmodules/k8s/cluster` module writes the provider ARN, the issuer URL and the short cluster name to SSM parameters under `/k8s/<cluster name>/`.
+5. `common/tfmodules/k8s/pod-role` reads those parameters. It creates a role that trusts the provider. The condition names the audience `sts.amazonaws.com` and the subject `system:serviceaccount:<namespace>:<service account>`.
+6. A `*` for the namespace or the service account switches the subject test to `StringLike`. A `*` namespace requires `role_name`.
+7. Callers: `foundation/hetzner/management/config/roles.tf` and `apps/billsplit/main.tf`.
+
+The main consumer is the External Secrets Operator. `foundation/hetzner/management/config/roles.tf` creates its role. `legacy-deployments/management/charts/external-secrets.yaml` names that role by a literal ARN in `AWS_ROLE_ARN` and mounts a projected service account token. The `aws-secrets-manager` ClusterSecretStore in the same manifest uses it. Every ExternalSecret in the cluster depends on this role.
 
 **Image pulls.** `k8s-roles.tf` creates the role `k8s-management-ecr-pull`. The kubelet credential provider requests tokens for any pod, so the subject condition accepts any service account. `bootstrap-k3s.sh` in the server image receives the role ARN as an argument. See [cluster-bootstrap.md](cluster-bootstrap.md).
 
-**API tokens.** `common/tfmodules/authmeta/` reads secrets under `apikeys/` in Secrets Manager. It outputs the Cloudflare token, Hetzner tokens by project and GitHub App values. Each flag or project list switches one secret on. `config/auth.yaml` holds the public SSH keys. `common/tfmodules/meta/` exposes them.
+**API tokens.** `common/tfmodules/authmeta/` reads secrets under `apikeys/` in Secrets Manager. It outputs the Cloudflare token, Hetzner tokens by project and GitHub App values. Each flag or project list switches one secret on. `config/auth.yaml` holds the public SSH keys. `common/tfmodules/meta/` exposes them. The same secrets have a third reader. ExternalSecrets in the cluster read `apikeys/hetzner/management`, `apikeys/cloudflare/main` and `apikeys/github/org-argocd` through that store.
 
 ## Relationships
 
@@ -62,6 +67,7 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 ## Gotchas
 
 - The trust policy of `github-core-infrastructure` accepts every ref of the repository, including pull requests. A plan on a pull request from this repository can read secrets under `apikeys/` and assume `terraform`. A pull request from a fork gets no OIDC token.
+- The role ARN in `external-secrets.yaml` is a literal. It follows the default name of `pod-role`, which uses `cluster_name_short` from `k8s-aws-oidc.tf`. If you change the short name, the namespace or the service account, you must change the ARN in the chart manifest too.
 - The pod-role module fails to plan until the bootstrap root module has applied. The SSM parameters do not exist before that.
 - `cluster_name` in a `pod-role` call must match the name in the `k8s/cluster` call. Today it is `management`.
 - The role name is `terraform` in three places: `common/tfmodules/meta/aws.tf`, `account-bootstrap` and the policy in `github-actions.tf`. Change all three together.

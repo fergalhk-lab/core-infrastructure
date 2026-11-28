@@ -19,7 +19,7 @@ The chart creates one Deployment with one replica, a ServiceAccount, a ClusterRo
 - A Role in the ArgoCD namespace grants write access to Secrets. A comment in `role.yaml` says it manages cluster secrets. The namespace comes from the value `argoCDNamespace`.
 - A Role in the release namespace lets it create events. A comment in `operator-role.yaml` says it records events in its own namespace.
 
-**Deployment.** The container receives `--argocd-namespace`. Probes use `/healthz` and `/readyz` on port 8081. The memory limit equals the memory request. The image comes from ECR in the platform account. The cluster pulls it with the credential provider from [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
+**Deployment.** The container receives `--argocd-namespace`. Probes use `/healthz` and `/readyz` on the port in `templates/deployment.yaml`. The memory limit equals the memory request. The image comes from ECR in the platform account. The cluster pulls it with the credential provider from [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
 
 **Where it deploys.** `legacy-deployments/management/charts/capi-argocd-bootstrapper.yaml` names this chart as a local source. It sets the image tag to a commit SHA. The chart default for the tag is empty.
 

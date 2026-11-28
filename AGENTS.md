@@ -5,13 +5,11 @@ This repository is a monorepo for core infrastructure. It holds Terraform root m
 ## Keep the wiki current
 
 1. Before you change the repository, read `docs/agents/index.md`. Then read each page that covers a path you will change.
-2. To find the pages that cover a file, search the `sources` entries in `docs/agents/` for the file path and for each parent directory of the file.
+2. To find the pages that cover a file, list the `sources` entries of all pages. A page covers a file if an entry is equal to the file path, or is a directory prefix of it. A directory entry ends with `/`.
 
    ```bash
-   grep -rn --include='*.md' -e '<directory or file path>' docs/agents/
+   grep -rn '^  - ' docs/agents/
    ```
-
-   Each `sources` entry is a line in the frontmatter of a page. Prose that names the path also matches the search. Ignore those hits.
 
 3. When your change makes a statement on a page false or incomplete, update the page in the same commit.
 4. When you add a part that no page covers, add a page or add the path to the `sources` of an existing page. Add new pages to `index.md`.
