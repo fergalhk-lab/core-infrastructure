@@ -34,7 +34,7 @@ A source is remote when it starts with `http://` or `https://`. Anything else is
 
 **Local charts.** The renderer runs `helm` in the directory of the manifest. A relative `chart.source` is therefore relative to the manifest file, not to the repository root. For example, `deployments/management/charts/capi-argocd-bootstrapper.yaml` points at `../../../charts/capi-argocd-bootstrapper`.
 
-**What the renderer does.** `renderer.Render` writes the values to a temporary file. It runs `helm template <name>` with `--namespace <name>`, `--include-crds` and `--values`. A remote chart adds `--repo` and `--version`. It then prints each `extraObjects` entry as an extra YAML document after a `---` line. It writes to the `io.Writer` that the caller passes.
+**What the renderer does.** `renderer.Render` writes the values to a temporary file. It runs `helm template <name>` with `--namespace <namespace>`, `--include-crds` and `--values`. The namespace value is the `namespace` field of the config or, by default, `name`. A remote chart adds `--repo` and `--version`. It then prints each `extraObjects` entry as an extra YAML document after a `---` line. It writes to the `io.Writer` that the caller passes.
 
 The renderer does not create a Namespace. `render-deployments` does not create one either. The [namespaces chart](namespaces-chart.md) owns all Namespaces.
 

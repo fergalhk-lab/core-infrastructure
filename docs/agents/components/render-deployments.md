@@ -39,7 +39,7 @@ sources:
 
 - [render-chart.md](render-chart.md) covers the chart config syntax and the renderer that this program calls.
 - [../flows/rendered-manifests.md](../flows/rendered-manifests.md) runs this program in the workflow and explains how ArgoCD reads the output.
-- [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md) explains the `cluster-type` label that the only group selects, and the first ArgoCD install that uses this program.
+- [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md) explains the `cluster-type` label that the `management` group selects, and the first ArgoCD install that uses this program.
 - [namespaces-chart.md](namespaces-chart.md) covers the chart that creates the namespaces that the Applications use.
 - [go-utilities.md](go-utilities.md) lists the program with the other utilities.
 

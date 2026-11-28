@@ -60,7 +60,7 @@ func Build(g meta.Group) map[string]any {
 					},
 					"destination": map[string]any{
 						"server": "{{.server}}",
-						// Path segments: groups, group, namespace, app.
+						// Path segments: groups, {group}, {namespace}, {app}.
 						"namespace": "{{index .path.segments 2}}",
 					},
 					"syncPolicy": map[string]any{

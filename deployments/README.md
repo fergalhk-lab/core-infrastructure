@@ -87,7 +87,8 @@ To use a new namespace, add an entry to the list.
 This includes the namespace of a new cluster config in `clusters/charts/`.
 An entry can have `labels` and `annotations`.
 ArgoCD never deletes a namespace.
-After you remove an entry, a person deletes the namespace by hand.
+After you remove an entry, ArgoCD does not delete the namespace, because of the `Prune=false,Delete=false` annotation.
+The `namespaces` Application shows `OutOfSync` until a person deletes the namespace by hand.
 The list must not hold `kube-system` or `default`.
 
 ## Render locally

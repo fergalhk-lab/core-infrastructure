@@ -36,4 +36,4 @@ The config is in the `common` group, so every cluster gets the Application. The 
 ## Gotchas
 
 - An app that names an unlisted namespace fails at sync time, not at render time.
-- After a person removes an entry, the namespace stays in the cluster. A person deletes it by hand.
+- After a person removes an entry, ArgoCD does not delete the namespace, because of the `Prune=false,Delete=false` annotation. The `namespaces` Application shows `OutOfSync` until a person deletes the namespace by hand.

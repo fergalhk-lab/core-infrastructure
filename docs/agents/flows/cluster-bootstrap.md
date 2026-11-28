@@ -27,9 +27,10 @@ This page follows the management cluster from nothing to a cluster that manages 
 **Stage 2: manual ArgoCD install.** Nothing in the cluster exists to install ArgoCD, so a person does it. The steps are:
 
 1. Render the ArgoCD chart.
-2. Apply the output with `kubectl apply`.
-3. Apply the files in `cluster-bootstrap/` with `kubectl apply`.
-4. ArgoCD then syncs all charts, which includes its own chart.
+2. Create the `argocd` namespace with `kubectl create namespace argocd`.
+3. Apply the output with `kubectl apply`.
+4. Apply the files in `cluster-bootstrap/` with `kubectl apply`.
+5. ArgoCD then syncs all charts, which includes its own chart.
 
 Evidence: statement from the user, 2026-11-28.
 
