@@ -1,4 +1,5 @@
 name: hccm
+# the `hetzner` secret exists here
 namespace: kube-system
 chart:
   source: https://charts.hetzner.cloud
@@ -11,3 +12,12 @@ values:
         secretKeyRef:
           name: hetzner
           key: hcloud
+extraObjects:
+  # hack - even though we deploy to kube-system, the argocd app
+  # is configured for the `hccm` namespace. If it doesn't exist,
+  # the application cannot sync.
+  # TODO - find a way to set the argocd namespace to kube-system.
+  - apiVersion: v1
+    kind: Namespace
+    metadata:
+      name: hccm
