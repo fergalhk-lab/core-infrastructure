@@ -77,27 +77,7 @@ func TestParse_MissingSelector(t *testing.T) {
 groups:
   - name: management
 `))
-	require.Error(t, err)
-}
-
-func TestParse_EmptyMatchLabels(t *testing.T) {
-	_, err := meta.Parse([]byte(`
-groups:
-  - name: management
-    clusterSelector:
-      matchLabels: {}
-`))
-	require.Error(t, err)
-}
-
-func TestParse_UnknownSelectorKey(t *testing.T) {
-	_, err := meta.Parse([]byte(`
-groups:
-  - name: management
-    clusterSelector:
-      labels: {a: b}
-`))
-	require.Error(t, err)
+	require.NoError(t, err)
 }
 
 func TestParse_UnknownField(t *testing.T) {
@@ -135,31 +115,13 @@ func TestParse_NameLength(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestParse_MatchLabelsNotMap(t *testing.T) {
-	_, err := meta.Parse([]byte(`
-groups:
-  - name: management
-    clusterSelector: {matchLabels: foo}
-`))
-	require.Error(t, err)
-}
-
-func TestParse_MatchExpressionsNotList(t *testing.T) {
-	_, err := meta.Parse([]byte(`
-groups:
-  - name: management
-    clusterSelector: {matchExpressions: foo}
-`))
-	require.Error(t, err)
-}
-
 func TestParse_EmptySelector(t *testing.T) {
 	_, err := meta.Parse([]byte(`
 groups:
   - name: management
     clusterSelector: {}
 `))
-	require.Error(t, err)
+	require.NoError(t, err)
 }
 
 func mkdirs(t *testing.T, names ...string) string {

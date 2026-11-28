@@ -43,40 +43,8 @@ func Parse(data []byte) (*Meta, error) {
 			return nil, fmt.Errorf("duplicate group name %q", g.Name)
 		}
 		seen[g.Name] = true
-		if err := validateSelector(g.ClusterSelector); err != nil {
-			return nil, fmt.Errorf("group %q: %w", g.Name, err)
-		}
 	}
 	return &m, nil
-}
-
-func validateSelector(sel map[string]any) error {
-	if sel == nil {
-		return fmt.Errorf("clusterSelector is required")
-	}
-	nonEmpty := false
-	for k, v := range sel {
-		switch k {
-		case "matchLabels":
-			labels, ok := v.(map[string]any)
-			if !ok {
-				return fmt.Errorf("matchLabels must be a map")
-			}
-			nonEmpty = nonEmpty || len(labels) > 0
-		case "matchExpressions":
-			exprs, ok := v.([]any)
-			if !ok {
-				return fmt.Errorf("matchExpressions must be a list")
-			}
-			nonEmpty = nonEmpty || len(exprs) > 0
-		default:
-			return fmt.Errorf("unknown clusterSelector key %q", k)
-		}
-	}
-	if !nonEmpty {
-		return fmt.Errorf("clusterSelector needs at least one matchLabels or matchExpressions entry")
-	}
-	return nil
 }
 
 // CheckDirs returns an error if deploymentsDir contains a directory that m does not list as a group.
