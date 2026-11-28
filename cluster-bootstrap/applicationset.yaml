@@ -11,7 +11,7 @@ spec:
         repoURL: https://github.com/fergalhk-lab/k8s-deployments
         revision: HEAD
         directories:
-          - path: clusters/*/*
+          - path: legacy/clusters/*/*
   template:
     metadata:
       name: "{{path[1]}}-{{path[2]}}"
