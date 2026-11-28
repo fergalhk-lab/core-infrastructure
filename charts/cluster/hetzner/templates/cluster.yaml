@@ -2,6 +2,15 @@ apiVersion: cluster.x-k8s.io/v1beta1
 kind: Cluster
 metadata:
   name: {{ .Release.Name }}
+  labels:
+    cloud-provider: hetzner
+    bootstrapped-by: capi
+{{ with .Values.argocd }}
+    cluster-type: {{ .clusterType }}
+{{ range $k, $v := .additionalLabels }}
+    {{ quote $k }}: {{ quote $v }}
+{{ end }}
+{{ end }}
 spec:
   clusterNetwork:
     pods:
