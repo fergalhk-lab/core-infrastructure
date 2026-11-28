@@ -21,7 +21,7 @@ The chart creates one Deployment with one replica, a ServiceAccount, a ClusterRo
 
 **Deployment.** The container receives `--argocd-namespace`. Probes use `/healthz` and `/readyz` on the port in `templates/deployment.yaml`. The memory limit equals the memory request. The image comes from ECR in the platform account. The cluster pulls it with the credential provider from [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
 
-**Where it deploys.** `legacy-deployments/management/charts/capi-argocd-bootstrapper.yaml` names this chart as a local source. It sets the image tag to a commit SHA. The chart default for the tag is empty.
+**Where it deploys.** `deployments/management/charts/capi-argocd-bootstrapper.yaml` names this chart as a local source. It sets the image tag to a commit SHA. The chart default for the tag is empty.
 
 ## Relationships
 
@@ -40,6 +40,6 @@ The chart creates one Deployment with one replica, a ServiceAccount, a ClusterRo
 
 ## Gotchas
 
-- To ship a new controller version, update `image.tag` in the manifest in `legacy-deployments/`. A chart change alone does nothing.
+- To ship a new controller version, update `image.tag` in the config in `deployments/management/charts/`. A chart change alone does nothing.
 - The chart uses `.Release.Name` for the names of all objects. The manifest name `capi-argocd-bootstrapper` sets them.
 - The Role for ArgoCD secrets lives in the ArgoCD namespace, not the release namespace.

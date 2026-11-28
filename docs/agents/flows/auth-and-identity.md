@@ -7,7 +7,7 @@ sources:
   - foundation/hetzner/management/bootstrap/k8s-aws-oidc.tf
   - foundation/hetzner/management/bootstrap/k8s-roles.tf
   - foundation/hetzner/management/config/
-  - legacy-deployments/management/charts/external-secrets.yaml
+  - deployments/management/charts/external-secrets.yaml
   - images/server/k3s-instance/ansible/files/oidc-anonymous-access.yaml
 ---
 
@@ -39,7 +39,7 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 6. A `*` for the namespace or the service account switches the subject test to `StringLike`. A `*` namespace requires `role_name`.
 7. Callers: `foundation/hetzner/management/config/roles.tf` and `apps/billsplit/main.tf`.
 
-The main consumer is the External Secrets Operator. `foundation/hetzner/management/config/roles.tf` creates its role. `legacy-deployments/management/charts/external-secrets.yaml` names that role by a literal ARN in `AWS_ROLE_ARN` and mounts a projected service account token. The `aws-secrets-manager` ClusterSecretStore in the same manifest uses it. Every ExternalSecret in the cluster depends on this role.
+The main consumer is the External Secrets Operator. `foundation/hetzner/management/config/roles.tf` creates its role. `deployments/management/charts/external-secrets.yaml` names that role by a literal ARN in `AWS_ROLE_ARN` and mounts a projected service account token. The `aws-secrets-manager` ClusterSecretStore in the same manifest uses it. Every ExternalSecret in the cluster depends on this role.
 
 **Image pulls.** `k8s-roles.tf` creates the role `k8s-management-ecr-pull`. The kubelet credential provider requests tokens for any pod, so the subject condition accepts any service account. `bootstrap-k3s.sh` in the server image receives the role ARN as an argument. See [cluster-bootstrap.md](cluster-bootstrap.md).
 
@@ -48,7 +48,7 @@ The main consumer is the External Secrets Operator. `foundation/hetzner/manageme
 ## Relationships
 
 - [terraform-pipeline.md](terraform-pipeline.md) uses the `github-core-infrastructure` role.
-- [rendered-manifests.md](rendered-manifests.md) uses the AWS role that the GitHub App token action assumes.
+- [rendered-manifests.md](rendered-manifests.md) renders that chart config and uses the AWS role that the GitHub App token action assumes.
 - [../components/capi-argocd-bootstrapper.md](../components/capi-argocd-bootstrapper.md) pulls its image with the ECR pull role.
 - [cluster-bootstrap.md](cluster-bootstrap.md) starts the cluster that issues the pod tokens.
 - [server-images.md](server-images.md) builds the image that holds the issuer ingress and `bootstrap-k3s.sh`.

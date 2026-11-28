@@ -26,8 +26,8 @@ The CRDs come from the CAPI providers that the `cluster-api-operator` chart inst
 ## Relationships
 
 - [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md) installs the CAPI providers that this chart needs.
-- [../flows/rendered-manifests.md](../flows/rendered-manifests.md) would render this chart if a manifest in `legacy-deployments/` named it.
-- [render-chart.md](render-chart.md) explains the local source syntax that such a manifest uses.
+- [../flows/rendered-manifests.md](../flows/rendered-manifests.md) would render this chart if a config in `deployments/` named it.
+- [render-chart.md](render-chart.md) explains the local source syntax that such a config uses.
 - [capi-argocd-bootstrapper.md](capi-argocd-bootstrapper.md) watches the kubeconfig secrets that CAPI creates for clusters like this one.
 
 ## Intent
@@ -40,7 +40,7 @@ The CRDs come from the CAPI providers that the `cluster-api-operator` chart inst
 
 ## Gotchas
 
-- Nothing renders this chart on `main`. A change here has no effect until a manifest in `legacy-deployments/` names it.
+- Nothing renders this chart on `main`. A change here has no effect until a config in `deployments/` names it.
 - The remediation templates have fixed names. Two releases in one namespace collide.
 - The SSH key name in `values.yaml` must exist in the Hetzner project.
 - Control plane and worker kubelet arguments differ in `max-pods`. Check both templates when you change one.

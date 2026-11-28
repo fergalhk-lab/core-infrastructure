@@ -17,7 +17,7 @@ After the frontmatter, each page has five sections in this order: Purpose, How i
 A flow is a process that crosses directories.
 
 - [flows/terraform-pipeline.md](flows/terraform-pipeline.md): how the pipeline plans and applies each Terraform root module against the shared state backend.
-- [flows/rendered-manifests.md](flows/rendered-manifests.md): how charts in `legacy-deployments/` are rendered and pushed to the deployment repository.
+- [flows/rendered-manifests.md](flows/rendered-manifests.md): how charts in `deployments/` are rendered and pushed to the deployment repository, and how ArgoCD finds them.
 - [flows/cluster-bootstrap.md](flows/cluster-bootstrap.md): how the management cluster starts, from its Hetzner servers to ArgoCD to the CAPI charts.
 - [flows/server-images.md](flows/server-images.md): how Packer builds server images, and how a reaper removes orphaned build servers.
 - [flows/auth-and-identity.md](flows/auth-and-identity.md): how OIDC links GitHub Actions, AWS and the cluster.
@@ -31,5 +31,6 @@ A component is a part that has one home in the tree.
 - [components/common-tfmodules.md](components/common-tfmodules.md): the shared Terraform modules in `common/tfmodules/`.
 - [components/cluster-chart.md](components/cluster-chart.md): the Helm chart in `charts/cluster/hetzner/` that describes a cluster.
 - [components/capi-argocd-bootstrapper.md](components/capi-argocd-bootstrapper.md): the Helm chart in `charts/capi-argocd-bootstrapper/` that watches CAPI kubeconfig secrets and creates ArgoCD cluster secrets.
-- [components/render-chart.md](components/render-chart.md): the `util/render-chart/` tool and the Helm manifest syntax that it reads.
+- [components/render-chart.md](components/render-chart.md): the chart config syntax in `util/render-chart/config/` and the renderer library.
+- [components/render-deployments.md](components/render-deployments.md): the `util/render-deployments/` program, the group and selector model in `deployments/meta.yaml`, and the generated ApplicationSets.
 - [components/go-utilities.md](components/go-utilities.md): the Go module layout, the utilities under `util/`, and how to run their tests.
