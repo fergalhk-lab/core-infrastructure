@@ -14,3 +14,7 @@ groups:
           operator: NotIn
           # the management cluster is k3s, and comes with its own addons
           values: [management]
+  - name: hetzner
+    clusterSelector:
+      matchLabels:
+        cloud-provider: hetzner
