@@ -59,10 +59,12 @@ ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart c
 
 ## Intent
 
-- `deployments/` replaced the one-cluster-per-directory layout, so that a group of apps can deploy to many clusters. Evidence: commits 486dea2 and d8635f1, and the design specification of 2026-11-28 (not in git).
-- The pipeline deletes `appsets/` and `groups/` before it renders, so that a removed app or group disappears from the output. Evidence: design specification of 2026-11-28 (not in git).
-- The workflow has its own concurrency group and a push retry, because two workflows pushed to `k8s-deployments` at the same time when both existed. Evidence: design specification of 2026-11-28 (not in git). The retry stayed after the other workflow went. Evidence: commit d8635f1 left the workflow unchanged.
-- The `pr-diff` job renders each tree with its own copy of the program. This covers the pull request that adds the program. Evidence: design specification of 2026-11-28 (not in git).
+- `deployments/` replaced the one-cluster-per-directory layout, so that a group of apps can deploy to many clusters. Evidence: commits 486dea2 and d8635f1, and the selector-based deployments design specification of 2026-11-28 (not in git).
+- The pipeline deletes `appsets/` and `groups/` before it renders, so that a removed app or group disappears from the output. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
+- The workflow has its own concurrency group, because a shared group can cancel a pending run of another workflow. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
+- The push retry exists because two workflows could push at almost the same time. The selector-based deployments design specification of 2026-11-28 (not in git) marks the retry as a call by the designer, not a decision by the owner. Commit d8635f1 removed the other workflow and did not edit this one.
+- Unknown. Whether the retry is kept on purpose.
+- The `pr-diff` job renders each tree with its own copy of the program. This covers the pull request that adds the program. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
 - Unknown. Why the repository uses the rendered manifests pattern.
 - Unknown. Why manifests go to a second repository and not to this one.
 - Unknown. Why `preserveResourcesOnDeletion` is true. The specification gives the effect only.

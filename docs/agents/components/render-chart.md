@@ -51,8 +51,8 @@ The renderer does not create a Namespace. The caller adds it. `render-deployment
 ## Intent
 
 - Local chart sources let a config deploy a chart from this repository. Evidence: commit 0de4e89 added them and says how they resolve. It gives no reason. Commits 969ddf4 and 499ec45 added the first configs that use a local source.
-- `renderer.Render` takes an `io.Writer` so that `render-deployments` can write each chart to a buffer. Evidence: design specification of 2026-11-28 (not in git), and commit 486dea2.
-- `util/render-chart/main.go` stays because it renders one config and is not specific to the old layout. Evidence: design specification of 2026-11-28 (not in git).
+- `renderer.Render` takes an `io.Writer` so that `render-deployments` can write each chart to a buffer. Evidence: selector-based deployments design specification of 2026-11-28 (not in git), and commit 486dea2.
+- `util/render-chart/main.go` stays because it renders one config and is not specific to the old layout. Evidence: legacy migration design specification of 2026-11-28 (not in git).
 - Unknown. Why the file name must equal `name`. Commit 00462b6 ("initial") added the check.
 - Unknown. Why `--include-crds` is always on.
 

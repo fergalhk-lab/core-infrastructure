@@ -61,10 +61,10 @@ The user gave these steps before the migration to `deployments/`. The user has n
 ## Intent
 
 - The first ArgoCD install is manual. Evidence: statement from the user, 2026-11-28.
-- The `cluster-local` Secret and its `cluster-type` label exist so that a group selector can match the management cluster. Evidence: design specification of 2026-11-28 (not in git). Commit 30e0675 added the Secret.
+- The `cluster-local` Secret and its `cluster-type` label exist so that a group selector can match the management cluster. Evidence: selector-based deployments design specification of 2026-11-28 (not in git). Commit 30e0675 added the Secret.
 - The issuer has its own hostname because the API endpoint has no public certificate. Evidence: code comment in `foundation/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
 - Unknown. Why the server ignores image changes.
-- Unknown. Why the `cluster-bootstrap` Application sets `prune: false` while the ApplicationSet sets `prune: true`.
+- Unknown. Why the `cluster-bootstrap` Application sets `prune: false` while the `deployments` Application sets `prune: true`.
 - Unknown. How the management cluster is rebuilt after a failure.
 - Unknown. Whether the render command in the manual steps is the one the user uses now.
 

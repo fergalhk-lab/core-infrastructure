@@ -17,11 +17,10 @@ sources:
 
 **Group and selector model.** A group is a directory name in `deployments/` and an entry in `meta.yaml`. Its `clusterSelector` is copied unchanged into the ApplicationSet. The pipeline never names a cluster. Only the selector binds a group to clusters. All clusters in a group get identical manifests.
 
-**What the loader checks.** `meta.Load` calls `Parse` and then `CheckDirs`. The rules are in `meta/meta.go`. Two checks are not in the README summary.
+**What the loader checks.** `meta.Load` calls `Parse` and then `CheckDirs`. The rules are in `meta/meta.go`, and the README summarises them. Two details are not in the README summary:
 
-- `Parse` decodes strictly, so an unknown key fails.
-- `validateSelector` rejects a selector with a key other than `matchLabels` and `matchExpressions`. An empty selector would match every cluster, so it fails too.
-- `CheckDirs` fails on a directory in `deployments/` that `meta.yaml` does not list. It ignores plain files.
+- `CheckDirs` ignores plain files in `deployments/`.
+- A missing `clusterSelector` fails with the error "clusterSelector is required".
 
 **Output.** `render.Group` writes `appsets/{group}.yaml` first. It then reads `{group}/charts/` in sorted order. A missing group or `charts/` directory is not an error. Any entry that is not a regular `.yaml` file is an error. For each chart, `renderApp` parses the config and writes `groups/{group}/{app}/manifest.yaml`. The file starts with a minimal Namespace and then holds the chart output and the `extraObjects`.
 
@@ -45,12 +44,12 @@ sources:
 
 ## Intent
 
-- A group binds to clusters by label selector, because one cluster per directory does not scale to more clusters. Evidence: design specification of 2026-11-28 (not in git), and commit 486dea2.
-- The pipeline renders the ApplicationSets. ArgoCD cannot create ApplicationSets from a parent ApplicationSet. The owner also wanted full `matchExpressions` support. Evidence: design specification of 2026-11-28 (not in git).
-- The ApplicationSet is a Go data structure and not a template. Evidence: design specification of 2026-11-28 (not in git).
-- The loader rejects an empty selector and an unlisted directory. The designer chose these. Evidence: design specification of 2026-11-28 (not in git).
-- The ApplicationSet name, the Application name pattern and `preserveResourcesOnDeletion: true` are the owner's decisions. Evidence: design specification of 2026-11-28 (not in git). It gives no reason for the last one.
-- The program keeps the render logic in one place, for the workflow and for people. Evidence: design specification of 2026-11-28 (not in git).
+- A group binds to clusters by label selector, because one cluster per directory does not scale to more clusters. Evidence: selector-based deployments design specification of 2026-11-28 (not in git), and commit 486dea2.
+- The pipeline renders the ApplicationSets. ArgoCD cannot create ApplicationSets from a parent ApplicationSet, because an ApplicationSet can only create Applications. Approach A also supports a full label selector with `matchExpressions`. The owner picked approach A and rejected a single matrix ApplicationSet. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
+- The ApplicationSet is a Go data structure and not a template. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
+- The loader rejects an empty selector and an unlisted directory. The designer chose these. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
+- The ApplicationSet name, the Application name pattern and `preserveResourcesOnDeletion: true` are the owner's decisions. Evidence: selector-based deployments design specification of 2026-11-28 (not in git). It gives no reason for the last one.
+- The program keeps the render logic in one place. The README also documents the same command for local use. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
 - Unknown. Why all clusters of a group get identical manifests. The specification says the owner will address cluster-specific configuration when it becomes necessary.
 
 ## Gotchas
