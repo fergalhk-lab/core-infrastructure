@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Generates a Markdown diff between two rendered deployment trees.
 # Usage: generate-deployments-diff.sh <before-dir> <after-dir> <output-file>
-# Prints the full diff to stdout. Cuts the output file at 60000 characters.
+# Prints the full diff to stdout. Keeps the output file within the comment limit
+# by adding whole file blocks only.
 
 set -euo pipefail
 
 BEFORE="$1"
 AFTER="$2"
 OUTPUT="$3"
-MAX_CHARS=60000
+MAX_BODY=60000   # Blocks stop when the comment would pass this length.
+MAX_TOTAL=65000  # The comment, with the list of left-out files, stays within this length.
 
 # Collect the relative paths of all regular files in both trees.
 # A directory that does not exist adds no paths.
@@ -20,8 +22,9 @@ mapfile -t rel_paths < <(
   done | sort -u
 )
 
-body=""
-has_changes=false
+header="## Deployments diff"
+changed_paths=()
+blocks=()
 
 for rel_path in "${rel_paths[@]}"; do
   before_file="$BEFORE/$rel_path"
@@ -32,8 +35,8 @@ for rel_path in "${rel_paths[@]}"; do
   diff_out=$(diff -u --label "a/${rel_path}" --label "b/${rel_path}" "$before_file" "$after_file" || true)
   [ -z "$diff_out" ] && continue
 
-  has_changes=true
-  body="${body}
+  changed_paths+=("$rel_path")
+  blocks+=("
 <details>
 <summary><code>${rel_path}</code></summary>
 
@@ -41,26 +44,54 @@ for rel_path in "${rel_paths[@]}"; do
 ${diff_out}
 \`\`\`
 
-</details>"
+</details>")
 done
 
-if [ "$has_changes" = false ]; then
-  content="## Deployments diff
-
-No changes to rendered deployments."
-else
-  content="## Deployments diff
-${body}"
+if [ "${#blocks[@]}" -eq 0 ]; then
+  printf '%s\n\nNo changes to rendered deployments.\n' "$header" | tee "$OUTPUT"
+  exit 0
 fi
 
 # Print the full diff to the job log.
-printf '%s\n' "$content"
+full="$header"
+for block in "${blocks[@]}"; do
+  full="${full}
+${block}"
+done
+printf '%s\n' "$full"
 
-if [ "${#content}" -gt "$MAX_CHARS" ]; then
-  content="${content:0:MAX_CHARS}"
-  content="${content}
+# Add blocks while they fit. Stop at the first block that does not fit.
+content="$header"
+included=0
+for block in "${blocks[@]}"; do
+  candidate="${content}
+${block}"
+  if [ "${#candidate}" -gt "$MAX_BODY" ]; then
+    break
+  fi
+  content="$candidate"
+  included=$((included + 1))
+done
 
-The diff is cut. The full diff is in the job log."
+left_out=$((${#blocks[@]} - included))
+if [ "$left_out" -gt 0 ]; then
+  notice="The diff is cut. The full diff is in the job log."
+  listing=""
+  for path in "${changed_paths[@]:included}"; do
+    listing="${listing}
+- \`${path}\`"
+  done
+  with_list="${content}
+
+${notice} These ${left_out} file(s) are left out:
+${listing}"
+  if [ "${#with_list}" -le "$MAX_TOTAL" ]; then
+    content="$with_list"
+  else
+    content="${content}
+
+${notice} ${left_out} file(s) are left out. The list is too long to show."
+  fi
 fi
 
 printf '%s\n' "$content" > "$OUTPUT"
