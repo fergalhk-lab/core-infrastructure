@@ -181,3 +181,22 @@ extraObjects:
           remoteRef:
             key: apikeys/github-oauth/argocd
             property: client_secret
+
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: cluster-local
+      namespace: argocd
+      labels:
+        argocd.argoproj.io/secret-type: cluster
+        cluster-type: management
+    type: Opaque
+    stringData:
+      name: management
+      server: https://kubernetes.default.svc
+      config: |
+        {
+          "tlsClientConfig": {
+            "insecure": false
+          }
+        }
