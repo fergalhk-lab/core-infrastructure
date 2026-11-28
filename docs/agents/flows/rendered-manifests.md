@@ -68,12 +68,12 @@ ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart c
 - Unknown. Why the repository uses the rendered manifests pattern.
 - Unknown. Why manifests go to a second repository and not to this one.
 - Unknown. Why `preserveResourcesOnDeletion` is true. The specification gives the effect only.
-- Unknown. Whether the manual cutover of commit d8635f1 is finished. The specification says the owner deletes the old ApplicationSet and `legacy/` in `k8s-deployments` by hand.
+- The manual cutover of commit d8635f1 is complete. The user deleted the old ApplicationSet and the `legacy/` directory in `k8s-deployments` by hand. Evidence: statement from the user, 2026-11-28.
 
 ## Gotchas
 
 - The push job deletes the output of removed charts. The step `rm -rf` on `appsets` and `groups` and the `git add -A` stage the deletions. ArgoCD then deletes the Application, and `preserveResourcesOnDeletion` keeps the workloads.
-- The job removes only `appsets/` and `groups/`. Other paths in `k8s-deployments`, such as `legacy/`, stay until a person removes them.
+- The job removes only `appsets/` and `groups/`. Any other path in `k8s-deployments` stays until a person removes it.
 - The job renders every chart on every run. One failing chart stops the whole push.
 - The workflow triggers on its own files, `charts/**`, `deployments/**`, `util/render-chart/**` and `util/render-deployments/**`. Other paths do not render.
 - The app directory name is also the Kubernetes namespace. The chart config `name` must match the file name. See [../components/render-chart.md](../components/render-chart.md).

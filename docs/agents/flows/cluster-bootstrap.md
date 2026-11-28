@@ -33,7 +33,7 @@ This page follows the management cluster from nothing to a cluster that manages 
 
 Evidence: statement from the user, 2026-11-28.
 
-The user gave these steps before the migration to `deployments/`. The user has not confirmed the render command that the code supports now. It is the "Render locally" command in [../../../deployments/README.md](../../../deployments/README.md). It renders every group into a temporary directory. The ArgoCD manifest is `groups/management/argocd/manifest.yaml` in that output. That manifest holds the Namespace and the chart output. See [../components/render-deployments.md](../components/render-deployments.md).
+The render command for step 1 is the "Render locally" command in [../../../deployments/README.md](../../../deployments/README.md). It renders every group into a temporary directory. The ArgoCD manifest is `groups/management/argocd/manifest.yaml` in that output. That manifest holds the Namespace and the chart output. See [../components/render-deployments.md](../components/render-deployments.md). Evidence for this command: statement from the user, 2026-11-28.
 
 **Stage 3: ArgoCD takes over.**
 
