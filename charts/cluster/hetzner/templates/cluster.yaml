@@ -5,6 +5,7 @@ metadata:
   labels:
     cloud-provider: hetzner
     bootstrapped-by: capi
+    deploy-cni: flannel
 {{ with .Values.argocd }}
     cluster-type: {{ .clusterType }}
 {{ range $k, $v := .additionalLabels }}

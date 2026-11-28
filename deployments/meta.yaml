@@ -7,13 +7,10 @@ groups:
     clusterSelector:
       matchLabels:
         cluster-type: management
-  - name: k8s-addons
+  - name: cni-flannel
     clusterSelector:
-      matchExpressions:
-        - key: cluster-type
-          operator: NotIn
-          # the management cluster is k3s, and comes with its own addons
-          values: [management]
+      matchLabels:
+        deploy-cni: flannel
   - name: hetzner
     clusterSelector:
       matchLabels:
