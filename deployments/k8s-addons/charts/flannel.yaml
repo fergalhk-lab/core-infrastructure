@@ -1,0 +1,6 @@
+name: flannel
+chart:
+  source: https://flannel-io.github.io/flannel/
+  name: flannel
+  version: 0.28.11
+values: {}
