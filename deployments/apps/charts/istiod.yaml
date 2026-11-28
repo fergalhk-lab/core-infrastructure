@@ -1,0 +1,21 @@
+name: istiod
+namespace: istio-system
+chart:
+  source: https://blob.istio.io/istio-release/charts
+  version: 1.32.0
+values:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 256Mi
+  global:
+    proxy:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 128Mi
+        limits:
+          cpu: null
+          memory: 128Mi

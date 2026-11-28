@@ -12,4 +12,5 @@ values:
     - name: external-dns
     - name: external-secrets
     - name: flannel
+    - name: istio-system
     - name: kube-prometheus-stack

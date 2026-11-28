@@ -17,3 +17,7 @@ groups:
     clusterSelector:
       matchLabels:
         cloud-provider: hetzner
+  - name: apps
+    clusterSelector:
+      matchLabels:
+        cluster-type: apps

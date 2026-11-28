@@ -1,0 +1,8 @@
+name: istio-base
+namespace: istio-system
+chart:
+  source: https://blob.istio.io/istio-release/charts
+  name: base
+  version: 1.32.0
+values:
+  defaultRevision: default

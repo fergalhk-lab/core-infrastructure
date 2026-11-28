@@ -32,6 +32,7 @@ A component is a part that has one home in the tree.
 - [components/cluster-chart.md](components/cluster-chart.md): the Helm chart in `charts/cluster/hetzner/` that describes a cluster.
 - [components/capi-argocd-bootstrapper.md](components/capi-argocd-bootstrapper.md): the Helm chart in `charts/capi-argocd-bootstrapper/` that watches CAPI kubeconfig secrets and creates ArgoCD cluster secrets.
 - [components/namespaces-chart.md](components/namespaces-chart.md): the Helm chart in `charts/namespaces/` that creates every Namespace, and the list in `deployments/common/charts/namespaces.yaml`.
+- [components/istio.md](components/istio.md): the Istio `base` and `istiod` chart configs in `deployments/apps/charts/`, and the resources of the injected containers.
 - [components/render-chart.md](components/render-chart.md): the chart config syntax in `util/render-chart/config/` and the renderer library.
 - [components/render-deployments.md](components/render-deployments.md): the `util/render-deployments/` program, the group and selector model in `deployments/meta.yaml`, and the generated ApplicationSets.
 - [components/go-utilities.md](components/go-utilities.md): the Go module layout, the utilities under `util/`, and how to run their tests.
