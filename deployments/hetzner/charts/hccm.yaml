@@ -7,3 +7,9 @@ chart:
 values:
   networking:
     enabled: true
+  env:
+    HCLOUD_TOKEN:
+      valueFrom:
+        secretKeyRef:
+          name: hetzner
+          key: hcloud
