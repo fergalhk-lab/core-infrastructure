@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
-  name: deployments
+  name: legacy-deployments
   namespace: argocd
 spec:
   syncPolicy:
@@ -14,7 +14,7 @@ spec:
           - path: legacy/clusters/*/*
   template:
     metadata:
-      name: "{{path[1]}}-{{path[2]}}"
+      name: "{{path[2]}}-{{path[3]}}"
     spec:
       project: default
       source:
@@ -23,7 +23,7 @@ spec:
         path: "{{path}}"
       destination:
         server: https://kubernetes.default.svc
-        namespace: "{{path[2]}}"
+        namespace: "{{path[3]}}"
       syncPolicy:
         automated:
           prune: true
