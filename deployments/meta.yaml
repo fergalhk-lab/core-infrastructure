@@ -3,3 +3,7 @@ groups:
     clusterSelector:
       matchLabels:
         cluster-type: management
+  - name: clusters
+    clusterSelector:
+      matchLabels:
+        cluster-type: management
