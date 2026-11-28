@@ -1,5 +1,6 @@
 groups:
   - name: common
+    clusterSelector: {}
   - name: management
     clusterSelector:
       matchLabels:
