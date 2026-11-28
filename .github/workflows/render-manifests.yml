@@ -6,7 +6,7 @@ on:
       - main
     paths: &filterPaths
       - "charts/**"
-      - "deployments/**"
+      - "legacy-deployments/**"
       - "util/render-chart**"
   pull_request:
     paths: *filterPaths
@@ -91,7 +91,7 @@ jobs:
       - name: Render main branch (before)
         run: |
           set -euo pipefail
-          for cluster_dir in deployments/*/; do
+          for cluster_dir in legacy-deployments/*/; do
             cluster=$(basename "$cluster_dir")
             for chart in "${cluster_dir}charts/"*.yaml; do
               app=$(basename "$chart" .yaml)
@@ -135,7 +135,7 @@ jobs:
         if: steps.rebase.outputs.failed != 'true'
         run: |
           set -euo pipefail
-          for cluster_dir in deployments/*/; do
+          for cluster_dir in legacy-deployments/*/; do
             cluster=$(basename "$cluster_dir")
             for chart in "${cluster_dir}charts/"*.yaml; do
               app=$(basename "$chart" .yaml)
