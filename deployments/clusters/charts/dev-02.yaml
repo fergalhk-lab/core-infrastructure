@@ -1,4 +1,0 @@
-name: dev-02
-chart:
-  source: ../../../charts/cluster/hetzner/
-values: {}
