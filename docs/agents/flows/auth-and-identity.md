@@ -43,7 +43,7 @@ The main consumer is the External Secrets Operator. `foundation/hetzner/manageme
 
 **Image pulls.** `k8s-roles.tf` creates the role `k8s-management-ecr-pull`. The kubelet credential provider requests tokens for any pod, so the subject condition accepts any service account. `bootstrap-k3s.sh` in the server image receives the role ARN as an argument. See [cluster-bootstrap.md](cluster-bootstrap.md).
 
-**API tokens.** `common/tfmodules/authmeta/` reads secrets under `apikeys/` in Secrets Manager. It outputs the Cloudflare token, Hetzner tokens by project and GitHub App values. Each flag or project list switches one secret on. `config/auth.yaml` holds the public SSH keys. `common/tfmodules/meta/` exposes them. The same secrets have a third reader. ExternalSecrets in the cluster read `apikeys/hetzner/management`, `apikeys/cloudflare/main` and `apikeys/github/org-argocd` through that store.
+**API tokens.** `common/tfmodules/authmeta/` reads secrets under `apikeys/` in Secrets Manager. It outputs the Cloudflare token, Hetzner tokens by project and GitHub App values. Each flag or project list switches one secret on. `config/auth.yaml` holds the public SSH keys. `common/tfmodules/meta/` exposes them. Secrets under `apikeys/` also have a reader in the cluster. ExternalSecrets read `apikeys/hetzner/management`, `apikeys/cloudflare/main` and `apikeys/github/org-argocd` through that store.
 
 ## Relationships
 

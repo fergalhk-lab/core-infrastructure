@@ -66,7 +66,7 @@ Evidence: statement from the user, 2026-11-28.
 
 ## Gotchas
 
-- The `argocd` chart is the only chart that a person renders by hand, Every later change goes through the pipeline. Inferred from the statement from the user, 2026-11-28: the `argocd` chart is the only chart that a person renders by hand.
+- Inferred from the statement from the user, 2026-11-28: the `argocd` chart is the only chart that a person renders by hand. Every later change goes through the pipeline.
 - ArgoCD needs the `external-secrets` chart before its ExternalSecrets resolve. Until then the repo credentials for `k8s-deployments` do not exist.
 - The `cluster-bootstrap/` directory holds only two files. Any new file there is synced into the `argocd` namespace.
 - The server name and the issuer name are in `locals.management_k8s`. Changing them changes the user data, the DNS records and the OIDC provider.
