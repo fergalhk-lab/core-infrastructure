@@ -27,7 +27,7 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 4. `common/tfmodules/aws/account-bootstrap/` creates the `terraform` role. It trusts the `github-core-infrastructure` role by ARN and has administrator rights. `foundation/aws/platform/bootstrap.tf` calls it for the platform account.
 5. Each root module sets its AWS provider to assume the `terraform` role. The ARN comes from `module.meta.aws_deploy_role_arns` in `common/tfmodules/meta/`.
 
-**GitHub Actions in other repositories.** `foundation/build/container-images/` creates one role for each GitHub repository named in its `locals.tf`. The role name is `gh-ecr-<org>-<repo>`. It trusts the GitHub OIDC provider for that repository. It may push only to the ECR repositories that the map lists for it.
+**GitHub Actions in other repositories.** `foundation/build/container-images/` creates one role for each GitHub repository named in its `locals.tf`. The role name is `gh-ecr-<org>-<repo>`. It trusts the GitHub OIDC provider for that repository. It may push only to the ECR repositories that the map lists for it. It may also read image manifests in those repositories. The reason is in Gotchas.
 
 **Pod to AWS.**
 
@@ -66,6 +66,7 @@ The main consumer is the External Secrets Operator. `foundation/hetzner/manageme
 
 ## Gotchas
 
+- The `gh-ecr-<org>-<repo>` roles need `ecr:BatchGetImage`, although they only push. The push client sends a HEAD request for the manifest before it sends the manifest. Without the action, ECR accepts the layers and then returns `403 Forbidden` on that request.
 - The trust policy of `github-core-infrastructure` accepts every ref of the repository, including pull requests. A plan on a pull request from this repository can read secrets under `apikeys/` and assume `terraform`. A pull request from a fork gets no OIDC token.
 - The workflows give the OIDC token only to the jobs that assume the role. The trust policy still accepts every ref of the repository. See [../conventions.md](../conventions.md) for the rule.
 - The role ARN in `external-secrets.yaml` is a literal. It follows the default name of `pod-role`, which uses `cluster_name_short` from `k8s-aws-oidc.tf`. If you change the short name, the namespace or the service account, you must change the ARN in the chart manifest too.
