@@ -34,8 +34,8 @@ jobs:
   detect-changes:
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.changed.outputs.all_changed_files }}
-      has_changes: ${{ steps.changed.outputs.any_changed }}
+      matrix: ${{ steps.changed.outputs.matrix }}
+      has_changes: ${{ steps.changed.outputs.has_changes }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -44,12 +44,9 @@ jobs:
 
       - name: Get changed directories
         id: changed
-        uses: tj-actions/changed-files@v47
-        with:
-          files: images/server/*/**
-          dir_names: true
-          dir_names_max_depth: 3
-          matrix: true
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: .github/scripts/detect-image-changes.sh
 
   build:
     needs: [detect-changes, get-projects]

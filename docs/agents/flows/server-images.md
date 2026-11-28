@@ -2,6 +2,7 @@
 sources:
   - images/server/
   - .github/workflows/server-images.yml
+  - .github/scripts/detect-image-changes.sh
   - .github/actions/packer-build/
   - .github/actions/get-hcloud-token/
   - .github/workflows/reap-orphaned-build-servers.yml
@@ -23,7 +24,7 @@ Packer builds a Hetzner snapshot that already holds k3s and its helpers. The man
 - A push to `main` changes a file under `images/server/`.
 - A person starts it by hand with `workflow_dispatch`.
 
-The `detect-changes` job lists the changed image directories, to a depth of three. See `images/server/` for the directories. The `get-projects` job reads the keys of `projects` in `config/hetzner.yaml`. The `build` job runs once for each pair of directory and Hetzner project.
+The `detect-changes` job runs `.github/scripts/detect-image-changes.sh`. The script returns the image directories to build. A pull request gets the directories that differ from the base branch. A push gets the directories that changed between the commits before and after it. If the commit before the push is unknown, the script returns every directory. A manual run also returns every directory. An image directory is a directory under `images/server/` that holds a `*.pkr.hcl` file. A deleted directory is not in the matrix. See `images/server/` for the directories. The `get-projects` job reads the keys of `projects` in `config/hetzner.yaml`. The `build` job runs once for each pair of directory and Hetzner project.
 
 Pull requests build the image but do not keep it. Only a build on `main` saves the snapshot. The workflow passes `save_snapshot` as true when the ref is `refs/heads/main`. The Packer variable `save_snapshot` defaults to false.
 
@@ -65,6 +66,8 @@ A server is orphaned when two conditions hold. It matches the label selector. It
 ## Intent
 
 - Pull requests build without saving, so a change is tested without adding snapshots. Evidence: commit 00462b6 added the `save_snapshot` variable with a description that says so.
+- A manual run builds each image directory. Evidence: statement from the user, 2026-11-28.
+- The workflow uses a local script and not an external action, so that a compromised action cannot change the build. Evidence: statement from the user, 2026-11-28.
 - Unknown. Why the reaper exists. The commit 00462b6 ("initial") gives no reason.
 - Unknown. Why the baked binary is installed at first start and not during the build.
 - Unknown. Why the reaper age limit and the schedule have their values.
@@ -79,3 +82,4 @@ A server is orphaned when two conditions hold. It matches the label selector. It
 - `get-hcloud-token` hard-codes the role ARN in the action file. The account ID is in that file.
 - The playbook hard-codes the Go version for the temporary toolchain. It does not read it from `go.mod`.
 - The build job matrix runs once for each Hetzner project. Adding a project to `config/hetzner.yaml` builds and saves a snapshot in it.
+- A manual run on `main` saves a new snapshot in each Hetzner project.
