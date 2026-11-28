@@ -11,6 +11,7 @@ These rules apply across the repository. Reasons appear where the git history or
 - Move resources between state files with `terraform state mv`, not with `jq`.
 - For credentials of a workload in the cluster, use the Password generator of the External Secrets Operator (ESO), not Terraform `random_password`. Commit 4a82c80 shows the reason for one chart. The Grafana chart generated a new admin password on each render, which caused constant manifest diffs.
 - Pin each external GitHub action to a full commit SHA. Put the version in a comment on the same line. The owner of an action can move a tag, so a tag does not fix the code that runs.
+- The top-level `permissions` block of a workflow has `contents: read` only. A job that assumes the AWS role declares `id-token: write` in its own block. A job-level block replaces the top-level block, so it must list each permission that the job needs.
 - Parse JSON in shell with `jq`, not with Python.
 
 ## Terraform file names

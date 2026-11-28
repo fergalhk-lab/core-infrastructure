@@ -30,7 +30,7 @@ Charts in `deployments/` become Kubernetes manifests in a second repository, `fe
 - It stages all changes with `git add -A` and skips the commit when nothing changed. It commits as `github-actions[bot]`. The message names the SHA of this repository.
 - The push retries up to five times. After a failed push it runs `git pull --rebase`.
 
-**Pull request comment.** The `pr-diff` job runs on `pull_request`.
+**Pull request comment.** The `pr-diff` job runs on `pull_request`. The `render-and-push` job can request the OIDC token, because its GitHub App token action assumes the AWS role. The `pr-diff` job cannot request it. Only `pr-diff` can write to pull requests.
 
 1. It checks out the merge commit into `after/` and the base commit into `before/`.
 2. It runs the render program of each tree into its own output directory. It skips the "before" render when the base has no `util/render-deployments/`.

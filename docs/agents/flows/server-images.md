@@ -51,6 +51,8 @@ Pull requests build the image but do not keep it. Only a build on `main` saves t
 
 **How Terraform selects the image.** `foundation/hetzner/management/bootstrap/_data-hetzner.tf` looks up an `hcloud_image`. The selector is `instance=k3s,version=<image_version>`. The value comes from `locals.management_k8s.image_version` in `k8s.tf`. A person copies the build time of the new snapshot into that local. A new snapshot is therefore never used until someone edits the local. The edit affects only a server that Terraform creates after it.
 
+Only the `build` job and the `reap` job can request the OIDC token. The other jobs in both workflows cannot.
+
 **The reaper.** `.github/workflows/reap-orphaned-build-servers.yml` runs on the schedule in the file and on demand. It runs once for each Hetzner project. It runs `go run ./util/reap-orphaned-servers` with the selector `type=packer-build` and the `-max-age` value in the file. See [../components/go-utilities.md](../components/go-utilities.md).
 
 A server is orphaned when two conditions hold. It matches the label selector. Its age is greater than the maximum age. Age is the time since the server was created. The reaper skips younger servers. It deletes servers that carry the label that Packer puts on its build server.

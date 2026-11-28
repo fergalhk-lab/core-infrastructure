@@ -44,7 +44,7 @@ The pipeline is the only place where Terraform runs. It plans each changed root 
 
 **Plan summary.** After a plan, the `terraform-run` action appends to the GitHub step summary of the run. It writes the heading, a table from `util/terraform-plan-summary/`, and the full plan text. The table has the columns Action and Resource. It lists create, update, delete and replace. It skips no-op and read changes. It prints `_No changes._` for an empty plan. The tool reads `terraform show -json` on standard input.
 
-**Credentials.** The action assumes the AWS role `github-core-infrastructure` through GitHub OIDC. See [auth-and-identity.md](auth-and-identity.md). Each root module then assumes the `terraform` role in its AWS account. Cloudflare, Hetzner and GitHub tokens come from Secrets Manager through `common/tfmodules/authmeta`.
+**Credentials.** The action assumes the AWS role `github-core-infrastructure` through GitHub OIDC. Only the `plan` and `apply` jobs can request the OIDC token. The `generate-matrix` job cannot. See [auth-and-identity.md](auth-and-identity.md). Each root module then assumes the `terraform` role in its AWS account. Cloudflare, Hetzner and GitHub tokens come from Secrets Manager through `common/tfmodules/authmeta`.
 
 ## Relationships
 
