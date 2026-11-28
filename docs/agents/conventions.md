@@ -14,10 +14,10 @@ These rules apply across the repository. Reasons appear where the git history or
 
 ## Terraform file names
 
-Each root module in `foundation/` uses the same file names. Each file has one job.
+Most root modules use these file names. Each file has one job. No module has every file.
 
-- `meta.tf` instantiates `common/tfmodules/meta`. The module exposes the shared values from `config/`. Not every root module has this file.
-- `providers.tf` configures the providers. A root module that deploys to AWS sets an `assume_role` with a role ARN from the `meta` module.
+- `meta.tf` instantiates `common/tfmodules/meta`. The module exposes the shared values from `config/`. `foundation/terraform-state-backend` has no `meta.tf` and instantiates the module in `providers.tf`. `edge/zones` has no `meta` module.
+- `providers.tf` configures the providers. Each root module that deploys to AWS sets an `assume_role` with a role ARN from the `meta` module.
 - `versions.tf` sets `required_version` and `required_providers` with version constraints.
 - `_data-*.tf` holds `data` sources only. The suffix names the provider or service, for example `_data-aws.tf` and `_data-s3.tf`. The underscore sorts these files first.
 - `_refactoring.tf` holds temporary `import` blocks. Delete it after the apply.

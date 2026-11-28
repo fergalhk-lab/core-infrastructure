@@ -39,7 +39,7 @@ Charts in `legacy-deployments/` become Kubernetes manifests in a second reposito
 3. It renders all charts again into `/tmp/after`.
 4. `.github/scripts/generate-manifest-diff.sh` compares the two trees. It writes one collapsible `diff -u` block for each changed app. It writes "No changes to rendered manifests." when nothing differs.
 5. A sticky comment with the header `manifest-diff` holds the result. A new run replaces the old comment.
-6. If the rebase fails, the job posts a failure message under the same header and renders nothing.
+6. If the rebase fails, the job posts a failure message under the same header. It does not render the after tree.
 
 **How ArgoCD finds the output.** `cluster-bootstrap/applicationset-legacy.yaml` defines an ApplicationSet named `legacy-deployments`.
 
@@ -58,14 +58,15 @@ ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart c
 - [../components/render-chart.md](../components/render-chart.md) describes the tool that renders each chart.
 - [cluster-bootstrap.md](cluster-bootstrap.md) explains how the first ArgoCD install loads `applicationset-legacy.yaml`.
 - [../components/capi-argocd-bootstrapper.md](../components/capi-argocd-bootstrapper.md) and [../components/cluster-chart.md](../components/cluster-chart.md) are local charts that the manifests in `legacy-deployments/` can name as their source.
+- [../components/go-utilities.md](../components/go-utilities.md) covers the Go module that `render-chart.sh` calls.
 - [auth-and-identity.md](auth-and-identity.md) covers the AWS role that the GitHub App token action assumes.
 
 ## Intent
 
-- The repository uses the rendered manifests pattern. Evidence: `legacy-deployments/README.md` states the pattern. It gives no reason.
+- Unknown. Why the repository uses the rendered manifests pattern. `legacy-deployments/README.md` states the pattern and gives no reason.
 - The names `legacy-deployments/` and `applicationset-legacy.yaml` mark the layout that the selector-based layout will replace. Evidence: commits a79451e and 13fe4f8, and the design specification of 2026-11-28 (not in git).
 - The legacy ApplicationSet deploys every app to the cluster that runs ArgoCD. Evidence: the design specification of 2026-11-28 (not in git). It says this does not scale to more clusters.
-- `preserveResourcesOnDeletion` keeps workloads when an Application disappears. Evidence: the design specification of 2026-11-28 (not in git).
+- Unknown. Why `preserveResourcesOnDeletion` is true. The design specification of 2026-11-28 (not in git) gives the effect and no reason.
 - Unknown. Why manifests go to a second repository and not to this one.
 - Unknown. Why the workflow rebases the pull request onto `main` before the "after" render.
 

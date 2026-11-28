@@ -23,7 +23,7 @@ Packer builds a Hetzner snapshot that already holds k3s and its helpers. The man
 - A push to `main` changes a file under `images/server/`.
 - A person starts it by hand with `workflow_dispatch`.
 
-The `detect-changes` job lists the changed image directories, to a depth of three. Today the only directory is `images/server/k3s-instance/`. The `get-projects` job reads the keys of `projects` in `config/hetzner.yaml`. The `build` job runs once for each pair of directory and Hetzner project.
+The `detect-changes` job lists the changed image directories, to a depth of three. See `images/server/` for the directories. The `get-projects` job reads the keys of `projects` in `config/hetzner.yaml`. The `build` job runs once for each pair of directory and Hetzner project.
 
 Pull requests build the image but do not keep it. Only a build on `main` saves the snapshot. The workflow passes `save_snapshot` as true when the ref is `refs/heads/main`. The Packer variable `save_snapshot` defaults to false.
 
@@ -52,7 +52,7 @@ Pull requests build the image but do not keep it. Only a build on `main` saves t
 
 **The reaper.** `.github/workflows/reap-orphaned-build-servers.yml` runs every four hours and on demand. It runs once for each Hetzner project. It runs `go run ./util/reap-orphaned-servers` with the selector `type=packer-build` and `-max-age 2h`. See [../components/go-utilities.md](../components/go-utilities.md).
 
-A server is orphaned when two conditions hold. It matches the label selector. Its age is greater than the maximum age. Age is the time since the server was created. The reaper skips younger servers.
+A server is orphaned when two conditions hold. It matches the label selector. Its age is greater than the maximum age. Age is the time since the server was created. The reaper skips younger servers. It deletes servers that carry the label that Packer puts on its build server.
 
 ## Relationships
 
@@ -64,14 +64,12 @@ A server is orphaned when two conditions hold. It matches the label selector. It
 
 ## Intent
 
-- Pull requests build without saving, so a change is tested without adding snapshots. Evidence: the description of the `save_snapshot` variable in `variables.pkr.hcl`.
-- The reaper deletes servers that carry the label that Packer puts on its build server. Evidence: `image.pkr.hcl` and the workflow, both from commit 00462b6.
+- Pull requests build without saving, so a change is tested without adding snapshots. Evidence: commit 00462b6 added the `save_snapshot` variable with a description that says so.
 - Unknown. Why the reaper exists. The commit 00462b6 ("initial") gives no reason.
 - Unknown. Why the baked binary is installed at first start and not during the build.
 - Unknown. Why the reaper limit is two hours and the schedule is four hours.
 - Unknown. Why the Terraform selector pins a version and does not take the newest snapshot.
 - Unknown. Why `config/hetzner.yaml` has an empty map for the project `management`.
-- Commit f75b877 ("rebuild k3s image") added one blank line to `build.pkr.hcl`. It gives no further reason.
 
 ## Gotchas
 

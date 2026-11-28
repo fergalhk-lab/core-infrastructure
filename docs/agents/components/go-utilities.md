@@ -22,7 +22,7 @@ The repository has one Go module. It holds three small programs under `util/`. P
 |---|---|---|
 | `util/reap-orphaned-servers/` | Deletes Hetzner servers that match a label selector and are older than a limit. | `.github/workflows/reap-orphaned-build-servers.yml` |
 | `util/terraform-plan-summary/` | Reads `terraform show -json` output on standard input. Writes a Markdown table of changes. | `.github/actions/terraform-run/action.yml` |
-| `util/render-chart/` | Renders a helm manifest to Kubernetes YAML. | `util/render-chart.sh` |
+| `util/render-chart/` | Renders a helm manifest to Kubernetes YAML. | `util/render-chart.sh`, called by `.github/workflows/render-manifests.yml` |
 
 **reap-orphaned-servers.** Flags are `-label-selector` and `-max-age`. The token comes from the `HCLOUD_TOKEN` environment variable. `main.go` wires the Hetzner client into `reaper.New`. The logic is in `reaper/reaper.go`. It lists servers page by page. It deletes each server whose age exceeds the limit. It keeps going after a failed delete and then returns `ErrDeleteFailed`. See [../flows/server-images.md](../flows/server-images.md).
 
@@ -55,7 +55,7 @@ The mock covers the `ServerClient` interface in `reaper.go`. It lets `reaper_tes
 
 ## Intent
 
-- The plan summary exists to show a short table above the full plan in the job summary. Evidence: commit c317a9e ("feat: add terraform plan summary (#71)") added it with the action step. The message gives no further reason.
+- Unknown. Why the plan summary exists. Commit c317a9e ("feat: add terraform plan summary (#71)") added it with no reason in the message.
 - Unknown. Why the repository uses one module and not one for each program.
 - Unknown. Why the reaper keeps going after a failed delete. The code does it, and no comment says why.
 - Unknown. Why the mock is committed and not generated in CI.

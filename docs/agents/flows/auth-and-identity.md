@@ -29,6 +29,8 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 
 **Pod to AWS.**
 
+A comment at the top of `k8s-aws-oidc.tf` says the API endpoint has no publicly signed certificate and that a Cloudflare certificate on it would break mTLS. A comment in `k8s-roles.tf` says the ARNs of the ECR role and the OIDC provider are built from strings to avoid a dependency cycle through the server.
+
 1. The k3s API server signs service account tokens with an issuer hostname. The hostname is `anonymous_issuer_endpoint` in `foundation/hetzner/management/bootstrap/k8s.tf`.
 2. `k8s-aws-oidc.tf` creates a proxied Cloudflare record for that hostname. It waits 90 seconds, reads the TLS certificate and creates an IAM OIDC provider with the certificate fingerprint.
 3. The `common/tfmodules/k8s/cluster` module writes the provider ARN, the issuer URL and the short cluster name to SSM parameters under `/k8s/<cluster name>/`.
@@ -43,6 +45,8 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 ## Relationships
 
 - [terraform-pipeline.md](terraform-pipeline.md) uses the `github-core-infrastructure` role.
+- [rendered-manifests.md](rendered-manifests.md) uses the AWS role that the GitHub App token action assumes.
+- [../components/capi-argocd-bootstrapper.md](../components/capi-argocd-bootstrapper.md) pulls its image with the ECR pull role.
 - [cluster-bootstrap.md](cluster-bootstrap.md) starts the cluster that issues the pod tokens.
 - [server-images.md](server-images.md) builds the image that holds the issuer ingress and `bootstrap-k3s.sh`.
 - [../components/common-tfmodules.md](../components/common-tfmodules.md) describes `authmeta`, `k8s/cluster`, `k8s/pod-role` and `aws/account-bootstrap`.
@@ -51,17 +55,17 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 
 ## Intent
 
-- The issuer has its own hostname. Evidence: the comment at the top of `k8s-aws-oidc.tf`. The API endpoint has no publicly signed certificate. A Cloudflare certificate on the endpoint would break mTLS.
-- The ECR role ARN and OIDC provider ARN are built from strings. Evidence: comments in `k8s-roles.tf`. They avoid a dependency cycle through the server resource.
+- Unknown. Why the issuer has its own hostname. A comment at the top of `k8s-aws-oidc.tf` gives a reason, but commit 00462b6 ("initial") added it.
+- Unknown. Why the ECR role ARN and OIDC provider ARN are built from strings. A comment in `k8s-roles.tf` gives a reason, but commit 00462b6 ("initial") added it.
 - Unknown. Why the `terraform` role has administrator rights.
 - Unknown. Why one `github-core-infrastructure` role serves plan and apply.
 - Unknown. Why `authmeta` declares an unused AWS provider alias named `bootstrap`.
 
 ## Gotchas
 
-- The trust policy of `github-core-infrastructure` accepts every ref of the repository, including pull requests. A pull request plan can read secrets under `apikeys/` and assume `terraform`.
+- The trust policy of `github-core-infrastructure` accepts every ref of the repository, including pull requests. A plan on a pull request from this repository can read secrets under `apikeys/` and assume `terraform`. A pull request from a fork gets no OIDC token.
 - The pod-role module fails to plan until the bootstrap root module has applied. The SSM parameters do not exist before that.
 - `cluster_name` in a `pod-role` call must match the name in the `k8s/cluster` call. Today it is `management`.
 - The role name is `terraform` in three places: `common/tfmodules/meta/aws.tf`, `account-bootstrap` and the policy in `github-actions.tf`. Change all three together.
-- The secrets under `apikeys/` are not created by any Terraform in this repository. Create them by hand before a module that needs them.
+- The secrets under `apikeys/` are not created by any Terraform in this repository. They are created outside this repository. Make sure they exist before you apply a module that needs them.
 - `.github/actions/github-app-token/` reads a different secret from `authmeta`. The action reads `apikeys/github/org-argocd`. `authmeta` reads `apikeys/github/terraform-core-infrastructure`.

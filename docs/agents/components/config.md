@@ -48,7 +48,7 @@ A root module then writes `module.meta.aws_deploy_role_arns["platform"]` in its 
 
 ## Intent
 
-- `config/` has one directory for shared values. Evidence: commit 00462b6 created it in the first commit. The message is "initial" and gives no reason.
+- Unknown. Why `config/` is one directory for shared values. Commit 00462b6 created it with the message "initial".
 - Unknown. Why the Cloudflare account ID lives in `meta.tf` and not in a file in `config/`.
 
 ## Gotchas

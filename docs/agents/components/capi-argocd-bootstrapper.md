@@ -7,7 +7,7 @@ sources:
 
 ## Purpose
 
-This Helm chart deploys a controller that watches Cluster API kubeconfig secrets. It creates ArgoCD cluster secrets from them. That lets ArgoCD deploy to clusters that CAPI creates. The description in `Chart.yaml` states this.
+This Helm chart deploys a controller that watches Cluster API kubeconfig secrets. It creates ArgoCD cluster secrets from them. The description in `Chart.yaml` states this.
 
 ## How it works
 
@@ -15,7 +15,7 @@ The chart creates one Deployment with one replica, a ServiceAccount, a ClusterRo
 
 **Permissions.**
 
-- A ClusterRole grants `get`, `list` and `watch` on Secrets in every namespace. This is how it sees kubeconfig secrets.
+- A ClusterRole grants `get`, `list` and `watch` on Secrets in every namespace.
 - A Role in the ArgoCD namespace grants write access to Secrets. A comment in `role.yaml` says it manages cluster secrets. The namespace comes from the value `argoCDNamespace`.
 - A Role in the release namespace lets it create events. A comment in `operator-role.yaml` says it records events in its own namespace.
 
@@ -34,7 +34,7 @@ The chart creates one Deployment with one replica, a ServiceAccount, a ClusterRo
 ## Intent
 
 - The chart moved here from the `apps` repository. Evidence: commit 499ec45 ("move capi-argocd-bootstrapper chart from apps repo").
-- The ClusterRole is cluster-wide so that it can read kubeconfig secrets. Evidence: none beyond the chart description. Treat the reason as Unknown.
+- Unknown. Why the ClusterRole covers all namespaces.
 - Unknown. Which secrets the controller selects, and which labels it puts on the ArgoCD secrets. The source is outside this repository.
 - Unknown. Why the pod declares the `ecr-pull-token` volume. It has no `volumeMounts` entry. A comment says it is required for the ECR plugin, with a TODO for a mutating webhook.
 

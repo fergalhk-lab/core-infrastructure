@@ -11,6 +11,8 @@ This repository is a monorepo for core infrastructure. It holds Terraform root m
    grep -rn --include='*.md' -e '<directory or file path>' docs/agents/
    ```
 
+   Each `sources` entry is a line in the frontmatter of a page. Prose that names the path also matches the search. Ignore those hits.
+
 3. When your change makes a statement on a page false or incomplete, update the page in the same commit.
 4. When you add a part that no page covers, add a page or add the path to the `sources` of an existing page. Add new pages to `index.md`.
 5. When you delete or move a path, update each `sources` entry and each link that names it.

@@ -18,12 +18,13 @@ No root module uses `terraform_remote_state`. Modules pass data to each other in
 - Through AWS SSM parameters. `common/tfmodules/k8s/cluster` writes them and `common/tfmodules/k8s/pod-role` reads them.
 - Through data sources that look up an object by name, such as an IAM OIDC provider, an S3 bucket, a Cloudflare zone or a Hetzner image.
 
-Nothing enforces an order between modules. The pipeline runs all selected modules in parallel. See [../flows/terraform-pipeline.md](../flows/terraform-pipeline.md).
+Nothing enforces an order between modules. The "Apply order" section below gives the order of dependency only. The pipeline runs all selected modules in parallel. See [../flows/terraform-pipeline.md](../flows/terraform-pipeline.md).
 
 ### foundation/terraform-state-backend
 
 - Owns: the S3 bucket for Terraform state and plans, with its lifecycle rules.
-- Reads: nothing from other modules.
+- Reads: nothing by name. Its `providers.tf` assumes the `terraform` role of the platform account, which `foundation/aws/platform` creates.
+- Needs: `foundation/aws/platform` for that role. `foundation/aws/platform` also needs this module for the state bucket.
 
 ### foundation/aws/platform
 
@@ -67,7 +68,7 @@ Nothing enforces an order between modules. The pipeline runs all selected module
 
 ## Apply order
 
-The dependencies above give this order for a first apply:
+This is the order of dependency, not an enforced order. The state backend and `foundation/aws/platform` depend on each other, so the first apply cannot follow it strictly. Use this order for a first apply:
 
 1. `foundation/terraform-state-backend`. See Gotchas for the first run.
 2. `foundation/aws/platform`.

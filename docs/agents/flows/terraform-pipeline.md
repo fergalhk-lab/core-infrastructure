@@ -52,6 +52,7 @@ The pipeline is the only place where Terraform runs. It plans each changed root 
 - [../components/terraform-modules.md](../components/terraform-modules.md) describes each listed root module.
 - [../components/config.md](../components/config.md) describes `config/terraform.yaml` among the other config files.
 - [../components/go-utilities.md](../components/go-utilities.md) covers `util/terraform-plan-summary/`.
+- [server-images.md](server-images.md) selects the image through a module that this pipeline applies.
 - [../conventions.md](../conventions.md) states that Terraform runs only in the pipeline.
 
 ## Intent
@@ -59,7 +60,7 @@ The pipeline is the only place where Terraform runs. It plans each changed root 
 - A change to a module selects only that module. Evidence: commit 2cc81b8 added change detection to the matrix.
 - Each module needs its own apply approval. Evidence: commit 2cc81b8 added a per-module apply gate.
 - The environment has a required reviewer. Evidence: commit e39ebdf.
-- The plan summary exists to show changes in the run page. Evidence: commit c317a9e added it. The commit gives no reason.
+- Unknown. Why the plan summary exists. Commit c317a9e added it with no reason in the message.
 - Unknown. Why the plan is saved in S3 and not as a workflow artifact.
 - Unknown. Why the state key follows the directory path.
 
