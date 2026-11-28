@@ -1,0 +1,22 @@
+# Syncs the ApplicationSets that the "Render deployments" workflow writes to k8s-deployments.
+# Each ApplicationSet deploys one group from deployments/ to the clusters that its selector matches.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: deployments
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/fergalhk-lab/k8s-deployments
+    targetRevision: HEAD
+    path: appsets
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

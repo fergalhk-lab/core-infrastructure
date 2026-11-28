@@ -1,4 +1,4 @@
-name: Render manifests
+name: Render legacy manifests
 
 on:
   push:
@@ -51,6 +51,7 @@ jobs:
       - name: Render manifests
         run: |
           set -euo pipefail
+          rm -rf k8s-deployments/legacy/clusters
           for cluster_dir in legacy-deployments/*/; do
             cluster=$(basename "$cluster_dir")
             for chart in "${cluster_dir}charts/"*.yaml; do
@@ -64,6 +65,7 @@ jobs:
       - name: Commit and push
         working-directory: k8s-deployments
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add legacy/
@@ -72,7 +74,15 @@ jobs:
             exit 0
           fi
           git commit -m "chore: render manifests from fergalhk-lab/core-infrastructure@${{ github.sha }}"
-          git push
+          for attempt in 1 2 3 4 5; do
+            if git push; then
+              exit 0
+            fi
+            echo "Push failed (attempt ${attempt}). Rebasing and trying again."
+            git pull --rebase
+          done
+          echo "Push failed after 5 attempts." >&2
+          exit 1
 
   pr-diff:
     if: github.event_name == 'pull_request'
