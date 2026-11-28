@@ -5,8 +5,6 @@ chart:
   name: hcloud-cloud-controller-manager
   version: 1.39.3
 values:
-  networking:
-    enabled: true
   env:
     HCLOUD_TOKEN:
       valueFrom:
