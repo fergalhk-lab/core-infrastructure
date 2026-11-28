@@ -54,7 +54,7 @@ jobs:
             cluster=$(basename "$cluster_dir")
             for chart in "${cluster_dir}charts/"*.yaml; do
               app=$(basename "$chart" .yaml)
-              mkdir -p "k8s-deployments/clusters/$cluster/$app"
+              mkdir -p "k8s-deployments/legacy/clusters/$cluster/$app"
               ./util/render-chart.sh "$chart" \
                 > "k8s-deployments/legacy/clusters/$cluster/$app/manifest.yaml"
             done
