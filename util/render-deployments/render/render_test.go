@@ -93,13 +93,13 @@ func TestGroup_NoChartsDirectory(t *testing.T) {
 	}
 }
 
-func TestGroup_RejectsNonYamlFile(t *testing.T) {
+func TestGroup_PermitsNonYamlFile(t *testing.T) {
 	dep, out := t.TempDir(), t.TempDir()
 	write(t, filepath.Join(dep, "mgmt", "charts", "app-a.yml"), chartConfig)
 
 	err := Group(dep, out, group, fakeChart)
-	if err == nil || !strings.Contains(err.Error(), "app-a.yml") {
-		t.Errorf("err = %v, want error naming app-a.yml", err)
+	if err != nil {
+		t.Errorf("expected no error, got err=%v", err)
 	}
 }
 

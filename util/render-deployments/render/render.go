@@ -44,8 +44,11 @@ func Group(deploymentsDir, outputDir string, g meta.Group, renderChart ChartFunc
 	}
 
 	for _, entry := range entries {
+		if entry.IsDir() {
+			return fmt.Errorf("found directory %q in charts dir", entry.Name())
+		}
 		if !entry.Type().IsRegular() || filepath.Ext(entry.Name()) != ".yaml" {
-			return fmt.Errorf("group %q: %q in %s is not a regular .yaml file", g.Name, entry.Name(), chartsDir)
+			continue
 		}
 		cfgPath := filepath.Join(chartsDir, entry.Name())
 		if err := renderApp(cfgPath, outputDir, g.Name, renderChart); err != nil {
