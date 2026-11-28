@@ -11,4 +11,3 @@ This directory contains declarative configurations for Kubernetes that are rende
 
 
 ## Helm manifest syntax
-
