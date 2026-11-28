@@ -22,7 +22,7 @@ sources:
 - `CheckDirs` ignores plain files in `deployments/`.
 - A missing `clusterSelector` fails with the error "clusterSelector is required".
 
-**Output.** `render.Group` writes `appsets/{group}.yaml` first. It then reads `{group}/charts/` in sorted order. A missing group or `charts/` directory is not an error. Any entry that is not a regular `.yaml` file is an error. For each chart, `renderApp` parses the config and writes `groups/{group}/{app}/manifest.yaml`. The file starts with a minimal Namespace. The Namespace has the annotation `argocd.argoproj.io/sync-options: Prune=false`. The file then holds the chart output and the `extraObjects`.
+**Output.** `render.Group` writes `appsets/{group}.yaml` first. It then reads `{group}/charts/` in sorted order. A missing group or `charts/` directory is not an error. Any entry that is not a regular `.yaml` file is an error. For each chart, `renderApp` parses the config and writes `groups/{group}/{namespace}/{app}/manifest.yaml`. The namespace is `GetNamespace()` of the config. The file holds the chart output and the `extraObjects`. The renderer writes no Namespace.
 
 **The ApplicationSet.** `appset/appset.go` builds a Go map and marshals it. It does not use a text template, because the output holds `{{ }}` strings of its own.
 
@@ -50,7 +50,7 @@ sources:
 - The loader rejects an empty selector and an unlisted directory. The designer chose these. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
 - The ApplicationSet name, the Application name pattern and `preserveResourcesOnDeletion: true` are the owner's decisions. Evidence: selector-based deployments design specification of 2026-11-28 (not in git). It gives no reason for the last one.
 - The program keeps the render logic in one place. The README also documents the same command for local use. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
-- The Namespace annotation `Prune=false` prepares the move of all Namespaces to one Application. Evidence: shared namespaces design specification of 2026-11-28 (not in git).
+- The renderer once wrote each Namespace with the annotation `Prune=false`. That annotation was a migration step. It protected the Namespaces while they moved to one Application. The renderer no longer writes a Namespace. The `namespaces` chart now holds the protection. Evidence: shared namespaces design specification of 2026-11-28 (not in git).
 - Unknown. Why all clusters of a group get identical manifests. The specification says the owner will address cluster-specific configuration when it becomes necessary.
 
 ## Gotchas

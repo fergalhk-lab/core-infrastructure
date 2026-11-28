@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"sigs.k8s.io/yaml"
@@ -12,12 +13,17 @@ import (
 
 var ErrFilenameMismatch = errors.New("filename does not match release name")
 
+// ErrInvalidNamespace means that namespace is not a DNS label.
+var ErrInvalidNamespace = errors.New("invalid namespace")
+
+var dnsLabel = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`)
+
 type Config struct {
 	Name         string           `json:"name"`
 	Chart        ChartConfig      `json:"chart"`
 	Values       map[string]any   `json:"values"`
 	ExtraObjects []map[string]any `json:"extraObjects"`
-	Namespace    string           `json:"namespace"` // defaults to Name. Setting this disables namespace creation.
+	Namespace    string           `json:"namespace"` // defaults to Name. It sets the Helm namespace and the output directory.
 	// ConfigDir is the directory containing the config file; set by ParseConfig.
 	ConfigDir string `json:"-"`
 }
@@ -50,10 +56,6 @@ func (c *Config) GetNamespace() string {
 	return c.Name
 }
 
-func (c *Config) CreateNamespace() bool {
-	return c.Namespace == ""
-}
-
 // ParseConfig reads and validates the config file at path.
 func ParseConfig(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
@@ -71,6 +73,10 @@ func ParseConfig(path string) (*Config, error) {
 	}
 	if !cfg.Chart.IsLocal() && cfg.Chart.Version == "" {
 		return nil, fmt.Errorf("config missing required fields: chart.version must be set for remote charts")
+	}
+
+	if cfg.Namespace != "" && (len(cfg.Namespace) > 63 || !dnsLabel.MatchString(cfg.Namespace)) {
+		return nil, fmt.Errorf("%w: %q must be a DNS label of 63 characters or fewer", ErrInvalidNamespace, cfg.Namespace)
 	}
 
 	filename := strings.TrimSuffix(filepath.Base(path), ".yaml")

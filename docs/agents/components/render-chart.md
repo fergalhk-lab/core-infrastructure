@@ -15,7 +15,8 @@ sources:
 
 | Key | Required | Meaning |
 |---|---|---|
-| `name` | yes | Release name. It is also the namespace. |
+| `name` | yes | Release name. It is also the default namespace. |
+| `namespace` | no | The Helm namespace and the output directory. It must be a DNS label. It defaults to `name`. |
 | `chart.source` | yes | A Helm repository URL or a local chart path. |
 | `chart.version` | for remote charts | The chart version. Local charts ignore it. |
 | `chart.name` | no | The chart name in the repository. It defaults to `name`. |
@@ -27,6 +28,7 @@ sources:
 - `name` or `chart.source` is empty.
 - The source is remote and `chart.version` is empty.
 - The file name without `.yaml` differs from `name`.
+- `namespace` is set and is not a DNS label (`ErrInvalidNamespace`).
 
 A source is remote when it starts with `http://` or `https://`. Anything else is a local path.
 
@@ -34,7 +36,7 @@ A source is remote when it starts with `http://` or `https://`. Anything else is
 
 **What the renderer does.** `renderer.Render` writes the values to a temporary file. It runs `helm template <name>` with `--namespace <name>`, `--include-crds` and `--values`. A remote chart adds `--repo` and `--version`. It then prints each `extraObjects` entry as an extra YAML document after a `---` line. It writes to the `io.Writer` that the caller passes.
 
-The renderer does not create a Namespace. The caller adds it. `render-deployments` writes a minimal Namespace object before the renderer output.
+The renderer does not create a Namespace. `render-deployments` does not create one either. A separate `namespaces` chart owns all Namespaces.
 
 **Callers.** `util/render-deployments/` calls `renderer.Render` and `config.ParseConfig`. See [render-deployments.md](render-deployments.md). The shell wrapper that once added the Namespace no longer exists. `util/render-chart/main.go` is a small command that renders one config to standard output with `-config <file>`. Nothing in the repository calls it. The workflow triggers on its path, but no step runs it.
 
@@ -61,5 +63,5 @@ The renderer does not create a Namespace. The caller adds it. `render-deployment
 - `deployments/README.md` documents the same syntax. If the two differ, `config.go` is the authority.
 - `chart.version` is not read for a local chart. Helm sees only the files in the directory.
 - Object order in the output is helm output first, then each `extraObjects` entry.
-- The release name and the namespace are the same string. Two configs with the same `name` in one cluster collide.
+- The namespace defaults to the release name. Two configs can share one `namespace`. Two configs with the same `name` and the same namespace in one cluster collide.
 - `util/render-chart/.gitignore` ignores a built binary named `render-chart`.

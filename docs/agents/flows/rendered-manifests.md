@@ -26,7 +26,7 @@ Charts in `deployments/` become Kubernetes manifests in a second repository, `fe
 
 - It gets a GitHub App token from `.github/actions/github-app-token/`. The token covers only `k8s-deployments`. It checks out `k8s-deployments` into a subdirectory.
 - It deletes `appsets/` and `groups/` in that checkout. It then runs `go run ./util/render-deployments` with the checkout as the output. See [../components/render-deployments.md](../components/render-deployments.md).
-- The output is `appsets/{group}.yaml` and `groups/{group}/{app}/manifest.yaml`.
+- The output is `appsets/{group}.yaml` and `groups/{group}/{namespace}/{app}/manifest.yaml`.
 - It stages all changes with `git add -A` and skips the commit when nothing changed. It commits as `github-actions[bot]`. The message names the SHA of this repository.
 - The push retries up to five times. After a failed push it runs `git pull --rebase`.
 
@@ -78,5 +78,5 @@ ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart c
 - The job removes only `appsets/` and `groups/`. Any other path in `k8s-deployments` stays until a person removes it.
 - The job renders every chart on every run. One failing chart stops the whole push.
 - The workflow triggers on its own files, `charts/**`, `deployments/**`, `util/render-chart/**` and `util/render-deployments/**`. Other paths do not render.
-- The app directory name is also the Kubernetes namespace. The chart config `name` must match the file name. See [../components/render-chart.md](../components/render-chart.md).
+- The parent directory of the app directory is the Kubernetes namespace. It is `namespace` in the chart config, or `name` if `namespace` is absent. The chart config `name` must match the file name. See [../components/render-chart.md](../components/render-chart.md).
 - Application names are `{group}-{cluster}-{app}`. A rename of a group or an app creates a new Application.
