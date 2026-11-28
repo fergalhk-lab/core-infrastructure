@@ -63,6 +63,9 @@ data "aws_iam_policy_document" "github_ecr" {
   statement {
     effect = "Allow"
     actions = [
+      # The push client sends a HEAD request for the manifest before it sends
+      # the manifest. ECR authorizes that request as ecr:BatchGetImage.
+      "ecr:BatchGetImage",
       "ecr:BatchCheckLayerAvailability",
       "ecr:InitiateLayerUpload",
       "ecr:UploadLayerPart",
