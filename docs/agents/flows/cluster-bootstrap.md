@@ -1,0 +1,78 @@
+---
+sources:
+  - foundation/hetzner/management/bootstrap/
+  - cluster-bootstrap/
+  - deployments/management/charts/argocd.yaml
+  - deployments/management/charts/cluster-api-operator.yaml
+  - deployments/management/charts/capi-argocd-bootstrapper.yaml
+---
+
+# Cluster bootstrap
+
+## Purpose
+
+This page follows the management cluster from nothing to a cluster that manages itself. Terraform creates one k3s server. A person installs ArgoCD by hand. ArgoCD then syncs every chart, including its own.
+
+## How it works
+
+**Stage 1: Terraform creates the server.** The pipeline applies `foundation/hetzner/management/bootstrap/`. See [terraform-pipeline.md](terraform-pipeline.md).
+
+1. `network.tf` and `ssh.tf` create the Hetzner network and the SSH keys.
+2. `k8s.tf` creates the server. The image is a snapshot found by the label `instance=k3s` and the version in `locals.management_k8s.image_version`. [server-images.md](server-images.md) explains how the image is built.
+3. The `user_data` runs `/root/bootstrap-k3s.sh` with three arguments. They are the API hostname, the issuer hostname and the ARN of the ECR pull role.
+4. The script writes the ECR credential provider config and then installs k3s. It waits for the API. It applies `oidc-anonymous-access.yaml` so that AWS can read the OIDC discovery endpoints. That manifest also creates a Traefik IngressRoute for the issuer hostname.
+5. `k8s.tf` and `k8s-aws-oidc.tf` create the two Cloudflare records. `k8s-aws-oidc.tf` creates the IAM OIDC provider. See [auth-and-identity.md](auth-and-identity.md).
+6. `ignore_changes = [image]` on the server means a new image version does not replace the running server.
+
+**Stage 2: manual ArgoCD install.** Nothing in the cluster exists to install ArgoCD, so a person does it. The steps are:
+
+1. Render the ArgoCD chart.
+2. Apply the output with `kubectl apply`.
+3. Apply the files in `cluster-bootstrap/` with `kubectl apply`.
+4. ArgoCD then syncs all charts, which includes its own chart.
+
+Evidence: statement from the user, 2026-11-28.
+
+The render command for step 1 is the "Render locally" command in [../../../deployments/README.md](../../../deployments/README.md). It renders every group into a temporary directory. The ArgoCD manifest is `groups/management/argocd/manifest.yaml` in that output. That manifest holds the Namespace and the chart output. See [../components/render-deployments.md](../components/render-deployments.md). Evidence for this command: statement from the user, 2026-11-28.
+
+**Stage 3: ArgoCD takes over.**
+
+- `cluster-bootstrap/application.yaml` is an Application named `cluster-bootstrap`. It syncs the `cluster-bootstrap/` directory of this repository into the `argocd` namespace. It therefore manages itself and `application-deployments.yaml`. A comment in the file says a person applies it by hand on the first build.
+- `application-deployments.yaml` syncs the ApplicationSets in `k8s-deployments`. They create one Application for each app and matching cluster. See [rendered-manifests.md](rendered-manifests.md).
+- The `argocd` chart is one of those charts. Once synced, ArgoCD manages its own install.
+- The `cluster-api-operator` chart installs the CAPI core, kubeadm and Hetzner providers. It also creates the `hetzner-token` ExternalSecret.
+- The `capi-argocd-bootstrapper` chart runs the workload in [../components/capi-argocd-bootstrapper.md](../components/capi-argocd-bootstrapper.md).
+
+**The `cluster-local` Secret.** The `argocd` chart adds a Secret named `cluster-local` through `extraObjects`. It has the ArgoCD label `argocd.argoproj.io/secret-type: cluster`. It registers the local cluster under the name `management`, with the server `https://kubernetes.default.svc`. It also has the label `cluster-type: management`. The `management` group in `deployments/meta.yaml` selects clusters by that label. The generated ApplicationSet `management` therefore deploys the group to this Secret's cluster. See [../components/render-deployments.md](../components/render-deployments.md). Another cluster joins the group when its ArgoCD cluster Secret has the same label.
+
+**Secrets for ArgoCD.** The chart creates ExternalSecrets for the repo credentials, the webhook secret and the GitHub login. They read from AWS Secrets Manager through the `aws-secrets-manager` ClusterSecretStore. That store comes from the `external-secrets` chart.
+
+## Relationships
+
+- [server-images.md](server-images.md) builds the image that holds `bootstrap-k3s.sh`.
+- [auth-and-identity.md](auth-and-identity.md) explains the OIDC provider, the ECR pull role and the External Secrets role that the ArgoCD secrets depend on.
+- [rendered-manifests.md](rendered-manifests.md) explains how charts reach `k8s-deployments`.
+- [../components/render-deployments.md](../components/render-deployments.md) renders the first ArgoCD install and defines the selector that uses the `cluster-type` label.
+- [../components/render-chart.md](../components/render-chart.md) describes the chart config syntax of the ArgoCD chart.
+- [../components/capi-argocd-bootstrapper.md](../components/capi-argocd-bootstrapper.md) and [../components/cluster-chart.md](../components/cluster-chart.md) cover the CAPI charts.
+- [../components/go-utilities.md](../components/go-utilities.md) covers the Go module that holds the render programs.
+- [../components/terraform-modules.md](../components/terraform-modules.md) gives the order of the bootstrap and config root modules.
+
+## Intent
+
+- The first ArgoCD install is manual. Evidence: statement from the user, 2026-11-28.
+- The `cluster-local` Secret and its `cluster-type` label exist so that a group selector can match the management cluster. Evidence: selector-based deployments design specification of 2026-11-28 (not in git). Commit 30e0675 added the Secret.
+- The issuer has its own hostname because the API endpoint has no public certificate. Evidence: code comment in `foundation/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
+- Unknown. Why the server ignores image changes.
+- Unknown. Why the `cluster-bootstrap` Application sets `prune: false` while the `deployments` Application sets `prune: true`.
+- Unknown. How the management cluster is rebuilt after a failure.
+- Unknown. Whether the render command in the manual steps is the one the user uses now.
+
+## Gotchas
+
+- Inferred from the statement from the user, 2026-11-28: the `argocd` chart is the only chart that a person renders by hand. Every later change goes through the pipeline.
+- ArgoCD needs the `external-secrets` chart before its ExternalSecrets resolve. Until then the repo credentials for `k8s-deployments` do not exist.
+- The `cluster-bootstrap/` directory holds only two files. Any new file there is synced into the `argocd` namespace.
+- The server name and the issuer name are in `locals.management_k8s`. Changing them changes the user data, the DNS records and the OIDC provider.
+- `deployments/` is the only path that the pipeline renders on `main`. See [rendered-manifests.md](rendered-manifests.md).
+- The ApplicationSet of a group uses the label on the `cluster-local` Secret. Removing or renaming the label stops the `management` group from deploying.
