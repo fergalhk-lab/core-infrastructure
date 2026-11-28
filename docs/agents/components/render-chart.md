@@ -36,11 +36,11 @@ A source is remote when it starts with `http://` or `https://`. Anything else is
 
 **What the renderer does.** `renderer.Render` writes the values to a temporary file. It runs `helm template <name>` with `--namespace <name>`, `--include-crds` and `--values`. A remote chart adds `--repo` and `--version`. It then prints each `extraObjects` entry as an extra YAML document after a `---` line. It writes to the `io.Writer` that the caller passes.
 
-The renderer does not create a Namespace. `render-deployments` does not create one either. A separate `namespaces` chart owns all Namespaces.
+The renderer does not create a Namespace. `render-deployments` does not create one either. The [namespaces chart](namespaces-chart.md) owns all Namespaces.
 
 **Callers.** `util/render-deployments/` calls `renderer.Render` and `config.ParseConfig`. See [render-deployments.md](render-deployments.md). The shell wrapper that once added the Namespace no longer exists. `util/render-chart/main.go` is a small command that renders one config to standard output with `-config <file>`. Nothing in the repository calls it. The workflow triggers on its path, but no step runs it.
 
-**Render one chart locally.** Use the "Render locally" command in [../../../deployments/README.md](../../../deployments/README.md). To render one config without a Namespace, run `go run ./util/render-chart -config <file>`. Helm must be on the `PATH`.
+**Render one chart locally.** Use the "Render locally" command in [../../../deployments/README.md](../../../deployments/README.md). To render one config to standard output, run `go run ./util/render-chart -config <file>`. Helm must be on the `PATH`.
 
 ## Relationships
 
@@ -48,6 +48,7 @@ The renderer does not create a Namespace. `render-deployments` does not create o
 - [../flows/rendered-manifests.md](../flows/rendered-manifests.md) runs `render-deployments` for each pull request and each push to `main` that changes a trigger path.
 - [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md) renders the first ArgoCD install by hand.
 - [capi-argocd-bootstrapper.md](capi-argocd-bootstrapper.md) and [cluster-chart.md](cluster-chart.md) are charts in this repository that a config can name as a local source.
+- [namespaces-chart.md](namespaces-chart.md) is the chart that creates every Namespace.
 - [go-utilities.md](go-utilities.md) covers the Go module and how to run the tests.
 
 ## Intent

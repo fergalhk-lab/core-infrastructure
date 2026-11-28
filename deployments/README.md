@@ -78,6 +78,18 @@ values:
   replicaCount: 1
 ```
 
+## Namespaces
+
+The `common/charts/namespaces.yaml` file holds the list of namespaces.
+The `namespaces` chart in `charts/namespaces/` creates them.
+Every cluster gets every namespace.
+To use a new namespace, add an entry to the list.
+This includes the namespace of a new cluster config in `clusters/charts/`.
+An entry can have `labels` and `annotations`.
+ArgoCD never deletes a namespace.
+After you remove an entry, a person deletes the namespace by hand.
+The list must not hold `kube-system` or `default`.
+
 ## Render locally
 
 This command needs `helm` and network access for remote charts.

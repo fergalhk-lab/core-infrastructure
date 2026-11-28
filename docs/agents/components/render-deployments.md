@@ -29,7 +29,7 @@ sources:
 - The name is the group name, in the `argocd` namespace.
 - A matrix generator joins two generators. The `clusters` generator applies the group selector. The `git` generator lists `groups/{group}/*/*` in `k8s-deployments` at `HEAD`.
 - Each pair becomes an Application named `{group}-{cluster}-{app}`. The namespace is the third path segment. The destination is the server of the cluster.
-- The sync policy is automated with `prune` and `selfHeal`, and `ServerSideApply=true`. It also has a retry, because an app can sync before the `namespaces` Application creates its namespace. The numbers are in `appset.go`. `preserveResourcesOnDeletion` is true.
+- The sync policy is automated with `prune` and `selfHeal`, and `ServerSideApply=true`. It also has a retry, because an app can sync before the `namespaces` Application creates its namespace. See [namespaces-chart.md](namespaces-chart.md). The numbers are in `appset.go`. `preserveResourcesOnDeletion` is true.
 - `goTemplateOptions` sets `missingkey=error`. A missing template key fails the sync of the ApplicationSet.
 - `RepoURL` is a constant in `appset.go`.
 
@@ -40,6 +40,7 @@ sources:
 - [render-chart.md](render-chart.md) covers the chart config syntax and the renderer that this program calls.
 - [../flows/rendered-manifests.md](../flows/rendered-manifests.md) runs this program in the workflow and explains how ArgoCD reads the output.
 - [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md) explains the `cluster-type` label that the only group selects, and the first ArgoCD install that uses this program.
+- [namespaces-chart.md](namespaces-chart.md) covers the chart that creates the namespaces that the Applications use.
 - [go-utilities.md](go-utilities.md) lists the program with the other utilities.
 
 ## Intent
@@ -50,7 +51,7 @@ sources:
 - The loader rejects an empty selector and an unlisted directory. The designer chose these. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
 - The ApplicationSet name, the Application name pattern and `preserveResourcesOnDeletion: true` are the owner's decisions. Evidence: selector-based deployments design specification of 2026-11-28 (not in git). It gives no reason for the last one.
 - The program keeps the render logic in one place. The README also documents the same command for local use. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
-- The renderer once wrote each Namespace with the annotation `Prune=false`. That annotation was a migration step. It protected the Namespaces while they moved to one Application. The renderer no longer writes a Namespace. The `namespaces` chart now holds the protection. Evidence: shared namespaces design specification of 2026-11-28 (not in git).
+- The renderer once wrote each Namespace with the annotation `Prune=false`. That annotation was a migration step. It protected the Namespaces while they moved to one Application. The renderer no longer writes a Namespace. The [namespaces chart](namespaces-chart.md) now holds the protection. Evidence: shared namespaces design specification of 2026-11-28 (not in git).
 - The namespace of an Application comes from the path. The owner selected this on 2026-11-28. Evidence: statement from the user, 2026-11-28.
 - Unknown. Why all clusters of a group get identical manifests. The specification says the owner will address cluster-specific configuration when it becomes necessary.
 
