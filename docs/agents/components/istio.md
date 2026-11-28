@@ -33,12 +33,14 @@ The files hold the chart version and the resource numbers. Refer to them.
 
 - The owner chose the minimum installation. It has `base` and `istiod` only. It has no gateway, no CNI chart and no ambient mode. Evidence: statement from the user, 2026-11-28.
 - All pods must have resources. This includes the containers that Istio injects. Evidence: statement from the user, 2026-11-28.
-- The resource numbers are first values that nobody measured. They are a call of the designer. Evidence: Istio design specification of 2026-11-28 (not in git).
+- The resource numbers are first values that nobody measured. The designer chose them. Evidence: Istio design specification of 2026-11-28 (not in git).
 - Unknown. What Istio must do on the apps clusters.
 
 ## Gotchas
 
-- No namespace has the label `istio-injection`, so no workload is in the mesh.
 - The two configs must have the same chart version.
 - The chart repository `https://istio-release.storage.googleapis.com/charts` has no version after 1.30. The configs use `https://blob.istio.io/istio-release/charts`.
 - The chart default for `global.waypoint.resources` has a CPU limit and unequal memory values. The configs do not change it. A waypoint proxy needs ambient mode or a Gateway API waypoint, and this change adds neither.
+- No workload is in the mesh yet, because none of the four injection triggers is in use. A namespace label `istio-injection=enabled` or `istio.io/rev=default` starts injection for the pods in that namespace. A pod label `sidecar.istio.io/inject=true` or `istio.io/rev=default` starts injection for that pod. The `MutatingWebhookConfiguration` `istio-sidecar-injector` defines these four triggers.
+- The `apps` group deploys only to a cluster whose ArgoCD cluster Secret has the label `cluster-type: apps`. Unknown. Which component puts that label on the Secret of a new cluster. See [capi-argocd-bootstrapper.md](capi-argocd-bootstrapper.md).
+- Both configs set `base.validationFailurePolicy: Fail`. Without it, the chart renders the validating webhooks with `failurePolicy: Ignore`, and istiod patches the value to `Fail` when it is ready. The ApplicationSet uses `selfHeal` and server-side apply. ArgoCD would revert the patch, and istiod would patch it again. The explicit value removes the difference.

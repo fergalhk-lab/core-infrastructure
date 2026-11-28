@@ -6,3 +6,5 @@ chart:
   version: 1.32.0
 values:
   defaultRevision: default
+  base:
+    validationFailurePolicy: Fail

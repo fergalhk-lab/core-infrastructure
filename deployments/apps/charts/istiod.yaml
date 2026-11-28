@@ -2,8 +2,11 @@ name: istiod
 namespace: istio-system
 chart:
   source: https://blob.istio.io/istio-release/charts
+  name: istiod
   version: 1.32.0
 values:
+  base:
+    validationFailurePolicy: Fail
   resources:
     requests:
       cpu: 50m
