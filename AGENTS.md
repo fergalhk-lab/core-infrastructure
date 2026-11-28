@@ -16,7 +16,7 @@ This repository is a monorepo for core infrastructure. It holds Terraform root m
 3. When your change makes a statement on a page false or incomplete, update the page in the same commit.
 4. When you add a part that no page covers, add a page or add the path to the `sources` of an existing page. Add new pages to `index.md`.
 5. When you delete or move a path, update each `sources` entry and each link that names it.
-6. When you learn the intent of a part from the user, record it in the "Intent" section with the date.
+6. When you learn the intent of a part from the user, record it in the "Intent" section with the date. Name the evidence for each Intent statement: a commit hash, a statement from the user, a design specification, or a code comment in a named file.
 7. Do not copy volatile values into a page. Refer to the file.
 8. If you find a page that is wrong, correct it, even if your task did not cause the error.
 

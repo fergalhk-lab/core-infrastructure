@@ -29,8 +29,6 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 
 **Pod to AWS.**
 
-A comment at the top of `k8s-aws-oidc.tf` says the API endpoint has no publicly signed certificate and that a Cloudflare certificate on it would break mTLS. A comment in `k8s-roles.tf` says the ARNs of the ECR role and the OIDC provider are built from strings to avoid a dependency cycle through the server.
-
 1. The k3s API server signs service account tokens with an issuer hostname. The hostname is `anonymous_issuer_endpoint` in `foundation/hetzner/management/bootstrap/k8s.tf`.
 2. `k8s-aws-oidc.tf` creates a proxied Cloudflare record for that hostname. It waits 90 seconds, reads the TLS certificate and creates an IAM OIDC provider with the certificate fingerprint.
 3. The `common/tfmodules/k8s/cluster` module writes the provider ARN, the issuer URL and the short cluster name to SSM parameters under `/k8s/<cluster name>/`.
@@ -55,8 +53,8 @@ A comment at the top of `k8s-aws-oidc.tf` says the API endpoint has no publicly 
 
 ## Intent
 
-- Unknown. Why the issuer has its own hostname. A comment at the top of `k8s-aws-oidc.tf` gives a reason, but commit 00462b6 ("initial") added it.
-- Unknown. Why the ECR role ARN and OIDC provider ARN are built from strings. A comment in `k8s-roles.tf` gives a reason, but commit 00462b6 ("initial") added it.
+- The issuer has its own hostname. The API endpoint has no publicly signed certificate, and a Cloudflare certificate on it would break mTLS. Evidence: code comment in `foundation/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
+- `k8s-roles.tf` builds the OIDC provider ARN from strings. This avoids a dependency cycle through the server resource. Evidence: code comment in `foundation/hetzner/management/bootstrap/k8s-roles.tf`.
 - Unknown. Why the `terraform` role has administrator rights.
 - Unknown. Why one `github-core-infrastructure` role serves plan and apply.
 - Unknown. Why `authmeta` declares an unused AWS provider alias named `bootstrap`.

@@ -59,7 +59,7 @@ Evidence: statement from the user, 2026-11-28.
 
 - The first ArgoCD install is manual. Evidence: statement from the user, 2026-11-28.
 - The `cluster-local` Secret and its `cluster-type` label belong to the selector-based layout that will replace `legacy-deployments/`. Evidence: the design specification of 2026-11-28 (not in git). Commit 30e0675 added the Secret.
-- Unknown. Why the issuer has its own hostname. See [auth-and-identity.md](auth-and-identity.md) for the comment in `k8s-aws-oidc.tf`.
+- The issuer has its own hostname because the API endpoint has no public certificate. Evidence: code comment in `foundation/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
 - Unknown. Why the server ignores image changes.
 - Unknown. Why the `cluster-bootstrap` Application sets `prune: false` while the ApplicationSet sets `prune: true`.
 - Unknown. How the management cluster is rebuilt after a failure.
