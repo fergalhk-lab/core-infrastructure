@@ -37,6 +37,7 @@ values:
 	assert.Equal(t, "1.2.3", cfg.Chart.Version)
 	assert.Equal(t, "example-chart", cfg.Chart.Name)
 	assert.Equal(t, map[string]any{"replicaCount": float64(2), "image": map[string]any{"tag": "latest"}}, cfg.Values)
+	assert.True(t, cfg.CreateNamespace())
 }
 
 func TestParseConfig_CustomNamespace(t *testing.T) {
@@ -56,6 +57,7 @@ values:
 	require.NoError(t, err)
 	assert.Equal(t, "my-release", cfg.Name)
 	assert.Equal(t, "custom-namespace", cfg.GetNamespace())
+	assert.False(t, cfg.CreateNamespace())
 }
 
 func TestParseConfig_ChartNameFallback(t *testing.T) {
