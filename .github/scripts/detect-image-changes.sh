@@ -21,7 +21,7 @@ all_dirs() {
 
 changed_dirs() {
   local dir
-  git diff --name-only "$1" |
+  git -c core.quotePath=false diff --no-renames --name-only "$1" |
     { grep -E '^images/server/[^/]+/' || true; } |
     cut -d/ -f1-3 |
     sort -u |
@@ -37,7 +37,7 @@ case "${GITHUB_EVENT_NAME}" in
     dirs=$(changed_dirs "origin/${GITHUB_BASE_REF}...HEAD")
     ;;
   push)
-    if git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+    if git cat-file -e "${BEFORE_SHA:-}^{commit}" 2>/dev/null; then
       dirs=$(changed_dirs "${BEFORE_SHA}..${GITHUB_SHA}")
     else
       dirs=$(all_dirs)

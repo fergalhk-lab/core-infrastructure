@@ -67,7 +67,7 @@ The main consumer is the External Secrets Operator. `foundation/hetzner/manageme
 ## Gotchas
 
 - The trust policy of `github-core-infrastructure` accepts every ref of the repository, including pull requests. A plan on a pull request from this repository can read secrets under `apikeys/` and assume `terraform`. A pull request from a fork gets no OIDC token.
-- The workflows give the OIDC token only to the jobs that assume the role. The trust policy itself did not change. See [../conventions.md](../conventions.md) for the rule.
+- The workflows give the OIDC token only to the jobs that assume the role. The trust policy still accepts every ref of the repository. See [../conventions.md](../conventions.md) for the rule.
 - The role ARN in `external-secrets.yaml` is a literal. It follows the default name of `pod-role`, which uses `cluster_name_short` from `k8s-aws-oidc.tf`. If you change the short name, the namespace or the service account, you must change the ARN in the chart manifest too.
 - The pod-role module fails to plan until the bootstrap root module has applied. The SSM parameters do not exist before that.
 - `cluster_name` in a `pod-role` call must match the name in the `k8s/cluster` call. Today it is `management`.

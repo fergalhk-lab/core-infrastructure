@@ -24,7 +24,16 @@ Packer builds a Hetzner snapshot that already holds k3s and its helpers. The man
 - A push to `main` changes a file under `images/server/`.
 - A person starts it by hand with `workflow_dispatch`.
 
-The `detect-changes` job runs `.github/scripts/detect-image-changes.sh`. The script returns the image directories to build. A pull request gets the directories that differ from the base branch. A push gets the directories that changed between the commits before and after it. If the commit before the push is unknown, the script returns every directory. A manual run also returns every directory. An image directory is a directory under `images/server/` that holds a `*.pkr.hcl` file. A deleted directory is not in the matrix. See `images/server/` for the directories. The `get-projects` job reads the keys of `projects` in `config/hetzner.yaml`. The `build` job runs once for each pair of directory and Hetzner project.
+The `detect-changes` job runs `.github/scripts/detect-image-changes.sh`. The script returns the image directories to build.
+
+- On a pull request, it returns each directory below `images/server/` with a file that differs from the base branch.
+- On a push, it returns each directory below `images/server/` with a file that changed between the commits before and after the push.
+- On a push with an unknown before-commit, it returns every image directory.
+- On a manual run, it returns every image directory.
+
+A changed directory appears in the matrix if it still exists. It needs no `*.pkr.hcl` file. The script counts a renamed file as a change in the source directory and in the destination directory. A deleted directory is not in the matrix. An image directory is a directory under `images/server/` that holds a `*.pkr.hcl` file. Only the every-directory cases use that filter. See `images/server/` for the directories.
+
+The `get-projects` job reads the keys of `projects` in `config/hetzner.yaml`. The `build` job runs once for each pair of directory and Hetzner project.
 
 Pull requests build the image but do not keep it. Only a build on `main` saves the snapshot. The workflow passes `save_snapshot` as true when the ref is `refs/heads/main`. The Packer variable `save_snapshot` defaults to false.
 
