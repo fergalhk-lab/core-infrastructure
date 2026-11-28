@@ -1,0 +1,21 @@
+{{- range .Values.namespaces }}
+{{- if not .name }}
+{{- fail "each entry in namespaces needs a name" }}
+{{- end }}
+{{- if or (eq .name "kube-system") (eq .name "default") }}
+{{- fail (printf "the namespace %s must not be in the list" .name) }}
+{{- end }}
+{{- /* The chart value for sync-options wins over an entry value. */}}
+{{- $annotations := mergeOverwrite (dict) (.annotations | default dict) (dict "argocd.argoproj.io/sync-options" "Prune=false,Delete=false") }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .name | quote }}
+  {{- with .labels }}
+  labels:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  annotations:
+    {{- toYaml $annotations | nindent 4 }}
+{{- end }}

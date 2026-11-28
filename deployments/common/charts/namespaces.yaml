@@ -1,0 +1,15 @@
+name: namespaces
+# The objects are cluster-scoped. `default` always exists.
+namespace: default
+chart:
+  source: ../../../charts/namespaces
+values:
+  namespaces:
+    - name: argocd
+    - name: capi-argocd-bootstrapper
+    - name: cert-manager
+    - name: cluster-api-operator
+    - name: external-dns
+    - name: external-secrets
+    - name: flannel
+    - name: kube-prometheus-stack

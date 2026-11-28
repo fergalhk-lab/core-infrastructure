@@ -21,7 +21,7 @@ type ChartFunc func(cfg *config.Config, w io.Writer) error
 
 // Group writes <outputDir>/appsets/<group>.yaml. For each
 // <deploymentsDir>/<group>/charts/<app>.yaml, it also writes
-// <outputDir>/groups/<group>/<app>/manifest.yaml.
+// <outputDir>/groups/<group>/<namespace>/<app>/manifest.yaml.
 // A missing group directory or charts directory is not an error.
 // Group renders the charts in sorted order and stops at the first error.
 func Group(deploymentsDir, outputDir string, g meta.Group, renderChart ChartFunc) error {
@@ -65,15 +65,12 @@ func renderApp(cfgPath, outputDir, group string, renderChart ChartFunc) error {
 	}
 
 	var buf bytes.Buffer
-	if cfg.CreateNamespace() {
-		fmt.Fprintf(&buf, "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: %s\n  annotations:\n    argocd.argoproj.io/sync-options: Prune=false\n---\n", cfg.GetNamespace())
-	}
 	if err := renderChart(cfg, &buf); err != nil {
 		return fmt.Errorf("rendering chart: %w", err)
 	}
 
 	app := strings.TrimSuffix(filepath.Base(cfgPath), ".yaml")
-	return writeFile(filepath.Join(outputDir, "groups", group, app, "manifest.yaml"), buf.Bytes())
+	return writeFile(filepath.Join(outputDir, "groups", group, cfg.GetNamespace(), app, "manifest.yaml"), buf.Bytes())
 }
 
 func writeFile(path string, data []byte) error {

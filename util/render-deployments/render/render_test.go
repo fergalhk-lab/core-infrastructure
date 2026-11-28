@@ -55,11 +55,11 @@ func TestGroup_WritesAppSetAndManifest(t *testing.T) {
 		t.Errorf("appset missing kind: %s", appset)
 	}
 
-	got, err := os.ReadFile(filepath.Join(out, "groups", "mgmt", "app-a", "manifest.yaml"))
+	got, err := os.ReadFile(filepath.Join(out, "groups", "mgmt", "app-a", "app-a", "manifest.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: app-a\n  annotations:\n    argocd.argoproj.io/sync-options: Prune=false\n---\nkind: Fake\n"
+	want := "kind: Fake\n"
 	if string(got) != want {
 		t.Errorf("manifest = %q, want %q", got, want)
 	}
@@ -123,5 +123,28 @@ func TestGroup_ChartFuncError(t *testing.T) {
 	err := Group(dep, out, group, func(*config.Config, io.Writer) error { return boom })
 	if !errors.Is(err, boom) {
 		t.Errorf("err = %v, want wrapped boom", err)
+	}
+}
+
+func TestGroup_SharedNamespace(t *testing.T) {
+	dep, out := t.TempDir(), t.TempDir()
+	for _, app := range []string{"app-a", "app-b"} {
+		write(t, filepath.Join(dep, "mgmt", "charts", app+".yaml"),
+			"name: "+app+"\nnamespace: shared\nchart:\n  source: ./local\n")
+	}
+	if err := Group(dep, out, group, fakeChart); err != nil {
+		t.Fatal(err)
+	}
+	for _, app := range []string{"app-a", "app-b"} {
+		got, err := os.ReadFile(filepath.Join(out, "groups", "mgmt", "shared", app, "manifest.yaml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != "kind: Fake\n" {
+			t.Errorf("%s manifest = %q", app, got)
+		}
+	}
+	if exists(filepath.Join(out, "groups", "mgmt", "app-a")) {
+		t.Error("found a directory at the old path groups/mgmt/app-a")
 	}
 }

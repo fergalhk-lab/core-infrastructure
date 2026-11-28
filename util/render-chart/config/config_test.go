@@ -3,6 +3,7 @@ package config_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/fergalhk-lab/core-infrastructure/util/render-chart/config"
@@ -37,7 +38,6 @@ values:
 	assert.Equal(t, "1.2.3", cfg.Chart.Version)
 	assert.Equal(t, "example-chart", cfg.Chart.Name)
 	assert.Equal(t, map[string]any{"replicaCount": float64(2), "image": map[string]any{"tag": "latest"}}, cfg.Values)
-	assert.True(t, cfg.CreateNamespace())
 }
 
 func TestParseConfig_CustomNamespace(t *testing.T) {
@@ -57,7 +57,6 @@ values:
 	require.NoError(t, err)
 	assert.Equal(t, "my-release", cfg.Name)
 	assert.Equal(t, "custom-namespace", cfg.GetNamespace())
-	assert.False(t, cfg.CreateNamespace())
 }
 
 func TestParseConfig_ChartNameFallback(t *testing.T) {
@@ -187,4 +186,12 @@ chart:
 	cfg, err := config.ParseConfig(path)
 	require.NoError(t, err)
 	assert.Equal(t, filepath.Dir(path), cfg.ConfigDir)
+}
+
+func TestParseConfig_InvalidNamespace(t *testing.T) {
+	for _, ns := range []string{"a/b", "..", "Upper", "-x", "x-", strings.Repeat("a", 64)} {
+		path := writeConfig(t, "my-release.yaml", "name: my-release\nnamespace: \""+ns+"\"\nchart:\n  source: ./local\n")
+		_, err := config.ParseConfig(path)
+		require.ErrorIs(t, err, config.ErrInvalidNamespace, ns)
+	}
 }

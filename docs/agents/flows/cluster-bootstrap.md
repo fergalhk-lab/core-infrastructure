@@ -27,13 +27,14 @@ This page follows the management cluster from nothing to a cluster that manages 
 **Stage 2: manual ArgoCD install.** Nothing in the cluster exists to install ArgoCD, so a person does it. The steps are:
 
 1. Render the ArgoCD chart.
-2. Apply the output with `kubectl apply`.
-3. Apply the files in `cluster-bootstrap/` with `kubectl apply`.
-4. ArgoCD then syncs all charts, which includes its own chart.
+2. Create the `argocd` namespace with `kubectl create namespace argocd`.
+3. Apply the output with `kubectl apply`.
+4. Apply the files in `cluster-bootstrap/` with `kubectl apply`.
+5. ArgoCD then syncs all charts, which includes its own chart.
 
 Evidence: statement from the user, 2026-11-28.
 
-The render command for step 1 is the "Render locally" command in [../../../deployments/README.md](../../../deployments/README.md). It renders every group into a temporary directory. The ArgoCD manifest is `groups/management/argocd/manifest.yaml` in that output. That manifest holds the Namespace and the chart output. See [../components/render-deployments.md](../components/render-deployments.md). Evidence for this command: statement from the user, 2026-11-28.
+The render command for step 1 is the "Render locally" command in [../../../deployments/README.md](../../../deployments/README.md). It renders every group into a temporary directory. The ArgoCD manifest is `groups/management/argocd/argocd/manifest.yaml` in that output. That manifest does not hold the Namespace. Before the first `kubectl apply`, the person runs `kubectl create namespace argocd`. See [../components/render-deployments.md](../components/render-deployments.md). Evidence for this command: statement from the user, 2026-11-28. Evidence for the namespace step: shared namespaces design specification of 2026-11-28 (not in git).
 
 **Stage 3: ArgoCD takes over.**
 

@@ -41,11 +41,11 @@ The renderer writes two kinds of output:
 
 ```
 appsets/{group}.yaml                 # one ArgoCD ApplicationSet for each group
-groups/{group}/{app}/manifest.yaml   # Namespace, then chart output, then extraObjects
+groups/{group}/{namespace}/{app}/manifest.yaml   # chart output, then extraObjects
 ```
 
 The ApplicationSet matches every cluster that the group selector selects.
-It combines those clusters with each `groups/{group}/*` directory in the `k8s-deployments` repo.
+It combines those clusters with each `groups/{group}/*/*` directory in the `k8s-deployments` repo.
 Each combination becomes one Application named `{group}-{cluster}-{app}`.
 For example, the `podinfo` app in the `management` group becomes `management-{cluster}-podinfo`.
 
@@ -55,11 +55,12 @@ Each app has one file, `deployments/{group}/charts/{app}.yaml`.
 The file name without `.yaml` must equal `name`.
 Each entry in `{group}/charts/` must be a regular file with the extension `.yaml`.
 The render command stops with an error for any other entry, such as a `.yml` file, a directory or a symbolic link.
-The app is deployed to a namespace with the same name, and the renderer creates that namespace.
+The app is deployed to the namespace in `namespace`, which defaults to `name`. The renderer does not create the namespace.
 
 | Field | Meaning |
 |---|---|
-| `name` | The Helm release name and the namespace. Required. |
+| `name` | The Helm release name. Required. |
+| `namespace` | The Helm namespace and the output directory. It must be a DNS label. Defaults to `name`. |
 | `chart.source` | A Helm repo URL, or a path to a local chart. A local path is relative to the config file. Required. |
 | `chart.name` | The chart name in the repo. Defaults to `name`. |
 | `chart.version` | The chart version. Required for a repo URL. |
@@ -76,6 +77,19 @@ chart:
 values:
   replicaCount: 1
 ```
+
+## Namespaces
+
+The `common/charts/namespaces.yaml` file holds the list of namespaces.
+The `namespaces` chart in `charts/namespaces/` creates them.
+Every cluster gets every namespace.
+To use a new namespace, add an entry to the list.
+This includes the namespace of a new cluster config in `clusters/charts/`.
+An entry can have `labels` and `annotations`.
+ArgoCD never deletes a namespace.
+After you remove an entry, ArgoCD does not delete the namespace, because of the `Prune=false,Delete=false` annotation.
+The `namespaces` Application shows `OutOfSync` until a person deletes the namespace by hand.
+The list must not hold `kube-system` or `default`.
 
 ## Render locally
 
