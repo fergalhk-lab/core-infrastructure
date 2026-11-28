@@ -32,11 +32,30 @@ values:
 	cfg, err := config.ParseConfig(path)
 	require.NoError(t, err)
 	assert.Equal(t, "my-release", cfg.Name)
-	assert.Equal(t, "my-release", cfg.Namespace())
+	assert.Equal(t, "my-release", cfg.GetNamespace())
 	assert.Equal(t, "https://charts.example.com", cfg.Chart.Source)
 	assert.Equal(t, "1.2.3", cfg.Chart.Version)
 	assert.Equal(t, "example-chart", cfg.Chart.Name)
 	assert.Equal(t, map[string]any{"replicaCount": float64(2), "image": map[string]any{"tag": "latest"}}, cfg.Values)
+}
+
+func TestParseConfig_CustomNamespace(t *testing.T) {
+	path := writeConfig(t, "my-release.yaml", `
+name: my-release
+namespace: custom-namespace
+chart:
+  source: https://charts.example.com
+  version: 1.2.3
+  name: example-chart
+values:
+  replicaCount: 2
+  image:
+    tag: latest
+`)
+	cfg, err := config.ParseConfig(path)
+	require.NoError(t, err)
+	assert.Equal(t, "my-release", cfg.Name)
+	assert.Equal(t, "custom-namespace", cfg.GetNamespace())
 }
 
 func TestParseConfig_ChartNameFallback(t *testing.T) {
