@@ -96,6 +96,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: after/go.mod
+          cache-dependency-path: after/go.sum
 
       - uses: azure/setup-helm@v4
 

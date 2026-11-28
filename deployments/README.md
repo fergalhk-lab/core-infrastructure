@@ -53,6 +53,8 @@ For example, the `podinfo` app in the `management` group becomes `management-{cl
 
 Each app has one file, `deployments/{group}/charts/{app}.yaml`.
 The file name without `.yaml` must equal `name`.
+Each entry in `{group}/charts/` must be a regular file with the extension `.yaml`.
+The render command stops with an error for any other entry, such as a `.yml` file, a directory or a symbolic link.
 The app is deployed to a namespace with the same name, and the renderer creates that namespace.
 
 | Field | Meaning |

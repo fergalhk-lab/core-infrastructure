@@ -3,6 +3,7 @@ package meta_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/fergalhk-lab/core-infrastructure/util/render-deployments/meta"
@@ -100,11 +101,63 @@ groups:
 }
 
 func TestParse_UnknownField(t *testing.T) {
+	cases := map[string]string{
+		"group level": `
+groups:
+  - name: management
+    clusterSelector:
+      matchLabels: {a: b}
+    extra: value
+`,
+		"top level": `
+groups:
+  - name: management
+    clusterSelector:
+      matchLabels: {a: b}
+extra: value
+`,
+	}
+	for name, input := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, err := meta.Parse([]byte(input))
+			require.Error(t, err)
+		})
+	}
+}
+
+func TestParse_NameLength(t *testing.T) {
+	doc := func(name string) []byte {
+		return []byte("groups:\n  - name: " + name + "\n    clusterSelector:\n      matchLabels: {a: b}\n")
+	}
+	_, err := meta.Parse(doc(strings.Repeat("a", 63)))
+	require.NoError(t, err)
+	_, err = meta.Parse(doc(strings.Repeat("a", 64)))
+	require.Error(t, err)
+}
+
+func TestParse_MatchLabelsNotMap(t *testing.T) {
 	_, err := meta.Parse([]byte(`
 groups:
   - name: management
-    clusterSelectors:
-      matchLabels: {a: b}
+    clusterSelector: {matchLabels: foo}
+`))
+	require.Error(t, err)
+}
+
+func TestParse_MatchExpressionsNotList(t *testing.T) {
+	_, err := meta.Parse([]byte(`
+groups:
+  - name: management
+    clusterSelector: {matchExpressions: foo}
+`))
+	require.Error(t, err)
+}
+
+func TestParse_EmptySelector(t *testing.T) {
+	_, err := meta.Parse([]byte(`
+groups:
+  - name: management
+    clusterSelector: {}
 `))
 	require.Error(t, err)
 }
@@ -139,4 +192,27 @@ func TestCheckDirs_IgnoresFiles(t *testing.T) {
 func TestLoad_MissingFile(t *testing.T) {
 	_, err := meta.Load(t.TempDir())
 	require.Error(t, err)
+}
+
+const validMeta = `
+groups:
+  - name: management
+    clusterSelector:
+      matchLabels: {a: b}
+`
+
+func TestLoad_Valid(t *testing.T) {
+	dir := mkdirs(t, "management")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "meta.yaml"), []byte(validMeta), 0o644))
+	m, err := meta.Load(dir)
+	require.NoError(t, err)
+	require.Len(t, m.Groups, 1)
+}
+
+func TestLoad_UnlistedDirectory(t *testing.T) {
+	dir := mkdirs(t, "management", "other")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "meta.yaml"), []byte(validMeta), 0o644))
+	_, err := meta.Load(dir)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "other")
 }
