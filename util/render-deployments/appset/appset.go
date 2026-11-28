@@ -39,7 +39,7 @@ func Build(g meta.Group) map[string]any {
 									"repoURL":  RepoURL,
 									"revision": "HEAD",
 									"directories": []any{
-										map[string]any{"path": "groups/" + g.Name + "/*"},
+										map[string]any{"path": "groups/" + g.Name + "/*/*"},
 									},
 								},
 							},
@@ -59,8 +59,9 @@ func Build(g meta.Group) map[string]any {
 						"path":           "{{.path.path}}",
 					},
 					"destination": map[string]any{
-						"server":    "{{.server}}",
-						"namespace": "{{.path.basename}}",
+						"server": "{{.server}}",
+						// Path segments: groups, group, namespace, app.
+						"namespace": "{{index .path.segments 2}}",
 					},
 					"syncPolicy": map[string]any{
 						"automated": map[string]any{
@@ -68,6 +69,16 @@ func Build(g meta.Group) map[string]any {
 							"selfHeal": true,
 						},
 						"syncOptions": []any{"ServerSideApply=true"},
+						// An app can sync before the namespaces Application creates its namespace.
+						// The retry gives the namespace time to appear.
+						"retry": map[string]any{
+							"limit": 5,
+							"backoff": map[string]any{
+								"duration":    "30s",
+								"factor":      2,
+								"maxDuration": "5m",
+							},
+						},
 					},
 				},
 			},

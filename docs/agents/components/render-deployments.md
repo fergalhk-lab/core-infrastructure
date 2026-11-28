@@ -27,9 +27,9 @@ sources:
 **The ApplicationSet.** `appset/appset.go` builds a Go map and marshals it. It does not use a text template, because the output holds `{{ }}` strings of its own.
 
 - The name is the group name, in the `argocd` namespace.
-- A matrix generator joins two generators. The `clusters` generator applies the group selector. The `git` generator lists `groups/{group}/*` in `k8s-deployments` at `HEAD`.
-- Each pair becomes an Application named `{group}-{cluster}-{app}`. The namespace is the app directory name. The destination is the server of the cluster.
-- The sync policy is automated with `prune` and `selfHeal`, and `ServerSideApply=true`. `preserveResourcesOnDeletion` is true.
+- A matrix generator joins two generators. The `clusters` generator applies the group selector. The `git` generator lists `groups/{group}/*/*` in `k8s-deployments` at `HEAD`.
+- Each pair becomes an Application named `{group}-{cluster}-{app}`. The namespace is the third path segment. The destination is the server of the cluster.
+- The sync policy is automated with `prune` and `selfHeal`, and `ServerSideApply=true`. It also has a retry, because an app can sync before the `namespaces` Application creates its namespace. The numbers are in `appset.go`. `preserveResourcesOnDeletion` is true.
 - `goTemplateOptions` sets `missingkey=error`. A missing template key fails the sync of the ApplicationSet.
 - `RepoURL` is a constant in `appset.go`.
 
@@ -51,6 +51,7 @@ sources:
 - The ApplicationSet name, the Application name pattern and `preserveResourcesOnDeletion: true` are the owner's decisions. Evidence: selector-based deployments design specification of 2026-11-28 (not in git). It gives no reason for the last one.
 - The program keeps the render logic in one place. The README also documents the same command for local use. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
 - The renderer once wrote each Namespace with the annotation `Prune=false`. That annotation was a migration step. It protected the Namespaces while they moved to one Application. The renderer no longer writes a Namespace. The `namespaces` chart now holds the protection. Evidence: shared namespaces design specification of 2026-11-28 (not in git).
+- The namespace of an Application comes from the path. The owner selected this on 2026-11-28. Evidence: statement from the user, 2026-11-28.
 - Unknown. Why all clusters of a group get identical manifests. The specification says the owner will address cluster-specific configuration when it becomes necessary.
 
 ## Gotchas

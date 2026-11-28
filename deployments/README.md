@@ -45,7 +45,7 @@ groups/{group}/{namespace}/{app}/manifest.yaml   # chart output, then extraObjec
 ```
 
 The ApplicationSet matches every cluster that the group selector selects.
-It combines those clusters with each `groups/{group}/*` directory in the `k8s-deployments` repo.
+It combines those clusters with each `groups/{group}/*/*` directory in the `k8s-deployments` repo.
 Each combination becomes one Application named `{group}-{cluster}-{app}`.
 For example, the `podinfo` app in the `management` group becomes `management-{cluster}-podinfo`.
 

@@ -63,7 +63,7 @@ func TestBuild_GitDirectory(t *testing.T) {
 	git := gens[1].(map[string]any)["git"].(map[string]any)
 	assert.Equal(t, appset.RepoURL, git["repoURL"])
 	assert.Equal(t, "HEAD", git["revision"])
-	assert.Equal(t, []any{map[string]any{"path": "groups/edge/*"}}, git["directories"])
+	assert.Equal(t, []any{map[string]any{"path": "groups/edge/*/*"}}, git["directories"])
 }
 
 func TestBuild_Template(t *testing.T) {
@@ -78,7 +78,7 @@ func TestBuild_Template(t *testing.T) {
 	assert.Equal(t, "{{.path.path}}", src["path"])
 	dst := spec["destination"].(map[string]any)
 	assert.Equal(t, "{{.server}}", dst["server"])
-	assert.Equal(t, "{{.path.basename}}", dst["namespace"])
+	assert.Equal(t, "{{index .path.segments 2}}", dst["namespace"])
 }
 
 func TestBuild_Policies(t *testing.T) {
@@ -91,4 +91,8 @@ func TestBuild_Policies(t *testing.T) {
 	sp := spec["template"].(map[string]any)["spec"].(map[string]any)["syncPolicy"].(map[string]any)
 	assert.Equal(t, map[string]any{"prune": true, "selfHeal": true}, sp["automated"])
 	assert.Equal(t, []any{"ServerSideApply=true"}, sp["syncOptions"])
+	assert.Equal(t, map[string]any{
+		"limit":   float64(5),
+		"backoff": map[string]any{"duration": "30s", "factor": float64(2), "maxDuration": "5m"},
+	}, sp["retry"])
 }
