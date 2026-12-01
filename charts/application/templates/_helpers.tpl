@@ -152,3 +152,21 @@ backoffLimit: {{ .workload.maxRetries | default 0 | int }}
 template:
   {{- include "application.podTemplate" (dict "workload" .workload "kind" "job" "root" .root) | nindent 2 }}
 {{- end -}}
+
+{{/*
+Implements deliberate difference 6: a name must be unique across services,
+initJobs and cronJobs, and across generatedSecrets. Prints nothing.
+Argument: $
+*/}}
+{{- define "application.validateNames" -}}
+{{- $seen := dict -}}
+{{- range (concat (.Values.services | default list) (.Values.initJobs | default list) (.Values.cronJobs | default list)) -}}
+  {{- if hasKey $seen .name -}}{{- fail (printf "duplicate workload name %q" .name) -}}{{- end -}}
+  {{- $_ := set $seen .name true -}}
+{{- end -}}
+{{- $secrets := dict -}}
+{{- range .Values.generatedSecrets | default list -}}
+  {{- if hasKey $secrets .name -}}{{- fail (printf "duplicate generated secret name %q" .name) -}}{{- end -}}
+  {{- $_ := set $secrets .name true -}}
+{{- end -}}
+{{- end -}}
