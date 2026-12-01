@@ -1,0 +1,9 @@
+{{- range .Values.initJobs }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  {{- include "application.metadata" (dict "name" .name "root" $) | nindent 2 }}
+spec:
+  {{- include "application.jobSpec" (dict "workload" . "root" $) | nindent 2 }}
+{{- end }}

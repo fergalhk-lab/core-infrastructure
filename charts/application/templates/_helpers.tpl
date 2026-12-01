@@ -77,6 +77,7 @@ Argument: dict "workload" <entry> "kind" "service"|"job"
 Only kind "service" gets the readiness probe.
 */}}
 {{- define "application.container" -}}
+{{- if not (has .kind (list "service" "job")) -}}{{- fail (printf "unknown workload kind %q" .kind) -}}{{- end -}}
 {{- $w := .workload -}}
 {{- $c := dict "name" "main" "image" (printf "%s:%s" $w.image.repository $w.image.tag) -}}
 {{- if $w.command -}}{{- $_ := set $c "command" $w.command -}}{{- end -}}
@@ -100,6 +101,7 @@ which buildJobSpec sets in deployer.
 Argument: dict "workload" <entry> "kind" "service"|"job"
 */}}
 {{- define "application.podSpec" -}}
+{{- if not (has .kind (list "service" "job")) -}}{{- fail (printf "unknown workload kind %q" .kind) -}}{{- end -}}
 {{- $w := .workload -}}
 {{- $s := dict "serviceAccountName" $w.name "containers" (list (fromYaml (include "application.container" .))) -}}
 {{- if eq .kind "job" -}}{{- $_ := set $s "restartPolicy" "OnFailure" -}}{{- end -}}
@@ -139,4 +141,14 @@ pathType: Prefix
 path: "/"
 pathType: Prefix
 {{- end -}}
+{{- end -}}
+
+{{/*
+Replaces buildJobSpec in job.go. Always prints backoffLimit, 0 when maxRetries is absent.
+Argument: dict "workload" <entry> "root" $
+*/}}
+{{- define "application.jobSpec" -}}
+backoffLimit: {{ .workload.maxRetries | default 0 | int }}
+template:
+  {{- include "application.podTemplate" (dict "workload" .workload "kind" "job" "root" .root) | nindent 2 }}
 {{- end -}}
