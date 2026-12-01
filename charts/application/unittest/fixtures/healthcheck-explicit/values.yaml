@@ -1,4 +1,3 @@
-name: healthcheck-explicit
 services:
   - name: a
     image:

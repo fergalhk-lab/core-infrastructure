@@ -1,4 +1,3 @@
-name: env-empty-raw-value
 services:
   - name: web
     image:

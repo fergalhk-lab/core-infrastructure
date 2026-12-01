@@ -34,10 +34,14 @@ setup() {
   jq -e 'length > 0 and all(.metadata.namespace == "other")' "$BATS_TEST_TMPDIR/out.json"
 }
 
-@test "release name does not change the output" {
-  render_json full full "$BATS_TEST_TMPDIR/expected.json" --values "$BASE"
-  render_json other full "$BATS_TEST_TMPDIR/actual.json" --values "$BASE"
-  assert_same_objects "$BATS_TEST_TMPDIR/expected.json" "$BATS_TEST_TMPDIR/actual.json"
+@test "release name sets the part-of label" {
+  render_json other full "$BATS_TEST_TMPDIR/out.json" --values "$BASE"
+  jq -e 'length > 0 and all(.metadata.labels["app.kubernetes.io/part-of"] == "other")' "$BATS_TEST_TMPDIR/out.json"
+}
+
+@test "name value fails" {
+  echo 'name: full' >"$OVERLAY"
+  assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
 }
 
 @test "ingressClass override reaches the Ingress" {
