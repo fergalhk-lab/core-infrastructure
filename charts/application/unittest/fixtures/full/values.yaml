@@ -1,4 +1,3 @@
-name: full
 generatedSecrets:
   - name: app-key
     length: 32

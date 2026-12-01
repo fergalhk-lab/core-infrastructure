@@ -4,7 +4,7 @@ Argument: dict "name" <string> "root" $
 */}}
 {{- define "application.labels" -}}
 app.kubernetes.io/name: {{ .name | quote }}
-app.kubernetes.io/part-of: {{ .root.Values.name | quote }}
+app.kubernetes.io/part-of: {{ .root.Release.Name | quote }}
 app.kubernetes.io/managed-by: Helm
 {{- end -}}
 

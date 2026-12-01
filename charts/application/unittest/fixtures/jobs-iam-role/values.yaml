@@ -1,4 +1,3 @@
-name: jobs-iam-role
 initJobs:
   - name: setup
     image:

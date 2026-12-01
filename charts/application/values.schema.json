@@ -2,11 +2,9 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "additionalProperties": false,
-  "required": ["name"],
   "properties": {
     "global": { "type": "object" },
     "ingressClass": { "type": "string", "minLength": 1 },
-    "name": { "$ref": "#/definitions/dnsLabel" },
     "generatedSecrets": {
       "type": "array",
       "items": {
