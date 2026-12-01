@@ -34,7 +34,7 @@ The chart renders no Namespace. The [namespaces chart](namespaces-chart.md) owns
 
 1. The chart renders no Namespace.
 2. `app.kubernetes.io/managed-by` is `Helm`, not `deployer`.
-3. The namespace of each object is `.Release.Namespace`, not the config `name`. The renderer passes the config `name` as the release name and as the default namespace, so the default result is equal.
+3. The namespace of each object is `.Release.Namespace`, not the `name` of the `deployer` config. The renderer passes the `name` of the [render-chart](render-chart.md) config as the release name and as the default namespace, so the default result is equal.
 4. `ingressClass` is a value. The default is `traefik`, which `deployer` sets in `main.go`.
 5. The schema is strict. Input that `deployer` accepts with a hidden mistake fails. This includes a key with a null value inside an entry of `services`, `initJobs`, `cronJobs` or `generatedSecrets`. `deployer` treats that key as absent.
 6. Duplicate workload names fail, and so do duplicate generated secret names. `deployer` writes two objects with one name.
@@ -74,7 +74,7 @@ To write the `expected.yaml` files again, run `util/helm-unittest/run-in-docker.
 - A person must add the namespace of an application to `deployments/common/charts/namespaces.yaml`. The chart renders no Namespace, so an unlisted namespace fails at sync time.
 - A snapshot passes by definition after a person regenerates it. A change to a template needs a read of the diff of each `expected.yaml`.
 - `deployer` matches keys without regard to case, and the chart does not. A config with `healthCheck` or `iamRoleArn` works in `deployer` and needs an edit for the chart.
-- The release name sets the `part-of` label. The renderer makes the release name equal to the config `name` and the file name.
+- The release name sets the `part-of` label. The renderer makes the release name equal to the `name` of the [render-chart](render-chart.md) config and to its file name.
 - Zero and empty values are meaningful. `healthcheck.port: 0` removes the probe. `maxRetries: 0`, `symbols: false` and `rawValue: ""` are valid. The helpers test for the key with `hasKey`.
 - The chart keeps `unittest/` out of the packaged chart through `.helmignore`.
 - `deployer` treats a key with a null value as absent, for example `ingress: null` or a bare `env:`. The chart rejects a null inside an entry of `services`, `initJobs`, `cronJobs` and `generatedSecrets`. Remove the key instead. This is part of deliberate difference 5. The test `explicit null fails` records it.

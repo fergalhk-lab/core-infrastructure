@@ -2,7 +2,6 @@ name: billsplit
 chart:
   source: ../../../charts/application/
 values:
-
   generatedSecrets:
     - name: jwt-signing
       length: 1024
