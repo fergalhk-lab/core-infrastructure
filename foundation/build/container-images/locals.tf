@@ -15,5 +15,10 @@ locals {
         { repo = "fergalhk-lab/apps" },
       ]
     }
+    "firewall-sync" = {
+      github_workflows = [
+        { repo = "fergalhk-lab/apps" },
+      ]
+    }
   }
 }
