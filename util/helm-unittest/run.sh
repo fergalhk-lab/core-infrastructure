@@ -25,12 +25,20 @@ TOOLS="${HELM_UNITTEST_TOOLS:-$HOME/.cache/helm-unittest}"
 install_only=false
 no_install=false
 root=.
+root_set=false
 while [ $# -gt 0 ]; do
   case "$1" in
     --install-only) install_only=true ;;
     --no-install) no_install=true ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
-    *) root="$1" ;;
+    *)
+      if [ "$root_set" = true ]; then
+        echo "usage: run.sh [--install-only] [--no-install] [<root>]" >&2
+        exit 2
+      fi
+      root="$1"
+      root_set=true
+      ;;
   esac
   shift
 done
@@ -118,7 +126,7 @@ root="$(cd "$root" && pwd)"
 charts=()
 while IFS= read -r chart_file; do
   chart_dir="$(dirname "$chart_file")"
-  if compgen -G "$root/$chart_dir/unittest/*.bats" >/dev/null; then
+  if [ -n "$(find "$root/$chart_dir/unittest" -maxdepth 1 -name '*.bats' -print -quit 2>/dev/null)" ]; then
     charts+=("$chart_dir")
   fi
 done < <(cd "$root" && find . \( -name .git -o -name .worktrees \) -prune -o -name Chart.yaml -print | sort | sed 's|^\./||')

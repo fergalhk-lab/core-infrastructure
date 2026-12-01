@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # Reads a multi-document YAML stream on standard input.
-# Writes one JSON array, sorted by kind and name.
+# Writes one JSON array, sorted by kind, namespace, name and apiVersion.
 # Usage: normalise.sh [--filter <file.jq>]
 set -euo pipefail
 
 filter=""
-if [ "${1:-}" = "--filter" ]; then
-  filter="${2:?--filter needs a file}"
+if [ $# -eq 2 ] && [ "$1" = "--filter" ]; then
+  filter="$2"
+elif [ $# -ne 0 ]; then
+  echo "usage: normalise.sh [--filter <file.jq>]" >&2
+  exit 2
 fi
 
-# Remove null values and empty objects at any depth.
+# Remove null and empty-object values of objects at any depth.
 # Empty strings and empty arrays stay.
 clean='
   def clean:
@@ -17,7 +20,7 @@ clean='
       with_entries(.value |= clean | select(.value != null and .value != {}))
     elif type == "array" then map(clean)
     else . end;
-  clean | sort_by([.kind, .metadata.name])
+  clean | sort_by([.kind, (.metadata.namespace // ""), .metadata.name, .apiVersion])
 '
 
 # Steps: all documents to one array, drop null documents, chart filter, clean, sort.
