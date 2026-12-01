@@ -22,7 +22,7 @@ spec:
       hcloudToken: hcloud
       hetznerRobotPassword: robot-password
       hetznerRobotUser: robot-user
-    name: {{ .Values.hetzner.secretName }}
+    name: {{ .Release.Name }}-hetzner
   sshKeys:
     hcloud:
     - name: {{ .Values.hetzner.sshKeyName }}

@@ -10,7 +10,6 @@ kubernetes:
 hetzner:
   region: nbg1
   sshKeyName: laptop
-  secretName: hetzner
 
 controlPlane:
   replicas: 3
