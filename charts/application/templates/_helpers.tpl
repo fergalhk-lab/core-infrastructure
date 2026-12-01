@@ -1,5 +1,5 @@
 {{/*
-Replaces BuildLabels in labels.go.
+Prints the three standard labels of an object: name, part-of and managed-by.
 Argument: dict "name" <string> "root" $
 */}}
 {{- define "application.labels" -}}
@@ -9,7 +9,7 @@ app.kubernetes.io/managed-by: Helm
 {{- end -}}
 
 {{/*
-Replaces the inline selector map in GenerateDeployment and GenerateService.
+Prints the label that a Deployment selector and a Service selector match on.
 Argument: dict "name" <string>
 */}}
 {{- define "application.selectorLabels" -}}
@@ -17,7 +17,7 @@ app.kubernetes.io/name: {{ .name | quote }}
 {{- end -}}
 
 {{/*
-Replaces the ObjectMeta literal in each Generate function.
+Prints the metadata of an object: name, release namespace and labels.
 Argument: dict "name" <string> "root" $
 */}}
 {{- define "application.metadata" -}}
@@ -28,7 +28,7 @@ labels:
 {{- end -}}
 
 {{/*
-Replaces the env loop in BuildContainer.
+Prints the env list of a container, with the two AWS variables last when iamRoleARN is set.
 Argument: a workload entry. Prints nothing when the list is empty.
 */}}
 {{- define "application.env" -}}
@@ -54,7 +54,7 @@ Argument: a workload entry. Prints nothing when the list is empty.
 {{- end -}}
 
 {{/*
-Replaces buildReadinessProbe in deployment.go.
+Prints the readiness probe of a service.
 Argument: a service entry. Prints nothing when there is no probe.
 */}}
 {{- define "application.readinessProbe" -}}
@@ -72,7 +72,7 @@ Argument: a service entry. Prints nothing when there is no probe.
 {{- end -}}
 
 {{/*
-Replaces BuildContainer in podspec.go.
+Prints the container named "main".
 Argument: dict "workload" <entry> "kind" "service"|"job"
 Only kind "service" gets the readiness probe.
 */}}
@@ -96,8 +96,7 @@ Only kind "service" gets the readiness probe.
 {{- end -}}
 
 {{/*
-Replaces BuildPodSpec in podspec.go. Kind "job" adds restartPolicy: OnFailure,
-which buildJobSpec sets in deployer.
+Prints the pod spec. Kind "job" adds restartPolicy: OnFailure.
 Argument: dict "workload" <entry> "kind" "service"|"job"
 */}}
 {{- define "application.podSpec" -}}
@@ -112,7 +111,7 @@ Argument: dict "workload" <entry> "kind" "service"|"job"
 {{- end -}}
 
 {{/*
-Replaces the pod template literal in GenerateDeployment and buildJobSpec.
+Prints the pod template: labels, the default-container annotation and the pod spec.
 Argument: dict "workload" <entry> "kind" "service"|"job" "root" $
 */}}
 {{- define "application.podTemplate" -}}
@@ -126,7 +125,7 @@ spec:
 {{- end -}}
 
 {{/*
-Replaces ingressPath in ingress.go.
+Prints the path and the pathType of a public ingress.
 Argument: the ingress.public map
 */}}
 {{- define "application.ingressPath" -}}
@@ -144,7 +143,7 @@ pathType: Prefix
 {{- end -}}
 
 {{/*
-Replaces buildJobSpec in job.go. Always prints backoffLimit, 0 when maxRetries is absent.
+Prints the job spec. Always prints backoffLimit, 0 when maxRetries is absent.
 Argument: dict "workload" <entry> "root" $
 */}}
 {{- define "application.jobSpec" -}}
@@ -154,7 +153,7 @@ template:
 {{- end -}}
 
 {{/*
-Implements deliberate difference 6: a name must be unique across services,
+Checks names. A name must be unique across services,
 initJobs and cronJobs, and across generatedSecrets. Prints nothing.
 Argument: $
 */}}

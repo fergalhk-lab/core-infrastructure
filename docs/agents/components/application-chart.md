@@ -24,7 +24,7 @@ The `application` chart accepts a `deployer` config file as its values and rende
 
 The chart renders no Namespace. The [namespaces chart](namespaces-chart.md) owns all Namespaces.
 
-**Templates.** Each file in `charts/application/templates/` loops over one list and calls helpers. `_helpers.tpl` holds each rule once, in a named template. A comment on each helper names the `deployer` function that it replaces. The workload kinds share the container, the pod spec and the pod template.
+**Templates.** Each file in `charts/application/templates/` loops over one list and calls helpers. `_helpers.tpl` holds each rule once, in a named template. The workload kinds share the container, the pod spec and the pod template.
 
 **Schema.** `values.schema.json` mirrors the `deployer` types. Every object has `additionalProperties: false`, except that the root also allows `global`. A wrong key, a wrong type, a missing required field, an `env` entry with two sources or none, and a `path` with both `prefix` and `literal` fail at render time.
 
