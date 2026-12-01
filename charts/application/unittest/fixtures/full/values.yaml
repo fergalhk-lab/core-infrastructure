@@ -1,0 +1,78 @@
+name: full
+generatedSecrets:
+  - name: app-key
+    length: 32
+    symbols: false
+  - name: db-pass
+    length: 24
+    symbols: true
+services:
+  - name: api
+    image:
+      repository: reg/api
+      tag: "1.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    iamRoleARN: arn:aws:iam::123456789012:role/api
+    command: ["./api"]
+    args: ["--port=8080"]
+    env:
+      - name: LOG_LEVEL
+        rawValue: "info"
+      - name: DEBUG
+        rawValue: "true"
+      - name: APP_KEY
+        fromGeneratedSecret: app-key
+    ingress:
+      port: 8080
+      public:
+        domain: api.example.com
+  - name: worker
+    image:
+      repository: reg/worker
+      tag: "1.0.0"
+    resources:
+      cpu: 200m
+      memory: 256Mi
+    command: ["./worker"]
+initJobs:
+  - name: migrate
+    image:
+      repository: reg/migrate
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    command: ["./migrate"]
+    args: ["up"]
+    maxRetries: 3
+  - name: seed
+    image:
+      repository: reg/seed
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    env:
+      - name: DB_PASS
+        fromGeneratedSecret: db-pass
+cronJobs:
+  - name: cleanup
+    schedule: "0 * * * *"
+    image:
+      repository: reg/cleanup
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    command: ["./cleanup"]
+  - name: report
+    schedule: "30 2 * * *"
+    image:
+      repository: reg/report
+      tag: "1.0.0"
+    resources:
+      cpu: 250m
+      memory: 512Mi
+    args: ["--daily"]

@@ -1,0 +1,13 @@
+name: Helm chart unit tests
+description: Runs the BATS tests of each chart that has a unittest directory
+inputs:
+  root:
+    description: Directory to search for charts
+    default: .
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        ROOT: ${{ inputs.root }}
+      run: '"$GITHUB_ACTION_PATH/run.sh" "$ROOT"'

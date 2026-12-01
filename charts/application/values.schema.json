@@ -1,0 +1,154 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name"],
+  "properties": {
+    "global": { "type": "object" },
+    "ingressClass": { "type": "string", "minLength": 1 },
+    "name": { "$ref": "#/definitions/dnsLabel" },
+    "generatedSecrets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "length"],
+        "properties": {
+          "name": { "$ref": "#/definitions/dnsLabel" },
+          "length": { "type": "integer", "minimum": 1 },
+          "symbols": { "type": "boolean" }
+        }
+      }
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "image", "resources"],
+        "properties": {
+          "name": { "$ref": "#/definitions/dnsLabel" },
+          "image": { "$ref": "#/definitions/image" },
+          "resources": { "$ref": "#/definitions/resources" },
+          "command": { "$ref": "#/definitions/stringList" },
+          "args": { "$ref": "#/definitions/stringList" },
+          "env": { "$ref": "#/definitions/env" },
+          "iamRoleARN": { "type": "string" },
+          "ingress": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["port"],
+            "properties": {
+              "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+              "public": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["domain"],
+                "properties": {
+                  "domain": { "type": "string", "minLength": 1 },
+                  "path": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "oneOf": [{ "required": ["prefix"] }, { "required": ["literal"] }],
+                    "properties": {
+                      "prefix": { "type": "string", "minLength": 1 },
+                      "literal": { "type": "string", "minLength": 1 }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "healthcheck": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "port": { "type": "integer", "minimum": 0, "maximum": 65535 },
+              "path": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "initJobs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "image", "resources"],
+        "properties": {
+          "name": { "$ref": "#/definitions/dnsLabel" },
+          "image": { "$ref": "#/definitions/image" },
+          "resources": { "$ref": "#/definitions/resources" },
+          "command": { "$ref": "#/definitions/stringList" },
+          "args": { "$ref": "#/definitions/stringList" },
+          "env": { "$ref": "#/definitions/env" },
+          "iamRoleARN": { "type": "string" },
+          "maxRetries": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "cronJobs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "schedule", "image", "resources"],
+        "properties": {
+          "name": { "$ref": "#/definitions/dnsLabel" },
+          "schedule": { "type": "string" },
+          "image": { "$ref": "#/definitions/image" },
+          "resources": { "$ref": "#/definitions/resources" },
+          "command": { "$ref": "#/definitions/stringList" },
+          "args": { "$ref": "#/definitions/stringList" },
+          "env": { "$ref": "#/definitions/env" },
+          "iamRoleARN": { "type": "string" },
+          "maxRetries": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "dnsLabel": {
+      "type": "string",
+      "maxLength": 63,
+      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+    },
+    "stringList": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "tag"],
+      "properties": {
+        "repository": { "type": "string" },
+        "tag": { "type": "string" }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cpu", "memory"],
+      "properties": {
+        "cpu": { "type": "string" },
+        "memory": { "type": "string" }
+      }
+    },
+    "env": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "oneOf": [{ "required": ["rawValue"] }, { "required": ["fromGeneratedSecret"] }],
+        "properties": {
+          "name": { "type": "string" },
+          "rawValue": { "type": "string" },
+          "fromGeneratedSecret": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

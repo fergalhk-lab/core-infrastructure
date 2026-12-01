@@ -1,0 +1,25 @@
+name: initjob-retries
+initJobs:
+  - name: unset
+    image:
+      repository: reg/unset
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+  - name: zero
+    image:
+      repository: reg/zero
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    maxRetries: 0
+  - name: three
+    image:
+      repository: reg/three
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    maxRetries: 3

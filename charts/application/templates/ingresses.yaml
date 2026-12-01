@@ -1,0 +1,21 @@
+{{- range .Values.services }}
+{{- if and .ingress .ingress.public }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  {{- include "application.metadata" (dict "name" .name "root" $) | nindent 2 }}
+spec:
+  ingressClassName: {{ required "ingressClass must not be empty" $.Values.ingressClass | quote }}
+  rules:
+    - host: {{ .ingress.public.domain | quote }}
+      http:
+        paths:
+          - {{- include "application.ingressPath" .ingress.public | nindent 12 }}
+            backend:
+              service:
+                name: {{ .name | quote }}
+                port:
+                  number: {{ .ingress.port }}
+{{- end }}
+{{- end }}

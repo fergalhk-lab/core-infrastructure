@@ -1,0 +1,12 @@
+{{- range .Values.cronJobs }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  {{- include "application.metadata" (dict "name" .name "root" $) | nindent 2 }}
+spec:
+  schedule: {{ .schedule | quote }}
+  jobTemplate:
+    spec:
+      {{- include "application.jobSpec" (dict "workload" . "root" $) | nindent 6 }}
+{{- end }}

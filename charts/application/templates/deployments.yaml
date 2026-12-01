@@ -1,0 +1,14 @@
+{{- range .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  {{- include "application.metadata" (dict "name" .name "root" $) | nindent 2 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "application.selectorLabels" (dict "name" .name) | nindent 6 }}
+  template:
+    {{- include "application.podTemplate" (dict "workload" . "kind" "service" "root" $) | nindent 4 }}
+{{- end }}

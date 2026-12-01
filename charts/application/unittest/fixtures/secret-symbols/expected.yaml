@@ -1,0 +1,74 @@
+---
+# Source: application/templates/generated-secrets.yaml
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: "with-symbols"
+  namespace: "secret-symbols"
+  labels:
+    app.kubernetes.io/name: "with-symbols"
+    app.kubernetes.io/part-of: "secret-symbols"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  refreshInterval: 0s
+  target:
+    name: "with-symbols"
+    creationPolicy: Owner
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: "with-symbols"
+---
+# Source: application/templates/generated-secrets.yaml
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: "without-symbols"
+  namespace: "secret-symbols"
+  labels:
+    app.kubernetes.io/name: "without-symbols"
+    app.kubernetes.io/part-of: "secret-symbols"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  refreshInterval: 0s
+  target:
+    name: "without-symbols"
+    creationPolicy: Owner
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: "without-symbols"
+---
+# Source: application/templates/generated-secrets.yaml
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: "with-symbols"
+  namespace: "secret-symbols"
+  labels:
+    app.kubernetes.io/name: "with-symbols"
+    app.kubernetes.io/part-of: "secret-symbols"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  length: 16
+  symbols: 1
+  allowRepeat: true
+---
+# Source: application/templates/generated-secrets.yaml
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: "without-symbols"
+  namespace: "secret-symbols"
+  labels:
+    app.kubernetes.io/name: "without-symbols"
+    app.kubernetes.io/part-of: "secret-symbols"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  length: 16
+  symbols: 0
+  allowRepeat: true

@@ -1,0 +1,32 @@
+name: healthcheck-explicit
+services:
+  - name: a
+    image:
+      repository: reg/a
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    healthcheck:
+      port: 9000
+      path: /ping
+  - name: b
+    image:
+      repository: reg/b
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    ingress:
+      port: 8080
+    healthcheck:
+      path: /ping
+  - name: c
+    image:
+      repository: reg/c
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    healthcheck:
+      path: /ping

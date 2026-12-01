@@ -47,7 +47,7 @@ The renderer does not create a Namespace. `render-deployments` does not create o
 - [render-deployments.md](render-deployments.md) is the caller. It parses each config and renders it with the library.
 - [../flows/rendered-manifests.md](../flows/rendered-manifests.md) runs `render-deployments` for each pull request and each push to `main` that changes a trigger path.
 - [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md) renders the first ArgoCD install by hand.
-- [capi-argocd-bootstrapper.md](capi-argocd-bootstrapper.md) and [cluster-chart.md](cluster-chart.md) are charts in this repository that a config can name as a local source.
+- [capi-argocd-bootstrapper.md](capi-argocd-bootstrapper.md), [cluster-chart.md](cluster-chart.md) and [application-chart.md](application-chart.md) are charts in this repository that a config can name as a local source.
 - [namespaces-chart.md](namespaces-chart.md) is the chart that creates every Namespace.
 - [go-utilities.md](go-utilities.md) covers the Go module and how to run the tests.
 

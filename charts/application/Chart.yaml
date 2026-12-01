@@ -1,0 +1,5 @@
+apiVersion: v2
+name: application
+description: Deploys an application from one typed values file
+type: application
+version: 0.1.0

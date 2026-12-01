@@ -1,0 +1,9 @@
+name: service-minimal
+services:
+  - name: web
+    image:
+      repository: reg/web
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
