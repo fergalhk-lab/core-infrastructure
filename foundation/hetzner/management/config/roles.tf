@@ -9,14 +9,6 @@ data "aws_iam_policy_document" "external_secrets" {
   }
 }
 
-module "hello_world_role" {
-  source = "../../../../common/tfmodules/k8s/pod-role"
-
-  cluster_name         = "management"
-  namespace            = "hello-world"
-  service_account_name = "fergal"
-}
-
 module "external_secrets_role" {
   source = "../../../../common/tfmodules/k8s/pod-role"
 
