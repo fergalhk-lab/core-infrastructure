@@ -9,9 +9,9 @@ render() {
   helm template "$release" "$CHART_DIR" --namespace "$namespace" "$@"
 }
 
-# normalise [--filter <file.jq>]: standard input to standard output.
+# normalise: standard input to standard output.
 normalise() {
-  "$HELM_UNITTEST_LIB/normalise.sh" "$@"
+  "$HELM_UNITTEST_LIB/normalise.sh"
 }
 
 # assert_same_objects <expected.json> <actual.json>
@@ -50,4 +50,24 @@ assert_schema_rejects() {
     echo "$output" >&2
     return 1
   fi
+}
+
+# assert_snapshot <snapshot-file> <release> <namespace> [helm args...]
+# The rendered text must equal the snapshot file.
+# When HELM_UNITTEST_UPDATE is 1, the render replaces the snapshot file.
+assert_snapshot() {
+  local snapshot="$1" rendered="$BATS_TEST_TMPDIR/snapshot-rendered.yaml"
+  shift
+  # Render to a file first. A failed render then fails the test; a pipe would hide it.
+  render "$@" >"$rendered"
+  if [ "${HELM_UNITTEST_UPDATE:-}" = 1 ]; then
+    cp "$rendered" "$snapshot"
+    return 0
+  fi
+  if [ ! -f "$snapshot" ]; then
+    echo "snapshot file is missing: $snapshot" >&2
+    echo "create it with: run-in-docker.sh --update-snapshots" >&2
+    return 1
+  fi
+  diff -u "$snapshot" "$rendered"
 }

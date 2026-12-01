@@ -30,9 +30,7 @@ The chart renders no Namespace. The [namespaces chart](namespaces-chart.md) owns
 
 **Name checks.** `templates/validate.yaml` calls the `application.validateNames` helper. It calls `fail` when two entries across `services`, `initJobs` and `cronJobs` share a name. It does the same for two `generatedSecrets` entries.
 
-**Compatibility.** Compatibility means equal output after normalisation. Objects match by `kind` and `metadata.name`. The normaliser is `lib/normalise.sh` of [helm-unittest.md](helm-unittest.md). The tests render each fixture with the release name and the namespace both equal to `name`.
-
-**Deliberate differences.** These are the only differences from the output of `deployer`. Any other difference is a defect.
+**Moving from `deployer`.** No test checks compatibility with `deployer`. The chart has its own tests. A person who moves a `deployer` config to the chart must know these seven deliberate differences. At commit 59ed05b the chart output equalled the `deployer` output after normalisation, apart from these differences.
 
 1. The chart renders no Namespace.
 2. `app.kubernetes.io/managed-by` is `Helm`, not `deployer`.
@@ -42,17 +40,13 @@ The chart renders no Namespace. The [namespaces chart](namespaces-chart.md) owns
 6. Duplicate workload names fail, and so do duplicate generated secret names. `deployer` writes two objects with one name.
 7. Keys are case-sensitive. The chart accepts only the spelling of the JSON tag in `config.go`, for example `healthcheck` and `iamRoleARN`.
 
-`charts/application/unittest/deployer-differences.jq` applies differences 1 and 2 to the frozen output. It also removes the empty `status` and a `noUpper: false` that the Go marshaller writes and the chart does not.
-
 **Tests.** `charts/application/unittest/` holds BATS tests that the [harness](helm-unittest.md) runs.
 
-- `compat.bats` has one test for each directory in `fixtures/`. Each fixture has `values.yaml`, which is a `deployer` config, and `expected.yaml`, which is the raw `deployer` output. One more test checks that each fixture has a test.
+- `snapshot.bats` has one test for each of the 12 directories in `fixtures/`. Each fixture has `values.yaml` and `expected.yaml`. `expected.yaml` is the raw `helm template` output of the chart itself. The test renders `values.yaml` with the release name and the namespace both equal to `name`, and compares the text with `expected.yaml`. One more test checks that each fixture has a test.
 - `behaviour.bats` covers what fixtures cannot show: no Namespace, the release namespace on each object, a release name that changes nothing, the `ingressClass` override, the name checks, unknown keys, the wrong letter case, the schema rules for `env` and `path`, and an explicit null in an entry.
-- `helpers.bash` defines `assert_compat <case>`.
-- `fixtures/DEPLOYER_COMMIT` holds the commit of `deployer` that made `expected.yaml`.
-- `update-fixtures.sh <deployer-checkout>` writes each `expected.yaml`. It stops when the checkout is not at the commit in `DEPLOYER_COMMIT`. A person runs it. CI does not.
+- `helpers.bash` defines `assert_fixture <case>`. It calls `assert_snapshot` of the harness.
 
-The tests need no `deployer` binary. They compare against the frozen output.
+To write the `expected.yaml` files again, run `util/helm-unittest/run-in-docker.sh --update-snapshots` from the root of the repository. Read the diff of each file before you commit it.
 
 ## Relationships
 
@@ -66,7 +60,8 @@ The tests need no `deployer` binary. They compare against the frozen output.
 - The chart exists because `deployer` gives typed config but is cumbersome to deploy with, for example with ArgoCD. Evidence: statement from the user, 2026-12-01.
 - The chart keeps backwards compatibility with `deployer`. Compatibility means equal output after normalisation, not equal bytes. Evidence: statement from the user, 2026-12-01.
 - The schema is strict. It can reject input that `deployer` accepts. Evidence: statement from the user, 2026-12-01.
-- The tests use frozen `deployer` output, so that they need no `deployer` binary and keep working if `deployer` goes. Evidence: statement from the user, 2026-12-01.
+- The owner first chose tests against frozen `deployer` output, and replaced them on the same day with snapshots that the chart owns. The chart needs no compatibility tests. Evidence: statement from the user, 2026-12-01.
+- The first snapshots came from a commit at which the chart output equalled `deployer` output after normalisation. Evidence: commit 59ed05b, where the compatibility tests passed.
 - The owner approved the deliberate differences 1 to 4, 6 and 7, which the designer proposed. Evidence: statement from the user, 2026-12-01.
 - The chart adds no feature that `deployer` lacks, except `ingressClass`. Evidence: the application chart design specification of 2026-12-01 (not in git).
 - The chart is a local source and is not published to a chart repository. Evidence: the application chart design specification of 2026-12-01 (not in git).
@@ -75,11 +70,9 @@ The tests need no `deployer` binary. They compare against the frozen output.
 ## Gotchas
 
 - A person must add the namespace of an application to `deployments/common/charts/namespaces.yaml`. The chart renders no Namespace, so an unlisted namespace fails at sync time.
-- Fixtures must use canonical quantities, for example `100m`, `1` and `128Mi`. `deployer` writes the canonical form, for example `1` for `1000m`. The chart writes the string as given, so a non-canonical value makes the text differ.
-- A new feature that `deployer` does not have needs a fixture with a hand-reviewed `expected.yaml`. `update-fixtures.sh` cannot make it, because `deployer` has no such feature.
+- A snapshot passes by definition after a person regenerates it. A change to a template needs a read of the diff of each `expected.yaml`.
 - `deployer` matches keys without regard to case, and the chart does not. A config with `healthCheck` or `iamRoleArn` works in `deployer` and needs an edit for the chart.
 - No template reads `.Release.Name`. The release name does not change the output. The `name` value sets the `part-of` label.
 - Zero and empty values are meaningful. `healthcheck.port: 0` removes the probe. `maxRetries: 0`, `symbols: false` and `rawValue: ""` are valid. The helpers test for the key with `hasKey`.
-- The Go marshaller writes empty fields, such as `status` and `loadBalancer: {}`, that the chart does not write. The normaliser removes null values and empty objects, and the filter removes `status`.
 - The chart keeps `unittest/` out of the packaged chart through `.helmignore`.
 - `deployer` treats a key with a null value as absent, for example `ingress: null` or a bare `env:`. The chart rejects a null inside an entry of `services`, `initJobs`, `cronJobs` and `generatedSecrets`. Remove the key instead. This is part of deliberate difference 5. The test `explicit null fails` records it.

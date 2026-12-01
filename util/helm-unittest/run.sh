@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Runs the BATS tests of every chart below <root> that has a unittest directory.
-# Usage: run.sh [--install-only] [--no-install] [<root>]
+# Usage: run.sh [--install-only] [--no-install] [--update-snapshots] [<root>]
+# --update-snapshots makes assert_snapshot write the snapshot files.
+# The root must then be writable.
 set -euo pipefail
 
 HELM_VERSION=4.1.3
@@ -24,16 +26,18 @@ TOOLS="${HELM_UNITTEST_TOOLS:-$HOME/.cache/helm-unittest}"
 
 install_only=false
 no_install=false
+update_snapshots=false
 root=.
 root_set=false
 while [ $# -gt 0 ]; do
   case "$1" in
     --install-only) install_only=true ;;
     --no-install) no_install=true ;;
+    --update-snapshots) update_snapshots=true ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
     *)
       if [ "$root_set" = true ]; then
-        echo "usage: run.sh [--install-only] [--no-install] [<root>]" >&2
+        echo "usage: run.sh [--install-only] [--no-install] [--update-snapshots] [<root>]" >&2
         exit 2
       fi
       root="$1"
@@ -134,6 +138,10 @@ done < <(cd "$root" && find . \( -name .git -o -name .worktrees \) -prune -o -na
 if [ "${#charts[@]}" -eq 0 ]; then
   echo "no chart with a unittest directory found below $root" >&2
   exit 1
+fi
+
+if $update_snapshots; then
+  export HELM_UNITTEST_UPDATE=1
 fi
 
 failed=0

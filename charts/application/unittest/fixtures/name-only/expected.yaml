@@ -1,10 +1,1 @@
-apiVersion: v1
-kind: Namespace
-metadata:
-  labels:
-    app.kubernetes.io/managed-by: deployer
-    app.kubernetes.io/name: name-only
-    app.kubernetes.io/part-of: name-only
-  name: name-only
-spec: {}
-status: {}
+

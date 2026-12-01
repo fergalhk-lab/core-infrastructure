@@ -1,47 +1,79 @@
-apiVersion: v1
-kind: Namespace
-metadata:
-  labels:
-    app.kubernetes.io/managed-by: deployer
-    app.kubernetes.io/name: healthcheck-explicit
-    app.kubernetes.io/part-of: healthcheck-explicit
-  name: healthcheck-explicit
-spec: {}
-status: {}
 ---
+# Source: application/templates/serviceaccounts.yaml
 apiVersion: v1
 kind: ServiceAccount
 metadata:
+  name: "a"
+  namespace: "healthcheck-explicit"
   labels:
-    app.kubernetes.io/managed-by: deployer
-    app.kubernetes.io/name: a
-    app.kubernetes.io/part-of: healthcheck-explicit
-  name: a
-  namespace: healthcheck-explicit
+    app.kubernetes.io/name: "a"
+    app.kubernetes.io/part-of: "healthcheck-explicit"
+    app.kubernetes.io/managed-by: Helm
 ---
+# Source: application/templates/serviceaccounts.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: "b"
+  namespace: "healthcheck-explicit"
+  labels:
+    app.kubernetes.io/name: "b"
+    app.kubernetes.io/part-of: "healthcheck-explicit"
+    app.kubernetes.io/managed-by: Helm
+---
+# Source: application/templates/serviceaccounts.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: "c"
+  namespace: "healthcheck-explicit"
+  labels:
+    app.kubernetes.io/name: "c"
+    app.kubernetes.io/part-of: "healthcheck-explicit"
+    app.kubernetes.io/managed-by: Helm
+---
+# Source: application/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: "b"
+  namespace: "healthcheck-explicit"
+  labels:
+    app.kubernetes.io/name: "b"
+    app.kubernetes.io/part-of: "healthcheck-explicit"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: "b"
+  ports:
+    - port: 8080
+      targetPort: 8080
+      protocol: TCP
+---
+# Source: application/templates/deployments.yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  name: "a"
+  namespace: "healthcheck-explicit"
   labels:
-    app.kubernetes.io/managed-by: deployer
-    app.kubernetes.io/name: a
-    app.kubernetes.io/part-of: healthcheck-explicit
-  name: a
-  namespace: healthcheck-explicit
+    app.kubernetes.io/name: "a"
+    app.kubernetes.io/part-of: "healthcheck-explicit"
+    app.kubernetes.io/managed-by: Helm
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: a
-  strategy: {}
+      app.kubernetes.io/name: "a"
   template:
     metadata:
+      labels:
+        app.kubernetes.io/name: "a"
+        app.kubernetes.io/part-of: "healthcheck-explicit"
+        app.kubernetes.io/managed-by: Helm
       annotations:
         kubectl.kubernetes.io/default-container: main
-      labels:
-        app.kubernetes.io/managed-by: deployer
-        app.kubernetes.io/name: a
-        app.kubernetes.io/part-of: healthcheck-explicit
     spec:
       containers:
       - image: reg/a:1.0.0
@@ -57,41 +89,30 @@ spec:
             cpu: 100m
             memory: 128Mi
       serviceAccountName: a
-status: {}
 ---
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  labels:
-    app.kubernetes.io/managed-by: deployer
-    app.kubernetes.io/name: b
-    app.kubernetes.io/part-of: healthcheck-explicit
-  name: b
-  namespace: healthcheck-explicit
----
+# Source: application/templates/deployments.yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  name: "b"
+  namespace: "healthcheck-explicit"
   labels:
-    app.kubernetes.io/managed-by: deployer
-    app.kubernetes.io/name: b
-    app.kubernetes.io/part-of: healthcheck-explicit
-  name: b
-  namespace: healthcheck-explicit
+    app.kubernetes.io/name: "b"
+    app.kubernetes.io/part-of: "healthcheck-explicit"
+    app.kubernetes.io/managed-by: Helm
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: b
-  strategy: {}
+      app.kubernetes.io/name: "b"
   template:
     metadata:
+      labels:
+        app.kubernetes.io/name: "b"
+        app.kubernetes.io/part-of: "healthcheck-explicit"
+        app.kubernetes.io/managed-by: Helm
       annotations:
         kubectl.kubernetes.io/default-container: main
-      labels:
-        app.kubernetes.io/managed-by: deployer
-        app.kubernetes.io/name: b
-        app.kubernetes.io/part-of: healthcheck-explicit
     spec:
       containers:
       - image: reg/b:1.0.0
@@ -107,61 +128,30 @@ spec:
             cpu: 100m
             memory: 128Mi
       serviceAccountName: b
-status: {}
 ---
-apiVersion: v1
-kind: Service
-metadata:
-  labels:
-    app.kubernetes.io/managed-by: deployer
-    app.kubernetes.io/name: b
-    app.kubernetes.io/part-of: healthcheck-explicit
-  name: b
-  namespace: healthcheck-explicit
-spec:
-  ports:
-  - port: 8080
-    protocol: TCP
-    targetPort: 8080
-  selector:
-    app.kubernetes.io/name: b
-  type: ClusterIP
-status:
-  loadBalancer: {}
----
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  labels:
-    app.kubernetes.io/managed-by: deployer
-    app.kubernetes.io/name: c
-    app.kubernetes.io/part-of: healthcheck-explicit
-  name: c
-  namespace: healthcheck-explicit
----
+# Source: application/templates/deployments.yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  name: "c"
+  namespace: "healthcheck-explicit"
   labels:
-    app.kubernetes.io/managed-by: deployer
-    app.kubernetes.io/name: c
-    app.kubernetes.io/part-of: healthcheck-explicit
-  name: c
-  namespace: healthcheck-explicit
+    app.kubernetes.io/name: "c"
+    app.kubernetes.io/part-of: "healthcheck-explicit"
+    app.kubernetes.io/managed-by: Helm
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: c
-  strategy: {}
+      app.kubernetes.io/name: "c"
   template:
     metadata:
+      labels:
+        app.kubernetes.io/name: "c"
+        app.kubernetes.io/part-of: "healthcheck-explicit"
+        app.kubernetes.io/managed-by: Helm
       annotations:
         kubectl.kubernetes.io/default-container: main
-      labels:
-        app.kubernetes.io/managed-by: deployer
-        app.kubernetes.io/name: c
-        app.kubernetes.io/part-of: healthcheck-explicit
     spec:
       containers:
       - image: reg/c:1.0.0
@@ -173,4 +163,3 @@ spec:
             cpu: 100m
             memory: 128Mi
       serviceAccountName: c
-status: {}
