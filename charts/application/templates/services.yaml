@@ -1,0 +1,17 @@
+{{- range .Values.services }}
+{{- if .ingress }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  {{- include "application.metadata" (dict "name" .name "root" $) | nindent 2 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "application.selectorLabels" (dict "name" .name) | nindent 4 }}
+  ports:
+    - port: {{ .ingress.port }}
+      targetPort: {{ .ingress.port }}
+      protocol: TCP
+{{- end }}
+{{- end }}
