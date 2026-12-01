@@ -58,7 +58,7 @@ To write the `expected.yaml` files again, run `util/helm-unittest/run-in-docker.
 ## Intent
 
 - The chart exists because `deployer` gives typed config but is cumbersome to deploy with, for example with ArgoCD. Evidence: statement from the user, 2026-12-01.
-- The chart keeps backwards compatibility with `deployer`. Compatibility means equal output after normalisation, not equal bytes. Evidence: statement from the user, 2026-12-01.
+- The chart keeps backwards compatibility with `deployer`. Compatibility means equal output after normalisation, not equal bytes. Evidence: statement from the user, 2026-12-01. This is a design aim. No test checks it now.
 - The schema is strict. It can reject input that `deployer` accepts. Evidence: statement from the user, 2026-12-01.
 - The owner first chose tests against frozen `deployer` output, and replaced them on the same day with snapshots that the chart owns. The chart needs no compatibility tests. Evidence: statement from the user, 2026-12-01.
 - The first snapshots came from a commit at which the chart output equalled `deployer` output after normalisation. Evidence: commit 59ed05b, where the compatibility tests passed.

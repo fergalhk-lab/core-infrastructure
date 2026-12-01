@@ -66,7 +66,7 @@ assert_snapshot() {
   fi
   if [ ! -f "$snapshot" ]; then
     echo "snapshot file is missing: $snapshot" >&2
-    echo "create it with: run-in-docker.sh --update-snapshots" >&2
+    echo "create it with: run.sh --update-snapshots or run-in-docker.sh --update-snapshots" >&2
     return 1
   fi
   diff -u "$snapshot" "$rendered"
