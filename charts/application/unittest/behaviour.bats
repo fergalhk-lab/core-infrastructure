@@ -11,28 +11,37 @@ service_yaml() {
 YAML
 }
 
+# render_json <release> <namespace> <output.json> [helm args...]
+# Renders to a file first. A failed render then fails the test; a pipe would hide it.
+render_json() {
+  local release="$1" namespace="$2" out="$3"
+  shift 3
+  render "$release" "$namespace" "$@" >"$out.yaml"
+  normalise <"$out.yaml" >"$out"
+}
+
 setup() {
   OVERLAY="$BATS_TEST_TMPDIR/overlay.yaml"
 }
 
 @test "renders no Namespace" {
-  render full full --values "$BASE" | normalise >"$BATS_TEST_TMPDIR/out.json"
+  render_json full full "$BATS_TEST_TMPDIR/out.json" --values "$BASE"
   jq -e 'length > 0 and all(.kind != "Namespace")' "$BATS_TEST_TMPDIR/out.json"
 }
 
 @test "release namespace reaches each object" {
-  render full other --values "$BASE" | normalise >"$BATS_TEST_TMPDIR/out.json"
+  render_json full other "$BATS_TEST_TMPDIR/out.json" --values "$BASE"
   jq -e 'length > 0 and all(.metadata.namespace == "other")' "$BATS_TEST_TMPDIR/out.json"
 }
 
 @test "release name does not change the output" {
-  render full full --values "$BASE" | normalise >"$BATS_TEST_TMPDIR/expected.json"
-  render other full --values "$BASE" | normalise >"$BATS_TEST_TMPDIR/actual.json"
+  render_json full full "$BATS_TEST_TMPDIR/expected.json" --values "$BASE"
+  render_json other full "$BATS_TEST_TMPDIR/actual.json" --values "$BASE"
   assert_same_objects "$BATS_TEST_TMPDIR/expected.json" "$BATS_TEST_TMPDIR/actual.json"
 }
 
 @test "ingressClass override reaches the Ingress" {
-  render full full --values "$BASE" --set ingressClass=nginx | normalise >"$BATS_TEST_TMPDIR/out.json"
+  render_json full full "$BATS_TEST_TMPDIR/out.json" --values "$BASE" --set ingressClass=nginx
   jq -e '[.[] | select(.kind == "Ingress")] | length > 0 and all(.spec.ingressClassName == "nginx")' "$BATS_TEST_TMPDIR/out.json"
 }
 
@@ -112,6 +121,16 @@ $(service_yaml)
       public:
         domain: web.example.com
         path: {prefix: /a, literal: /b}
+YAML
+  assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
+}
+
+@test "explicit null fails" {
+  cat >"$OVERLAY" <<YAML
+services:
+  - name: web
+$(service_yaml)
+    ingress: null
 YAML
   assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
 }

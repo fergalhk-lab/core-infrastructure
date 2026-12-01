@@ -6,7 +6,7 @@ kind: Ingress
 metadata:
   {{- include "application.metadata" (dict "name" .name "root" $) | nindent 2 }}
 spec:
-  ingressClassName: {{ $.Values.ingressClass | quote }}
+  ingressClassName: {{ required "ingressClass must not be empty" $.Values.ingressClass | quote }}
   rules:
     - host: {{ .ingress.public.domain | quote }}
       http:

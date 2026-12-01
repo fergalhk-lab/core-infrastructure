@@ -12,6 +12,18 @@ if [ "$head" != "$pinned" ]; then
   exit 1
 fi
 
+if ! git -C "$checkout" diff --quiet HEAD; then
+  echo "deployer has uncommitted changes in $checkout" >&2
+  exit 1
+fi
+
 for dir in "$here"/fixtures/*/; do
-  (cd "$checkout" && go run . "${dir}values.yaml") >"${dir}expected.yaml"
+  tmp="$(mktemp "${dir}expected.XXXXXX")"
+  if (cd "$checkout" && go run . "${dir}values.yaml") >"$tmp"; then
+    mv "$tmp" "${dir}expected.yaml"
+  else
+    rm -f "$tmp"
+    echo "deployer failed on ${dir}values.yaml" >&2
+    exit 1
+  fi
 done

@@ -5,8 +5,8 @@
   "required": ["name"],
   "properties": {
     "global": { "type": "object" },
-    "ingressClass": { "type": "string" },
-    "name": { "type": "string" },
+    "ingressClass": { "type": "string", "minLength": 1 },
+    "name": { "$ref": "#/definitions/dnsLabel" },
     "generatedSecrets": {
       "type": "array",
       "items": {
@@ -45,14 +45,14 @@
                 "additionalProperties": false,
                 "required": ["domain"],
                 "properties": {
-                  "domain": { "type": "string" },
+                  "domain": { "type": "string", "minLength": 1 },
                   "path": {
                     "type": "object",
                     "additionalProperties": false,
                     "oneOf": [{ "required": ["prefix"] }, { "required": ["literal"] }],
                     "properties": {
-                      "prefix": { "type": "string" },
-                      "literal": { "type": "string" }
+                      "prefix": { "type": "string", "minLength": 1 },
+                      "literal": { "type": "string", "minLength": 1 }
                     }
                   }
                 }
@@ -146,7 +146,7 @@
         "properties": {
           "name": { "type": "string" },
           "rawValue": { "type": "string" },
-          "fromGeneratedSecret": { "type": "string" }
+          "fromGeneratedSecret": { "type": "string", "minLength": 1 }
         }
       }
     }
