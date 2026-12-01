@@ -6,6 +6,7 @@ chart:
 values:
   namespaces:
     - name: argocd
+    - name: billsplit
     - name: capi-argocd-bootstrapper
     - name: cert-manager
     - name: cluster-api-operator
