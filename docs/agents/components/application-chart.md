@@ -38,7 +38,7 @@ The chart renders no Namespace. The [namespaces chart](namespaces-chart.md) owns
 2. `app.kubernetes.io/managed-by` is `Helm`, not `deployer`.
 3. The namespace of each object is `.Release.Namespace`, not the `name` value. The renderer passes `--namespace`, and it defaults to `name`, so the default result is equal. `name` still sets the `app.kubernetes.io/part-of` label.
 4. `ingressClass` is a value. The default is `traefik`, which `deployer` sets in `main.go`.
-5. The schema is strict. Input that `deployer` accepts with a hidden mistake fails.
+5. The schema is strict. Input that `deployer` accepts with a hidden mistake fails. This includes a key with a null value inside an entry of `services`, `initJobs`, `cronJobs` or `generatedSecrets`. `deployer` treats that key as absent.
 6. Duplicate workload names fail, and so do duplicate generated secret names. `deployer` writes two objects with one name.
 7. Keys are case-sensitive. The chart accepts only the spelling of the JSON tag in `config.go`, for example `healthcheck` and `iamRoleARN`.
 
@@ -47,7 +47,7 @@ The chart renders no Namespace. The [namespaces chart](namespaces-chart.md) owns
 **Tests.** `charts/application/unittest/` holds BATS tests that the [harness](helm-unittest.md) runs.
 
 - `compat.bats` has one test for each directory in `fixtures/`. Each fixture has `values.yaml`, which is a `deployer` config, and `expected.yaml`, which is the raw `deployer` output. One more test checks that each fixture has a test.
-- `behaviour.bats` covers what fixtures cannot show: no Namespace, the release namespace on each object, a release name that changes nothing, the `ingressClass` override, the name checks, unknown keys, the wrong letter case, and the schema rules for `env` and `path`.
+- `behaviour.bats` covers what fixtures cannot show: no Namespace, the release namespace on each object, a release name that changes nothing, the `ingressClass` override, the name checks, unknown keys, the wrong letter case, the schema rules for `env` and `path`, and an explicit null in an entry.
 - `helpers.bash` defines `assert_compat <case>`.
 - `fixtures/DEPLOYER_COMMIT` holds the commit of `deployer` that made `expected.yaml`.
 - `update-fixtures.sh <deployer-checkout>` writes each `expected.yaml`. It stops when the checkout is not at the commit in `DEPLOYER_COMMIT`. A person runs it. CI does not.
@@ -82,3 +82,4 @@ The tests need no `deployer` binary. They compare against the frozen output.
 - Zero and empty values are meaningful. `healthcheck.port: 0` removes the probe. `maxRetries: 0`, `symbols: false` and `rawValue: ""` are valid. The helpers test for the key with `hasKey`.
 - The Go marshaller writes empty fields, such as `status` and `loadBalancer: {}`, that the chart does not write. The normaliser removes null values and empty objects, and the filter removes `status`.
 - The chart keeps `unittest/` out of the packaged chart through `.helmignore`.
+- `deployer` treats a key with a null value as absent, for example `ingress: null` or a bare `env:`. The chart rejects a null inside an entry of `services`, `initJobs`, `cronJobs` and `generatedSecrets`. Remove the key instead. This is part of deliberate difference 5. The test `explicit null fails` records it.

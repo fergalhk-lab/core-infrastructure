@@ -18,7 +18,7 @@ This harness is not the Helm plugin `helm-unittest`. The name is the same by cho
 
 1. It installs `helm`, `yq` (mikefarah), `jq` and `bats-core` into a tools directory and puts that directory first on `PATH`. The directory is `$HELM_UNITTEST_TOOLS`. The default is below `$HOME/.cache`. It needs no root rights. It supports Linux on amd64 and arm64.
 2. It checks each download against a SHA-256 value that is written in the script. It stops on a mismatch. It skips a tool that is already present at the pinned version.
-3. It finds each directory below `<root>` that has `Chart.yaml` and at least one `unittest/*.bats` file. It ignores `.git/` and `.worktrees/`. The default root is the current directory.
+3. It fails with a usage message on more than one positional argument. It finds each directory below `<root>` that has `Chart.yaml` and at least one `unittest/*.bats` file. It ignores `.git/` and `.worktrees/`. The default root is the current directory.
 4. For each chart it exports `CHART_DIR` and `HELM_UNITTEST_LIB`, and runs `bats` on `unittest/`.
 5. It runs every chart, also after a failure. It exits with a non-zero status when a chart failed or when it found no chart.
 
@@ -34,7 +34,7 @@ The versions and the checksums are at the top of `util/helm-unittest/run.sh`. Th
 | `assert_render_fails <text> <render args...>` | The render must fail and its output must contain the text. |
 | `assert_schema_rejects <render args...>` | The render must fail and its output must name the schema. |
 
-**`lib/normalise.sh [--filter <file.jq>]`.** It reads a multi-document YAML stream and writes one JSON array. The steps are: join all documents into one array, drop null documents, apply the optional `jq` filter of the chart, remove null values and empty objects at any depth, sort by `kind` and `metadata.name`, and print with sorted keys. Empty strings and empty arrays stay. The script has no rule for one kind.
+**`lib/normalise.sh [--filter <file.jq>]`.** It reads a multi-document YAML stream and writes one JSON array. The steps are: join all documents into one array, drop null documents, apply the optional `jq` filter of the chart, remove null values and empty objects, sort, and print with sorted keys. The removal applies to object values at any depth. A null or `{}` that is an array element stays. The sort key is `kind`, then `metadata.namespace`, then `metadata.name`, then `apiVersion`. An absent namespace sorts as the empty string. Empty strings and empty arrays stay. The script rejects any argument other than `--filter <file>` with exit status 2. The script has no rule for one kind.
 
 **Docker.** `util/helm-unittest/Dockerfile` starts from an Ubuntu image that a digest pins. It copies `run.sh` and runs `run.sh --install-only`, so Docker caches the tools until `run.sh` changes. `run-in-docker.sh [<root>]` builds the image as `helm-unittest:local`. It mounts the harness directory and the root read-only, and runs the mounted `run.sh` on the root. The default root is the git top level of the current directory.
 
@@ -68,7 +68,6 @@ If this repository is private, an organisation setting must allow other reposito
 ## Relationships
 
 - [application-chart.md](application-chart.md) is the first chart with tests. Its `unittest/` directory is the example of use.
-- [go-utilities.md](go-utilities.md) covers `util/`. The harness is shell, not Go, and has no Go code.
 - [../conventions.md](../conventions.md) sets the rules for the workflow: pinned actions and `contents: read`.
 
 ## Intent
@@ -86,3 +85,4 @@ If this repository is private, an organisation setting must allow other reposito
 - The installer supports Linux only. On another platform, install the tools by hand and pass `--no-install`.
 - The Docker image mounts the root read-only. A test must write only to `$BATS_TEST_TMPDIR`.
 - The Docker run builds an image on the first run and after each change to `run.sh` or the `Dockerfile`. This takes longer than a host run.
+- The normaliser removes empty objects. A chart that drops a meaningful `{}`, for example `emptyDir: {}` or `podSelector: {}`, still compares equal. A test for such a field must assert it directly.
