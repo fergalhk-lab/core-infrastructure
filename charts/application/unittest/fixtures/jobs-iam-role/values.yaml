@@ -1,0 +1,20 @@
+name: jobs-iam-role
+initJobs:
+  - name: setup
+    image:
+      repository: reg/setup
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    iamRoleARN: arn:aws:iam::123456789012:role/setup
+cronJobs:
+  - name: nightly
+    image:
+      repository: reg/nightly
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    schedule: "*/5 * * * *"
+    iamRoleARN: arn:aws:iam::123456789012:role/nightly

@@ -1,0 +1,7 @@
+name: secret-symbols
+generatedSecrets:
+  - name: with-symbols
+    length: 16
+    symbols: true
+  - name: without-symbols
+    length: 16

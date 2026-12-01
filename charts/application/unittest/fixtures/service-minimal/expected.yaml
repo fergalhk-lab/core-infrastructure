@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: service-minimal
+    app.kubernetes.io/part-of: service-minimal
+  name: service-minimal
+spec: {}
+status: {}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: web
+    app.kubernetes.io/part-of: service-minimal
+  name: web
+  namespace: service-minimal
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: web
+    app.kubernetes.io/part-of: service-minimal
+  name: web
+  namespace: service-minimal
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  strategy: {}
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/default-container: main
+      labels:
+        app.kubernetes.io/managed-by: deployer
+        app.kubernetes.io/name: web
+        app.kubernetes.io/part-of: service-minimal
+    spec:
+      containers:
+      - image: reg/web:1.0.0
+        name: main
+        resources:
+          limits:
+            memory: 128Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+      serviceAccountName: web
+status: {}

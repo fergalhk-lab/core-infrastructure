@@ -1,0 +1,134 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: jobs-iam-role
+    app.kubernetes.io/part-of: jobs-iam-role
+  name: jobs-iam-role
+spec: {}
+status: {}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: setup
+    app.kubernetes.io/part-of: jobs-iam-role
+  name: setup
+  namespace: jobs-iam-role
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: setup
+    app.kubernetes.io/part-of: jobs-iam-role
+  name: setup
+  namespace: jobs-iam-role
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/default-container: main
+      labels:
+        app.kubernetes.io/managed-by: deployer
+        app.kubernetes.io/name: setup
+        app.kubernetes.io/part-of: jobs-iam-role
+    spec:
+      containers:
+      - env:
+        - name: AWS_ROLE_ARN
+          value: arn:aws:iam::123456789012:role/setup
+        - name: AWS_WEB_IDENTITY_TOKEN_FILE
+          value: /var/run/secrets/eks.amazonaws.com/serviceaccount/token
+        image: reg/setup:1.0.0
+        name: main
+        resources:
+          limits:
+            memory: 128Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        volumeMounts:
+        - mountPath: /var/run/secrets/eks.amazonaws.com/serviceaccount
+          name: aws-iam-token
+          readOnly: true
+      restartPolicy: OnFailure
+      serviceAccountName: setup
+      volumes:
+      - name: aws-iam-token
+        projected:
+          sources:
+          - serviceAccountToken:
+              audience: sts.amazonaws.com
+              expirationSeconds: 86400
+              path: token
+status: {}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: nightly
+    app.kubernetes.io/part-of: jobs-iam-role
+  name: nightly
+  namespace: jobs-iam-role
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: nightly
+    app.kubernetes.io/part-of: jobs-iam-role
+  name: nightly
+  namespace: jobs-iam-role
+spec:
+  jobTemplate:
+    metadata: {}
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          annotations:
+            kubectl.kubernetes.io/default-container: main
+          labels:
+            app.kubernetes.io/managed-by: deployer
+            app.kubernetes.io/name: nightly
+            app.kubernetes.io/part-of: jobs-iam-role
+        spec:
+          containers:
+          - env:
+            - name: AWS_ROLE_ARN
+              value: arn:aws:iam::123456789012:role/nightly
+            - name: AWS_WEB_IDENTITY_TOKEN_FILE
+              value: /var/run/secrets/eks.amazonaws.com/serviceaccount/token
+            image: reg/nightly:1.0.0
+            name: main
+            resources:
+              limits:
+                memory: 128Mi
+              requests:
+                cpu: 100m
+                memory: 128Mi
+            volumeMounts:
+            - mountPath: /var/run/secrets/eks.amazonaws.com/serviceaccount
+              name: aws-iam-token
+              readOnly: true
+          restartPolicy: OnFailure
+          serviceAccountName: nightly
+          volumes:
+          - name: aws-iam-token
+            projected:
+              sources:
+              - serviceAccountToken:
+                  audience: sts.amazonaws.com
+                  expirationSeconds: 86400
+                  path: token
+  schedule: '*/5 * * * *'
+status: {}

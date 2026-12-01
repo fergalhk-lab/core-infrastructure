@@ -1,0 +1,176 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: healthcheck-explicit
+    app.kubernetes.io/part-of: healthcheck-explicit
+  name: healthcheck-explicit
+spec: {}
+status: {}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: a
+    app.kubernetes.io/part-of: healthcheck-explicit
+  name: a
+  namespace: healthcheck-explicit
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: a
+    app.kubernetes.io/part-of: healthcheck-explicit
+  name: a
+  namespace: healthcheck-explicit
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: a
+  strategy: {}
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/default-container: main
+      labels:
+        app.kubernetes.io/managed-by: deployer
+        app.kubernetes.io/name: a
+        app.kubernetes.io/part-of: healthcheck-explicit
+    spec:
+      containers:
+      - image: reg/a:1.0.0
+        name: main
+        readinessProbe:
+          httpGet:
+            path: /ping
+            port: 9000
+        resources:
+          limits:
+            memory: 128Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+      serviceAccountName: a
+status: {}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: b
+    app.kubernetes.io/part-of: healthcheck-explicit
+  name: b
+  namespace: healthcheck-explicit
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: b
+    app.kubernetes.io/part-of: healthcheck-explicit
+  name: b
+  namespace: healthcheck-explicit
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: b
+  strategy: {}
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/default-container: main
+      labels:
+        app.kubernetes.io/managed-by: deployer
+        app.kubernetes.io/name: b
+        app.kubernetes.io/part-of: healthcheck-explicit
+    spec:
+      containers:
+      - image: reg/b:1.0.0
+        name: main
+        readinessProbe:
+          httpGet:
+            path: /ping
+            port: 8080
+        resources:
+          limits:
+            memory: 128Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+      serviceAccountName: b
+status: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: b
+    app.kubernetes.io/part-of: healthcheck-explicit
+  name: b
+  namespace: healthcheck-explicit
+spec:
+  ports:
+  - port: 8080
+    protocol: TCP
+    targetPort: 8080
+  selector:
+    app.kubernetes.io/name: b
+  type: ClusterIP
+status:
+  loadBalancer: {}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: c
+    app.kubernetes.io/part-of: healthcheck-explicit
+  name: c
+  namespace: healthcheck-explicit
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: c
+    app.kubernetes.io/part-of: healthcheck-explicit
+  name: c
+  namespace: healthcheck-explicit
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: c
+  strategy: {}
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/default-container: main
+      labels:
+        app.kubernetes.io/managed-by: deployer
+        app.kubernetes.io/name: c
+        app.kubernetes.io/part-of: healthcheck-explicit
+    spec:
+      containers:
+      - image: reg/c:1.0.0
+        name: main
+        resources:
+          limits:
+            memory: 128Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+      serviceAccountName: c
+status: {}

@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: secret-symbols
+    app.kubernetes.io/part-of: secret-symbols
+  name: secret-symbols
+spec: {}
+status: {}
+---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: with-symbols
+    app.kubernetes.io/part-of: secret-symbols
+  name: with-symbols
+  namespace: secret-symbols
+spec:
+  allowRepeat: true
+  length: 16
+  noUpper: false
+  symbols: 1
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: with-symbols
+    app.kubernetes.io/part-of: secret-symbols
+  name: with-symbols
+  namespace: secret-symbols
+spec:
+  dataFrom:
+  - sourceRef:
+      generatorRef:
+        apiVersion: generators.external-secrets.io/v1alpha1
+        kind: Password
+        name: with-symbols
+  refreshInterval: 0s
+  target:
+    creationPolicy: Owner
+    name: with-symbols
+---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: without-symbols
+    app.kubernetes.io/part-of: secret-symbols
+  name: without-symbols
+  namespace: secret-symbols
+spec:
+  allowRepeat: true
+  length: 16
+  noUpper: false
+  symbols: 0
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: without-symbols
+    app.kubernetes.io/part-of: secret-symbols
+  name: without-symbols
+  namespace: secret-symbols
+spec:
+  dataFrom:
+  - sourceRef:
+      generatorRef:
+        apiVersion: generators.external-secrets.io/v1alpha1
+        kind: Password
+        name: without-symbols
+  refreshInterval: 0s
+  target:
+    creationPolicy: Owner
+    name: without-symbols

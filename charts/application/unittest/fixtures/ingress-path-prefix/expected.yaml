@@ -1,0 +1,105 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: ingress-path-prefix
+    app.kubernetes.io/part-of: ingress-path-prefix
+  name: ingress-path-prefix
+spec: {}
+status: {}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: web
+    app.kubernetes.io/part-of: ingress-path-prefix
+  name: web
+  namespace: ingress-path-prefix
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: web
+    app.kubernetes.io/part-of: ingress-path-prefix
+  name: web
+  namespace: ingress-path-prefix
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  strategy: {}
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/default-container: main
+      labels:
+        app.kubernetes.io/managed-by: deployer
+        app.kubernetes.io/name: web
+        app.kubernetes.io/part-of: ingress-path-prefix
+    spec:
+      containers:
+      - image: reg/web:1.0.0
+        name: main
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: 8080
+        resources:
+          limits:
+            memory: 128Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+      serviceAccountName: web
+status: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: web
+    app.kubernetes.io/part-of: ingress-path-prefix
+  name: web
+  namespace: ingress-path-prefix
+spec:
+  ports:
+  - port: 8080
+    protocol: TCP
+    targetPort: 8080
+  selector:
+    app.kubernetes.io/name: web
+  type: ClusterIP
+status:
+  loadBalancer: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: deployer
+    app.kubernetes.io/name: web
+    app.kubernetes.io/part-of: ingress-path-prefix
+  name: web
+  namespace: ingress-path-prefix
+spec:
+  ingressClassName: traefik
+  rules:
+  - host: web.example.com
+    http:
+      paths:
+      - backend:
+          service:
+            name: web
+            port:
+              number: 8080
+        path: /api
+        pathType: Prefix
+status:
+  loadBalancer: {}
