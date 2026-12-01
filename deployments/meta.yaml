@@ -17,3 +17,8 @@ groups:
     clusterSelector:
       matchLabels:
         cloud-provider: hetzner
+  - name: apps
+    clusterSelector:
+      matchLabels:
+        # TODO - move to apps cluster
+        cluster-type: management
