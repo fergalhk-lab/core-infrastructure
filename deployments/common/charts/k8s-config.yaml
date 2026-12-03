@@ -1,0 +1,5 @@
+name: k8s-config
+# The objects are cluster-scoped. `default` always exists.
+namespace: default
+chart:
+  source: ../../../charts/k8s-config
