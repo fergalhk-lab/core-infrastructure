@@ -122,5 +122,14 @@ module "ack_iam_controller_role" {
   cluster_name         = "management"
   namespace            = "ack-iam-controller"
   service_account_name = "ack-iam-controller"
-  policy_document      = data.aws_iam_policy_document.ack_iam_controller.json
+}
+
+# The policy is not the policy_document input of the module. The document
+# names the ARN of the boundary policy, which Terraform does not know before
+# the first apply. The module sets a count from that input, and a count must
+# be known at plan time.
+resource "aws_iam_role_policy" "ack_iam_controller" {
+  name   = "ack-iam-controller"
+  role   = module.ack_iam_controller_role.role_name
+  policy = data.aws_iam_policy_document.ack_iam_controller.json
 }

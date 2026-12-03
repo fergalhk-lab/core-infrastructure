@@ -51,6 +51,7 @@ sources:
 - Outputs: `role_arn` and `role_name`.
 - Called by: `foundation/hetzner/management/config` (twice) and `apps/billsplit`.
 - The default role name is `k8s-<short cluster name>-<namespace>-<service account>`.
+- `policy_document` must be known at plan time, because the module sets a `count` from it. A document that names an attribute of a resource that does not exist yet stops the plan with "Invalid count argument". In that case, omit the input and attach the policy with a separate `aws_iam_role_policy` on `role_name`. `foundation/hetzner/management/config/ack-iam.tf` and `apps/billsplit/main.tf` show the form.
 
 ## Relationships
 
