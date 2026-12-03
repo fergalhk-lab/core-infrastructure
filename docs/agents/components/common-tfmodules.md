@@ -22,7 +22,7 @@ sources:
 - Purpose: reads API tokens from AWS Secrets Manager and returns them as sensitive outputs.
 - Inputs: `enable_cloudflare`, `enable_github` and `enabled_hetzner_projects`. Each defaults to off or empty. The module reads only the secrets that the caller enables.
 - Outputs: `cloudflare_api_key`, `hetzner_keys` by project, and the three GitHub App values.
-- Called by: `edge/zones`, `foundation/github/org` and `foundation/hetzner/management/bootstrap` and `foundation/hetzner/apps-01/network`. Each caller passes the outputs to its provider block.
+- Called by: `edge/zones`, `foundation/github/org`, `foundation/hetzner/management/bootstrap` and `foundation/hetzner/apps-01/network`. Each caller passes the outputs to its provider block.
 - It assumes the `terraform` role in the platform account itself, through `meta`.
 
 ### aws/account-bootstrap
