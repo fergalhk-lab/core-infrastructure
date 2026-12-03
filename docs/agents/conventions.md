@@ -5,7 +5,7 @@ These rules apply across the repository. Reasons appear where the git history or
 ## Rules
 
 - Terraform runs only in the pipeline. Do not run it locally. The pipeline is described in [flows/terraform-pipeline.md](flows/terraform-pipeline.md).
-- `limits.memory` must equal `requests.memory` in each resource specification.
+- Each container has a CPU request, a memory request and a memory limit. `limits.memory` must equal `requests.memory`. Do not set a CPU limit.
 - Do not use `try()` in Terraform. Use `lookup()` for an optional key. Handle an empty list at the point of use.
 - Put Terraform `import` blocks in `_refactoring.tf`. Start the file with a comment that says to delete the file after the apply. `foundation/github/org/_refactoring.tf` shows the form.
 - Move resources between state files with `terraform state mv`, not with `jq`.
