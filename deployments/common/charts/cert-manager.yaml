@@ -22,10 +22,10 @@ values:
   cainjector:
     resources:
       requests:
-        cpu: 5m
-        memory: 96Mi
+        cpu: 10m
+        memory: 128Mi
       limits:
-        memory: 96Mi
+        memory: 128Mi
   startupapicheck:
     resources:
       requests:
