@@ -36,7 +36,7 @@ The chart creates one Deployment with one replica, a ServiceAccount, a ClusterRo
 - The chart moved here from the `apps` repository. Evidence: commit 499ec45 ("move capi-argocd-bootstrapper chart from apps repo").
 - The owner renamed the service from `capi-argocd-bootstrapper` to `capi-bootstrapper`, and its label and annotation prefix to `capi-bootstrapper/`. Evidence: statement from the user, 2026-12-03.
 - Unknown. Why the ClusterRole covers all namespaces.
-- Unknown. Which secrets the controller selects, and which labels it puts on the ArgoCD secrets. The source is outside this repository.
+- Unknown. Which secrets the controller selects, and which labels other than the `capi-bootstrapper/` keys it puts on the ArgoCD secrets. The source is outside this repository.
 - Unknown. Why the pod declares the `ecr-pull-token` volume. It has no `volumeMounts` entry. A comment says it is required for the ECR plugin, with a TODO for a mutating webhook.
 
 ## Gotchas
@@ -44,4 +44,4 @@ The chart creates one Deployment with one replica, a ServiceAccount, a ClusterRo
 - To ship a new controller version, update `image.tag` in the config in `deployments/management/charts/`. A chart change alone does nothing.
 - The chart uses `.Release.Name` for the names of all objects. The manifest name `capi-bootstrapper` sets them.
 - The Role for ArgoCD secrets lives in the ArgoCD namespace, not the release namespace.
-- The rename does not remove the old resources. After the rename syncs, delete the namespace `capi-argocd-bootstrapper`, the ClusterRole and ClusterRoleBinding `capi-argocd-bootstrapper`, and the Role and RoleBinding `capi-argocd-bootstrapper` in `argocd`. After the old pod is gone, delete each secret in `argocd` with the label `capi-argocd-bootstrapper/managed=true`. The new controller creates them again.
+- The rename does not remove the old resources. After the rename syncs, delete the namespace `capi-argocd-bootstrapper`, the ClusterRole and ClusterRoleBinding `capi-argocd-bootstrapper`, and the Role and RoleBinding `capi-argocd-bootstrapper` in `argocd`. After the old pod is gone, delete each secret in `argocd` with the label `capi-argocd-bootstrapper/managed=true`. Then restart the `capi-bootstrapper` Deployment. The new controller does not see the deletion of a secret without its own label, so only a restart or the next resync creates the secrets again.
