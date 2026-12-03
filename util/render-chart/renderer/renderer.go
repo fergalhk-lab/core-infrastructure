@@ -6,10 +6,25 @@ import (
 	"log"
 	"os"
 	"os/exec"
+	"strings"
 
 	"github.com/fergalhk-lab/core-infrastructure/util/render-chart/config"
 	"sigs.k8s.io/yaml"
 )
+
+// helmArgs builds the helm template arguments for cfg. valuesPath is the values file.
+func helmArgs(cfg *config.Config, valuesPath string) []string {
+	args := []string{"template", cfg.Name}
+	switch {
+	case cfg.Chart.IsLocal():
+		args = append(args, cfg.Chart.Source)
+	case cfg.Chart.IsOCI():
+		args = append(args, strings.TrimSuffix(cfg.Chart.Source, "/")+"/"+cfg.ChartName(), "--version", cfg.Chart.Version)
+	default:
+		args = append(args, cfg.ChartName(), "--repo", cfg.Chart.Source, "--version", cfg.Chart.Version)
+	}
+	return append(args, "--namespace", cfg.GetNamespace(), "--include-crds", "--values", valuesPath)
+}
 
 // Render writes the config values to a temp file, runs helm template, then
 // appends any top-level extraObjects as additional YAML documents. Output goes
@@ -39,19 +54,20 @@ func Render(cfg *config.Config, w io.Writer) error {
 		return fmt.Errorf("closing temp file: %w", err)
 	}
 
-	args := []string{"template", cfg.Name}
 	var workDir string
-	if cfg.Chart.IsLocal() {
+	switch {
+	case cfg.Chart.IsLocal():
 		log.Printf(">>> Rendering local chart %s as release %q in namespace %q",
 			cfg.Chart.Source, cfg.Name, cfg.GetNamespace())
-		args = append(args, cfg.Chart.Source)
 		workDir = cfg.ConfigDir
-	} else {
+	case cfg.Chart.IsOCI():
+		log.Printf(">>> Rendering OCI chart %s/%s version %s as release %q in namespace %q",
+			strings.TrimSuffix(cfg.Chart.Source, "/"), cfg.ChartName(), cfg.Chart.Version, cfg.Name, cfg.GetNamespace())
+	default:
 		log.Printf(">>> Rendering %s version %s as release %q in namespace %q",
 			cfg.ChartName(), cfg.Chart.Version, cfg.Name, cfg.GetNamespace())
-		args = append(args, cfg.ChartName(), "--repo", cfg.Chart.Source, "--version", cfg.Chart.Version)
 	}
-	args = append(args, "--namespace", cfg.GetNamespace(), "--include-crds", "--values", tmp.Name())
+	args := helmArgs(cfg, tmp.Name())
 
 	cmd := exec.Command("helm", args...)
 	cmd.Dir = workDir

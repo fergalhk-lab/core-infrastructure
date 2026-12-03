@@ -17,9 +17,9 @@ sources:
 |---|---|---|
 | `name` | yes | Release name. It is also the default namespace. |
 | `namespace` | no | The Helm namespace and the output directory. It must be a DNS label. It defaults to `name`. |
-| `chart.source` | yes | A Helm repository URL or a local chart path. |
-| `chart.version` | for remote charts | The chart version. Local charts ignore it. |
-| `chart.name` | no | The chart name in the repository. It defaults to `name`. |
+| `chart.source` | yes | A Helm repository URL, an OCI registry path (`oci://...`) or a local chart path. |
+| `chart.version` | for remote and OCI charts | The chart version. Local charts ignore it. |
+| `chart.name` | no | The chart name in the repository or under the OCI path. It defaults to `name`. |
 | `values` | no | Helm values. An absent key becomes an empty map. |
 | `extraObjects` | no | A list of Kubernetes objects to append to the output. |
 | `syncOptions.prune` | no | A boolean. It defaults to `true`. `false` stops ArgoCD from automatically deleting objects that leave the chart output. `render-chart` ignores this field. `render-deployments` reads it with `GetPrune()`. |
@@ -27,15 +27,15 @@ sources:
 **Parse rules.** `ParseConfig` rejects a file in these cases:
 
 - `name` or `chart.source` is empty.
-- The source is remote and `chart.version` is empty.
+- The source is remote (a repository URL or an OCI path) and `chart.version` is empty.
 - The file name without `.yaml` differs from `name`.
 - `namespace` is set and is not a DNS label (`ErrInvalidNamespace`).
 
-A source is remote when it starts with `http://` or `https://`. Anything else is a local path.
+A source is a repository when it starts with `http://` or `https://`. It is an OCI source when it starts with `oci://`. Both are remote. Anything else is a local path.
 
 **Local charts.** The renderer runs `helm` in the directory of the manifest. A relative `chart.source` is therefore relative to the manifest file, not to the repository root. For example, `deployments/management/charts/capi-argocd-bootstrapper.yaml` points at `../../../charts/capi-argocd-bootstrapper`.
 
-**What the renderer does.** `renderer.Render` writes the values to a temporary file. It runs `helm template <name>` with `--namespace <namespace>`, `--include-crds` and `--values`. The namespace value is the `namespace` field of the config or, by default, `name`. A remote chart adds `--repo` and `--version`. It then prints each `extraObjects` entry as an extra YAML document after a `---` line. It writes to the `io.Writer` that the caller passes.
+**What the renderer does.** `renderer.Render` writes the values to a temporary file. It runs `helm template <name>` with `--namespace <namespace>`, `--include-crds` and `--values`. The namespace value is the `namespace` field of the config or, by default, `name`. A repository chart adds `--repo` and `--version`. An OCI chart uses the reference `<source>/<chart name>` (one trailing slash of the source is dropped) with `--version` and without `--repo`. `helmArgs` builds the argument list. It then prints each `extraObjects` entry as an extra YAML document after a `---` line. It writes to the `io.Writer` that the caller passes.
 
 The renderer does not create a Namespace. `render-deployments` does not create one either. The [namespaces chart](namespaces-chart.md) owns all Namespaces.
 
@@ -54,6 +54,7 @@ The renderer does not create a Namespace. `render-deployments` does not create o
 
 ## Intent
 
+- OCI sources exist because the ACK charts are published only to an OCI registry. Evidence: ACK IAM controller design specification of 2026-12-03 (not in git).
 - Local chart sources let a config deploy a chart from this repository. Evidence: commit 0de4e89 added them and says how they resolve. It gives no reason. Commits 969ddf4 and 499ec45 added the first configs that use a local source.
 - `renderer.Render` takes an `io.Writer` so that `render-deployments` can write each chart to a buffer. Evidence: selector-based deployments design specification of 2026-11-28 (not in git), and commit 486dea2.
 - `util/render-chart/main.go` stays because it renders one config and is not specific to the old layout. Evidence: legacy migration design specification of 2026-11-28 (not in git).

@@ -37,6 +37,7 @@ values:
 	assert.Equal(t, "https://charts.example.com", cfg.Chart.Source)
 	assert.Equal(t, "1.2.3", cfg.Chart.Version)
 	assert.Equal(t, "example-chart", cfg.Chart.Name)
+	assert.False(t, cfg.Chart.IsOCI())
 	assert.Equal(t, map[string]any{"replicaCount": float64(2), "image": map[string]any{"tag": "latest"}}, cfg.Values)
 }
 
@@ -160,6 +161,7 @@ values:
 	cfg, err := config.ParseConfig(path)
 	require.NoError(t, err)
 	assert.True(t, cfg.Chart.IsLocal())
+	assert.False(t, cfg.Chart.IsOCI())
 	assert.Equal(t, "../../charts/my-chart", cfg.Chart.Source)
 	assert.Empty(t, cfg.Chart.Version)
 	assert.Equal(t, filepath.Dir(path), cfg.ConfigDir)
@@ -209,4 +211,28 @@ func TestGetPrune(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, want, cfg.GetPrune(), "config: %q", extra)
 	}
+}
+
+func TestParseConfig_OCIChart(t *testing.T) {
+	path := writeConfig(t, "my-release.yaml", `
+name: my-release
+chart:
+  source: oci://registry.example.com/charts
+  name: example-chart
+  version: 1.2.3
+`)
+	cfg, err := config.ParseConfig(path)
+	require.NoError(t, err)
+	assert.True(t, cfg.Chart.IsOCI())
+	assert.False(t, cfg.Chart.IsLocal())
+}
+
+func TestParseConfig_OCIChartMissingVersion(t *testing.T) {
+	path := writeConfig(t, "my-release.yaml", `
+name: my-release
+chart:
+  source: oci://registry.example.com/charts
+`)
+	_, err := config.ParseConfig(path)
+	require.ErrorContains(t, err, "chart.version")
 }
