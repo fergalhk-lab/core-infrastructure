@@ -30,7 +30,7 @@ values:
       enabled: true
       issuerName: letsencrypt
       issuerKind: Issuer
-  # The pre-deploy Jobs validate the configuration.
+  # jobResources sets the resources of the two configuration validation Jobs.
   jobResources:
     requests:
       cpu: 20m

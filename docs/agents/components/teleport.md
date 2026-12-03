@@ -63,5 +63,9 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 - `clusterName` cannot change after the first start.
 - The GitHub OAuth app and its secret are not in Terraform.
 - The port is in four places that must agree: `publicAddr`, the public Service, the firewall rule and the OAuth callback URL.
-- The chart sets resources for the init container `wait-auth-update` of the proxy only when the proxy has resources. It sets a CPU limit and different memory values. The chart has no value key to change them. This breaks the rule in [../conventions.md](../conventions.md).
-- The chart renders its pre-deploy Jobs as Helm hooks. ArgoCD applies plain manifests, so it treats them as normal objects.
+- The proxy init container `wait-auth-update` has resources that the chart template fixes, including a CPU limit. The chart has no value key for them. [../flows/rendered-manifests.md](../flows/rendered-manifests.md) records this as an accepted exception.
+- The chart renders two configuration validation Jobs. The value `validateConfigOnDeploy` controls them. The Jobs have `helm.sh/hook` annotations, and the annotations stay in the rendered manifest.
+- Not confirmed here: the ArgoCD documentation says that ArgoCD maps the Helm `pre-install` and `pre-upgrade` hooks to its `PreSync` phase. It also says that ArgoCD supports the Helm hook delete policies. Nobody checked this on this cluster.
+- If a `PreSync` Job fails, ArgoCD stops the sync.
+- The `auth-test` Job has the AWS environment of the auth pod. It runs as the service account `teleport-cluster-hook`, and the IAM role does not trust that account. The Job runs `teleport configure --test`.
+- Not confirmed: whether `teleport configure --test` contacts AWS. If the Job fails at the first sync for this reason, set `validateConfigOnDeploy: false`. Or make the role in `foundation/teleport/role.tf` trust the hook service account too.
