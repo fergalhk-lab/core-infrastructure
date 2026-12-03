@@ -252,7 +252,7 @@ spec:
         - name: tls-cipher-suites
           value: TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305,TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,TLS_RSA_WITH_AES_256_GCM_SHA384,TLS_RSA_WITH_AES_128_GCM_SHA256
     preKubeadmCommands:
-    - set -x
+    - set -ex
     - export CONTAINERD=1.7.26
     - export RUNC=1.2.5
     - export KUBERNETES_VERSION=$(echo {{ .Values.kubernetes.version }} | sed 's/^v//')

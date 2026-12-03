@@ -22,7 +22,7 @@ The chart creates these objects. The release name prefixes the names of all CAPI
 
 The CAPI objects use API version `v1beta2`. These are the `Cluster`, the `MachineDeployment`, the two `MachineHealthCheck` objects, the `KubeadmControlPlane` and the `KubeadmConfigTemplate`. The CAPH objects use `infrastructure.cluster.x-k8s.io/v1beta1`, because the CAPH CRDs serve only `v1beta1`. These are the `HetznerCluster`, the two `HCloudMachineTemplate` objects and the two `HCloudRemediationTemplate` objects. A `v1beta2` ref to a CAPH object has `apiGroup`, `kind` and `name`, and no version. The `MachineHealthCheck` remediation ref is the exception. It keeps `apiVersion`.
 
-The Kubernetes version, the replica counts and the machine types are values. The kubeadm templates install containerd, runc and the kubelet in `preKubeadmCommands`.
+The Kubernetes version, the replica counts and the machine types are values. The kubeadm templates install containerd, runc and the kubelet in `preKubeadmCommands`. The commands start with `set -ex`. A command that fails stops the bootstrap before kubeadm runs.
 
 The CRDs come from the CAPI providers that the `cluster-api-operator` chart installs. See [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md).
 
@@ -41,6 +41,7 @@ The CRDs come from the CAPI providers that the `cluster-api-operator` chart inst
 - Commit 7dd64f9 removed the consumer, `cluster-test.yaml`. Its message is "rm cluster" and gives no reason.
 - Commit 969ddf4 created the chart and `cluster-test.yaml` together. Its subject is "deploy hetzner cluster via cluster api (#56)".
 - The CAPI objects moved from `v1beta1` to `v1beta2` to remove a persistent Argo CD diff. The `v1beta1` form and the values that the server normalizes caused the diff. Evidence: statement from the user, 2026-12-03.
+- The commands use `set -e` so that a failed download stops the bootstrap. Without it, a control plane machine started kubeadm with no runc binary, after one `wget` from GitHub failed on 2026-12-03. Evidence: statement from the user with the cloud-init log, 2026-12-03.
 - Unknown. Why the control plane and workers use `ubuntu-24.04` and not the Packer image of [../flows/server-images.md](../flows/server-images.md).
 - Unknown. Why the kubeadm templates repeat the same files and kubelet arguments.
 
@@ -51,6 +52,8 @@ The CRDs come from the CAPI providers that the `cluster-api-operator` chart inst
 - `hcloudNetwork` is disabled and the control plane endpoint host is empty. At creation, Argo CD writes `host: ""`. The provider then fills the host. Argo CD ignores this field, so a later sync does not write `""` back. See the `HetznerCluster` entry in `deployments/management/charts/argocd.yaml`. The ignore rule has this effect only with the sync option `RespectIgnoreDifferences=true`. For this reason, each cluster config must set `syncOptions.respectIgnoreDifferences: true`. `deployments/clusters/charts/dev-main-01.yaml` is the example. See [render-deployments.md](render-deployments.md).
 - The cluster Applications use `RespectIgnoreDifferences=true`. Thus a change to `spec.data` of the `hetzner` ExternalSecret possibly does not reach an existing cluster. A new `hetznerProject` is such a change. To apply it, delete the ExternalSecret and let Argo CD create it again. This effect is inferred from the Argo CD source and was not tested on a cluster.
 - Write each value in the form that the API server returns, or Argo CD shows a diff. Durations take the normalized form, for example `3m0s` and not `180s`. The `MachineHealthCheck` timeouts are integer seconds. The `timeout` of a remediation template is a duration. `extraArgs` and `kubeletExtraArgs` are lists of `name` and `value`.
+- Each command in `preKubeadmCommands` must exit with status 0. With `set -e`, a non-zero status stops the bootstrap, and the machine gets no node. Read `/var/log/cloud-init-output.log` on the machine to find the command that failed.
+- A change to `preKubeadmCommands` of the `KubeadmControlPlane` starts a rollout of the control plane machines of each cluster that uses the chart.
 - `kubernetes.version` in `values.yaml` has no `v` prefix. The templates add the prefix to the `version` fields. The `preKubeadmCommands` use the value without the prefix.
 - A change to the `KubeadmControlPlane` spec or to the `MachineDeployment` template replaces machines. Before you merge such a change, run a server-side `kubectl diff` of the rendered chart against the management cluster. Give the namespace with `-n`, because the rendered objects have no namespace.
 - The ExternalSecret and its `Secret` have the fixed name `hetzner`. Two releases in one namespace collide on these objects.
