@@ -12,11 +12,6 @@ locals {
       description  = "monorepo for apps"
       environments = {}
     }
-    "deployer" = {
-      private      = false
-      description  = "simple deployment tool"
-      environments = {}
-    }
     "k8s-deployments" = {
       private      = false
       description  = "rendered manifests to deploy to Kubernetes"
