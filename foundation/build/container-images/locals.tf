@@ -10,11 +10,6 @@ locals {
         { repo = "fergalhk-lab/apps" },
       ]
     }
-    "capi-argocd-bootstrapper" = {
-      github_workflows = [
-        { repo = "fergalhk-lab/apps" },
-      ]
-    }
     "capi-bootstrapper" = {
       github_workflows = [
         { repo = "fergalhk-lab/apps" },

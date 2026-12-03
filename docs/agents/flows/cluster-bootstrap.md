@@ -4,7 +4,7 @@ sources:
   - cluster-bootstrap/
   - deployments/management/charts/argocd.yaml
   - deployments/management/charts/cluster-api-operator.yaml
-  - deployments/management/charts/capi-argocd-bootstrapper.yaml
+  - deployments/management/charts/capi-bootstrapper.yaml
 ---
 
 # Cluster bootstrap
@@ -42,7 +42,7 @@ The render command for step 1 is the "Render locally" command in [../../../deplo
 - `application-deployments.yaml` syncs the ApplicationSets in `k8s-deployments`. Each one is the ApplicationSet of one app. It creates one Application for each matching cluster. See [rendered-manifests.md](rendered-manifests.md).
 - The `argocd` chart is one of those charts. Once synced, ArgoCD manages its own install.
 - The `cluster-api-operator` chart installs the CAPI core, kubeadm and Hetzner providers. It also creates the `hetzner-token` ExternalSecret.
-- The `capi-argocd-bootstrapper` chart runs the workload in [../components/capi-argocd-bootstrapper.md](../components/capi-argocd-bootstrapper.md).
+- The `capi-bootstrapper` chart runs the workload in [../components/capi-bootstrapper.md](../components/capi-bootstrapper.md).
 
 **The `cluster-local` Secret.** The `argocd` chart adds a Secret named `cluster-local` through `extraObjects`. It has the ArgoCD label `argocd.argoproj.io/secret-type: cluster`. It registers the local cluster under the name `management`, with the server `https://kubernetes.default.svc`. It also has the label `cluster-type: management`. The `management` group in `deployments/meta.yaml` selects clusters by that label. The generated ApplicationSets of the `management` group therefore deploy the group to this Secret's cluster. See [../components/render-deployments.md](../components/render-deployments.md). Another cluster joins the group when its ArgoCD cluster Secret has the same label.
 
@@ -55,7 +55,7 @@ The render command for step 1 is the "Render locally" command in [../../../deplo
 - [rendered-manifests.md](rendered-manifests.md) explains how charts reach `k8s-deployments`.
 - [../components/render-deployments.md](../components/render-deployments.md) renders the first ArgoCD install and defines the selector that uses the `cluster-type` label.
 - [../components/render-chart.md](../components/render-chart.md) describes the chart config syntax of the ArgoCD chart.
-- [../components/capi-argocd-bootstrapper.md](../components/capi-argocd-bootstrapper.md) and [../components/cluster-chart.md](../components/cluster-chart.md) cover the CAPI charts.
+- [../components/capi-bootstrapper.md](../components/capi-bootstrapper.md) and [../components/cluster-chart.md](../components/cluster-chart.md) cover the CAPI charts.
 - [../components/go-utilities.md](../components/go-utilities.md) covers the Go module that holds the render programs.
 - [../components/terraform-modules.md](../components/terraform-modules.md) gives the order of the bootstrap and config root modules.
 

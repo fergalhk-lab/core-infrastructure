@@ -56,7 +56,7 @@ The ACK IAM controller lets the cluster create IAM roles and policies from Kuber
 - [../components/kyverno-policies.md](../components/kyverno-policies.md) holds the Kyverno policies for the ACK IAM objects.
 - [terraform-pipeline.md](terraform-pipeline.md) uses the `github-core-infrastructure` role.
 - [rendered-manifests.md](rendered-manifests.md) renders that chart config and uses the AWS role that the GitHub App token action assumes.
-- [../components/capi-argocd-bootstrapper.md](../components/capi-argocd-bootstrapper.md) pulls its image with the ECR pull role.
+- [../components/capi-bootstrapper.md](../components/capi-bootstrapper.md) pulls its image with the ECR pull role.
 - [cluster-bootstrap.md](cluster-bootstrap.md) starts the cluster that issues the pod tokens.
 - [server-images.md](server-images.md) builds the image that holds the issuer ingress and `bootstrap-k3s.sh`.
 - [../components/common-tfmodules.md](../components/common-tfmodules.md) describes `authmeta`, `k8s/cluster`, `k8s/pod-role` and `aws/account-bootstrap`.

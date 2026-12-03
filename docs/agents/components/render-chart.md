@@ -34,7 +34,7 @@ sources:
 
 A source is a repository when it starts with `http://` or `https://`. It is an OCI source when it starts with `oci://`. Both are remote. Anything else is a local path.
 
-**Local charts.** The renderer runs `helm` in the directory of the manifest. A relative `chart.source` is therefore relative to the manifest file, not to the repository root. For example, `deployments/management/charts/capi-argocd-bootstrapper.yaml` points at `../../../charts/capi-argocd-bootstrapper`.
+**Local charts.** The renderer runs `helm` in the directory of the manifest. A relative `chart.source` is therefore relative to the manifest file, not to the repository root. For example, `deployments/management/charts/capi-bootstrapper.yaml` points at `../../../charts/capi-bootstrapper`.
 
 **What the renderer does.** `renderer.Render` writes the values to a temporary file. It runs `helm template <name>` with `--namespace <namespace>`, `--include-crds` and `--values`. The namespace value is the `namespace` field of the config or, by default, `name`. A repository chart adds `--repo` and `--version`. An OCI chart uses the reference `<source>/<chart name>` (one trailing slash of the source is dropped) with `--version` and without `--repo`. `helmArgs` builds the argument list. It then prints each `extraObjects` entry as an extra YAML document after a `---` line. It writes to the `io.Writer` that the caller passes.
 
@@ -49,7 +49,7 @@ The renderer does not create a Namespace. `render-deployments` does not create o
 - [render-deployments.md](render-deployments.md) is the caller. It parses each config and renders it with the library.
 - [../flows/rendered-manifests.md](../flows/rendered-manifests.md) runs `render-deployments` for each pull request and each push to `main` that changes a trigger path.
 - [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md) renders the first ArgoCD install by hand.
-- [capi-argocd-bootstrapper.md](capi-argocd-bootstrapper.md), [cluster-chart.md](cluster-chart.md), [application-chart.md](application-chart.md), [kyverno-policies.md](kyverno-policies.md) and [teleport.md](teleport.md) are charts in this repository that a config can name as a local source.
+- [capi-bootstrapper.md](capi-bootstrapper.md), [cluster-chart.md](cluster-chart.md), [application-chart.md](application-chart.md), [kyverno-policies.md](kyverno-policies.md) and [teleport.md](teleport.md) are charts in this repository that a config can name as a local source.
 - [namespaces-chart.md](namespaces-chart.md) is the chart that creates every Namespace.
 - [go-utilities.md](go-utilities.md) covers the Go module and how to run the tests.
 
