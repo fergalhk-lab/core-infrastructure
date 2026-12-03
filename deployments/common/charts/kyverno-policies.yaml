@@ -1,0 +1,5 @@
+name: kyverno-policies
+# The objects are cluster-scoped. The app needs an output directory.
+namespace: kyverno
+chart:
+  source: ../../../charts/kyverno-policies
