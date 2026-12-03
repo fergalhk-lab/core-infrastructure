@@ -1,0 +1,5 @@
+name: k3s-config
+# The objects are cluster-scoped. `default` always exists.
+namespace: default
+chart:
+  source: ../../../charts/k3s-config
