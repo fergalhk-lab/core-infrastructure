@@ -15,5 +15,6 @@ values:
     - name: cluster-api-operator
     - name: external-dns
     - name: external-secrets
+    - name: firewall-sync
     - name: flannel
     - name: kube-prometheus-stack

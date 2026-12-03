@@ -1,0 +1,42 @@
+---
+sources:
+  - deployments/management/charts/firewall-sync.yaml
+  - foundation/hetzner/management/bootstrap/firewall.tf
+  - foundation/hetzner/apps-01/network/
+---
+
+# firewall-sync
+
+## Purpose
+
+Two hourly CronJobs run in the management cluster. They keep the inbound rules of one Hetzner firewall in each project equal to the Cloudflare IP ranges on one TCP port. The config `deployments/management/charts/firewall-sync.yaml` sets the port and the schedule. The program is `firewall-sync/` in `github.com/fergalhk-lab/apps`.
+
+## How it works
+
+Terraform creates each firewall with no rules. It ignores later changes to the rules. The `management` project has its firewall in `foundation/hetzner/management/bootstrap/firewall.tf`. The `apps-01` project has its firewall in `foundation/hetzner/apps-01/network/`.
+
+The config uses the [application chart](application-chart.md) and its `fromSecret` source. Each CronJob has one project. Each CronJob gets `HCLOUD_TOKEN` from its own Secret. An ExternalSecret in the same config creates each Secret. The ExternalSecret reads `apikeys/hetzner/<project>` from AWS Secrets Manager.
+
+The `sync` mode makes the program the owner of all inbound rules of the firewall. A run fails and changes nothing when the firewall does not exist. A run also fails and changes nothing when the Cloudflare source fails.
+
+## Relationships
+
+- [application-chart.md](application-chart.md) renders the CronJobs and has the `fromSecret` source.
+- [terraform-modules.md](terraform-modules.md) describes the two root modules that create the firewalls.
+- [../flows/rendered-manifests.md](../flows/rendered-manifests.md) explains how the config reaches the cluster.
+- [namespaces-chart.md](namespaces-chart.md) creates the namespace `firewall-sync`. The list is in `deployments/common/charts/namespaces.yaml`.
+
+## Intent
+
+- Terraform creates the firewalls. Evidence: statement from the user, 2026-12-03.
+- The firewalls are attached to no server and have no label selector. A later change attaches them. Evidence: statement from the user, 2026-12-03.
+- The CronJobs use the `application` chart with a new `env` source. Evidence: statement from the user, 2026-12-03.
+- Both CronJobs have the same schedule. Evidence: statement from the user, 2026-12-03.
+- Unknown. Why the firewalls must admit only Cloudflare. The user gave no reason.
+
+## Gotchas
+
+- Do not add a rule for another purpose to these firewalls, by hand or in Terraform. The next run removes it. Put such a rule in a second firewall.
+- When a firewall applies to a server, Hetzner drops public inbound traffic that no rule of any attached firewall permits. Attach a firewall with care.
+- The CronJobs fail with "not found" until the pipeline applies both Terraform modules.
+- A new image needs a manual edit of the `tag` in the config.

@@ -28,6 +28,7 @@ A component is a part that has one home in the tree.
 
 - [components/config.md](components/config.md): the YAML files in `config/` and how the `meta` module exposes them.
 - [components/terraform-modules.md](components/terraform-modules.md): the root modules in `foundation/`, `edge/` and `apps/`, and their order of dependency.
+- [components/firewall-sync.md](components/firewall-sync.md): the two CronJobs that keep the `cloudflare-ingress` Hetzner firewalls equal to the Cloudflare IP ranges.
 - [components/common-tfmodules.md](components/common-tfmodules.md): the shared Terraform modules in `common/tfmodules/`.
 - [components/cluster-chart.md](components/cluster-chart.md): the Helm chart in `charts/cluster/hetzner/` that describes a cluster.
 - [components/capi-argocd-bootstrapper.md](components/capi-argocd-bootstrapper.md): the Helm chart in `charts/capi-argocd-bootstrapper/` that watches CAPI kubeconfig secrets and creates ArgoCD cluster secrets.
