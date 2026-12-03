@@ -21,7 +21,7 @@ This page follows the management cluster from nothing to a cluster that manages 
 2. `k8s.tf` creates the server. The image is a snapshot found by the label `instance=k3s` and the version in `locals.management_k8s.image_version`. [server-images.md](server-images.md) explains how the image is built.
 3. The `user_data` runs `/root/bootstrap-k3s.sh` with three arguments. They are the API hostname, the issuer hostname and the ARN of the ECR pull role.
 4. The script writes the ECR credential provider config and then installs k3s. It waits for the API. It applies `oidc-anonymous-access.yaml` so that AWS can read the OIDC discovery endpoints. That manifest also creates a Traefik IngressRoute for the issuer hostname.
-5. `k8s.tf` and `k8s-aws-oidc.tf` create the two Cloudflare records. `k8s-aws-oidc.tf` creates the IAM OIDC provider. See [auth-and-identity.md](auth-and-identity.md).
+5. `k8s.tf` creates two Cloudflare records. They are the API server record and the Teleport record. `k8s-aws-oidc.tf` creates the issuer record and the IAM OIDC provider. See [auth-and-identity.md](auth-and-identity.md).
 6. `ignore_changes = [image]` on the server means a new image version does not replace the running server.
 
 **Stage 2: manual ArgoCD install.** Nothing in the cluster exists to install ArgoCD, so a person does it. The steps are:
@@ -64,6 +64,7 @@ The render command for step 1 is the "Render locally" command in [../../../deplo
 - The first ArgoCD install is manual. Evidence: statement from the user, 2026-11-28.
 - The `cluster-local` Secret and its `cluster-type` label exist so that a group selector can match the management cluster. Evidence: selector-based deployments design specification of 2026-11-28 (not in git). Commit 30e0675 added the Secret.
 - The issuer has its own hostname because the API endpoint has no public certificate. Evidence: code comment in `foundation/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
+- The Teleport record is unproxied because `kubectl` must work through Teleport without a local proxy. Evidence: statement from the user, 2026-12-03.
 - Unknown. Why the server ignores image changes.
 - Unknown. Why the `cluster-bootstrap` Application sets `prune: false` while the `deployments` Application sets `prune: true`.
 - Unknown. How the management cluster is rebuilt after a failure.
