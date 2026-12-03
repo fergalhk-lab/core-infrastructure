@@ -11,7 +11,7 @@ values:
     - name: ack-iam-controller
     - name: argocd
     - name: billsplit
-    - name: capi-argocd-bootstrapper
+    - name: capi-bootstrapper
     - name: cert-manager
     - name: cluster-api-operator
     - name: external-dns
