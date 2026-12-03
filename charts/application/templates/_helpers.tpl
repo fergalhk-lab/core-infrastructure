@@ -42,6 +42,8 @@ Argument: a workload entry. Prints nothing when the list is empty.
     {{- $env = append $env $e -}}
   {{- else if hasKey . "fromGeneratedSecret" -}}
     {{- $env = append $env (dict "name" .name "valueFrom" (dict "secretKeyRef" (dict "name" .fromGeneratedSecret "key" "password"))) -}}
+  {{- else if hasKey . "fromSecret" -}}
+    {{- $env = append $env (dict "name" .name "valueFrom" (dict "secretKeyRef" (dict "name" .fromSecret.name "key" .fromSecret.key))) -}}
   {{- end -}}
 {{- end -}}
 {{- if .iamRoleARN -}}
