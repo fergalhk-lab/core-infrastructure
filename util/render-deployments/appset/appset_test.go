@@ -89,3 +89,11 @@ func TestBuild_PruneFalse(t *testing.T) {
 	sp := doc["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)["syncPolicy"].(map[string]any)
 	assert.Equal(t, map[string]any{"prune": false, "selfHeal": true}, sp["automated"])
 }
+
+func TestBuild_RespectIgnoreDifferences(t *testing.T) {
+	a := app
+	a.RespectIgnoreDifferences = true
+	doc := render(t, edgeGroup(), a)
+	sp := doc["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)["syncPolicy"].(map[string]any)
+	assert.Equal(t, []any{"ServerSideApply=true", "RespectIgnoreDifferences=true"}, sp["syncOptions"])
+}

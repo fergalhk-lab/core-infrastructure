@@ -175,6 +175,24 @@ func TestGroup_PruneFalse(t *testing.T) {
 	}
 }
 
+func TestGroup_RespectIgnoreDifferences(t *testing.T) {
+	cases := map[string]bool{
+		"": false,
+		"syncOptions:\n  respectIgnoreDifferences: true\n": true,
+	}
+	for extra, want := range cases {
+		dep, out := t.TempDir(), t.TempDir()
+		write(t, filepath.Join(dep, "mgmt", "charts", "app-a.yaml"), chartConfig+extra)
+		if err := Group(dep, out, group, fakeChart, map[string]string{}); err != nil {
+			t.Fatal(err)
+		}
+		got, _ := os.ReadFile(filepath.Join(out, "appsets", "mgmt-app-a.yaml"))
+		if strings.Contains(string(got), "RespectIgnoreDifferences=true") != want {
+			t.Errorf("config %q: want RespectIgnoreDifferences=%v in appset: %s", extra, want, got)
+		}
+	}
+}
+
 func TestGroup_DuplicateAppSetName(t *testing.T) {
 	dep, out := t.TempDir(), t.TempDir()
 	write(t, filepath.Join(dep, "a-b", "charts", "c.yaml"), "name: c\nchart:\n  source: ./local\n")

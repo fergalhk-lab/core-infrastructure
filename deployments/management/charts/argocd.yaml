@@ -21,6 +21,10 @@ values:
           - '.spec.data[].remoteRef.conversionStrategy'
           - '.spec.data[].remoteRef.decodingStrategy'
           - '.spec.data[].remoteRef.metadataPolicy'
+      resource.customizations.ignoreDifferences.infrastructure.cluster.x-k8s.io_HetznerCluster:
+        |
+        jsonPointers:
+          - /spec/controlPlaneEndpoint/host
       dex.config: |
         connectors:
           - type: github
