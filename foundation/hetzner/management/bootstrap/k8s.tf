@@ -33,6 +33,12 @@ runcmd:
   - /root/bootstrap-k3s.sh ${local.bootstrap_k3s_args}
 EOD
 
+  // Attach both in the same change. See docs/agents/components/firewall-sync.md.
+  firewall_ids = [
+    hcloud_firewall.cloudflare_ingress.id,
+    hcloud_firewall.teleport_ingress.id,
+  ]
+
   network {
     network_id = hcloud_network.management.id
   }
