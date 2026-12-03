@@ -39,13 +39,6 @@
         mode: 0700
         owner: 0
         group: 0
-    - name: Copy OIDC anonymous access manifest
-      ansible.builtin.copy:
-        src: files/oidc-anonymous-access.yaml
-        dest: /root/oidc-anonymous-access.yaml
-        mode: 0600
-        owner: 0
-        group: 0
     - name: Create credential provider bin directory
       ansible.builtin.file:
         path: /var/lib/rancher/credentialprovider/bin

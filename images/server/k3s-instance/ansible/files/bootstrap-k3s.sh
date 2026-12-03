@@ -75,6 +75,3 @@ if ! [ -f /tmp/k8s-ready ]; then
     echo "K8s control plane did not become ready in time!" >&2
     exit 1
 fi
-
-echo "Enabling anonymous access to OIDC discovery endpoints" >&2
-sed "s|ISSUER_HOSTNAME|${PUBLIC_ISSUER_HOSTNAME}|g" /root/oidc-anonymous-access.yaml | kubectl apply -f -

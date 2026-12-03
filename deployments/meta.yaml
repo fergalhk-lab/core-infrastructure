@@ -1,6 +1,10 @@
 groups:
   - name: common
     clusterSelector: {}
+  - name: common-k3s
+    clusterSelector:
+      matchLabels:
+        kube-distribution: k3s
   - name: management
     clusterSelector:
       matchLabels:
