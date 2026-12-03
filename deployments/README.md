@@ -33,21 +33,24 @@ The loader enforces these rules:
 - Each directory in `deployments/` is a group in `meta.yaml`.
 
 A group without a directory, or without a `charts/` directory, is valid.
-It deploys no apps.
+It deploys no apps and gets no ApplicationSet.
 
 ## From group to Application
 
 The renderer writes two kinds of output:
 
 ```
-appsets/{group}.yaml                 # one ArgoCD ApplicationSet for each group
+appsets/{group}-{app}.yaml           # one ArgoCD ApplicationSet for each app
 groups/{group}/{namespace}/{app}/manifest.yaml   # chart output, then extraObjects
 ```
 
-The ApplicationSet matches every cluster that the group selector selects.
-It combines those clusters with each `groups/{group}/*/*` directory in the `k8s-deployments` repo.
-Each combination becomes one Application named `{group}-{cluster}-{app}`.
+Each ApplicationSet has only a `clusters` generator.
+The generator matches every cluster that the group selector selects.
+Each matched cluster becomes one Application named `{group}-{cluster}-{app}`.
 For example, the `podinfo` app in the `management` group becomes `management-{cluster}-podinfo`.
+Two apps must not give the same `{group}-{app}` name.
+For example, the app `c` in group `a-b` and the app `b-c` in group `a` both give `a-b-c`.
+The render command stops with an error in that case.
 
 ## Chart config
 

@@ -9,7 +9,7 @@ sources:
 
 ## Purpose
 
-`render-deployments` turns `deployments/` into the files that ArgoCD reads from `fergalhk-lab/k8s-deployments`. For each group it writes one ApplicationSet and one manifest for each app. [../../../deployments/README.md](../../../deployments/README.md) documents the source layout, the `meta.yaml` fields and the output layout. This page does not repeat it.
+`render-deployments` turns `deployments/` into the files that ArgoCD reads from `fergalhk-lab/k8s-deployments`. For each app it writes one ApplicationSet and one manifest. [../../../deployments/README.md](../../../deployments/README.md) documents the source layout, the `meta.yaml` fields and the output layout. This page does not repeat it.
 
 ## How it works
 
@@ -22,14 +22,16 @@ sources:
 - `CheckDirs` ignores plain files in `deployments/`.
 - A missing `clusterSelector` fails with the error "clusterSelector is required".
 
-**Output.** `render.Group` writes `appsets/{group}.yaml` first. It then reads `{group}/charts/` in sorted order. A missing group or `charts/` directory is not an error. Any entry that is not a regular `.yaml` file is an error. For each chart, `renderApp` parses the config and writes `groups/{group}/{namespace}/{app}/manifest.yaml`. The namespace is `GetNamespace()` of the config. The file holds the chart output and the `extraObjects`. The renderer writes no Namespace.
+**Output.** `render.Group` reads `{group}/charts/` in sorted order. A missing group or `charts/` directory is not an error. Any entry that is not a regular `.yaml` file is an error. For each chart, `renderApp` parses the config and checks the ApplicationSet name. It then writes `groups/{group}/{namespace}/{app}/manifest.yaml` and `appsets/{group}-{app}.yaml`. The namespace is `GetNamespace()` of the config. The manifest holds the chart output and the `extraObjects`. The renderer writes no Namespace. A group with no charts gets no ApplicationSet.
+
+**The duplicate name check.** Two different pairs of group and app can give the same name `{group}-{app}`. For example, group `a-b` with app `c` and group `a` with app `b-c` both give `a-b-c`. `main.go` makes one `seen` map for the whole run and passes it to each `render.Group` call. The map holds each ApplicationSet name and the `group/app` that produced it. `renderApp` checks the map after it parses the config and before it renders the chart. On a clash it returns an error that names the ApplicationSet name and both sources.
 
 **The ApplicationSet.** `appset/appset.go` builds a Go map and marshals it. It does not use a text template, because the output holds `{{ }}` strings of its own.
 
-- The name is the group name, in the `argocd` namespace.
-- A matrix generator joins two generators. The `clusters` generator applies the group selector. The `git` generator lists `groups/{group}/*/*` in `k8s-deployments` at `HEAD`.
-- Each pair becomes an Application named `{group}-{cluster}-{app}`. The namespace is the third path segment. The destination is the server of the cluster.
-- The sync policy is automated with `prune` and `selfHeal`, and `ServerSideApply=true`. It also has a retry, because an app can sync before the `namespaces` Application creates its namespace. See [namespaces-chart.md](namespaces-chart.md). The numbers are in `appset.go`. `preserveResourcesOnDeletion` is true.
+- The name is `{group}-{app}`, in the `argocd` namespace.
+- The only generator is `clusters`. It applies the group selector. There is no `git` generator.
+- Each matched cluster becomes an Application named `{group}-{cluster}-{app}`. The source path is `groups/{group}/{namespace}/{app}` in `k8s-deployments` at `HEAD`. Both the path and the destination namespace are fixed strings that the program writes at render time. The destination server is the server of the cluster.
+- The sync policy is automated with `prune` and `selfHeal`, and `ServerSideApply=true`. The value of `prune` is `GetPrune()` of the chart config. It is true when `syncOptions.prune` is absent. It also has a retry, because an app can sync before the `namespaces` Application creates its namespace. See [namespaces-chart.md](namespaces-chart.md). The numbers are in `appset.go`. `preserveResourcesOnDeletion` is true.
 - `goTemplateOptions` sets `missingkey=error`. A missing template key fails the sync of the ApplicationSet.
 - `RepoURL` is a constant in `appset.go`.
 
@@ -46,19 +48,30 @@ sources:
 ## Intent
 
 - A group binds to clusters by label selector, because one cluster per directory does not scale to more clusters. Evidence: selector-based deployments design specification of 2026-11-28 (not in git), and commit 486dea2.
-- The pipeline renders the ApplicationSets. ArgoCD cannot create ApplicationSets from a parent ApplicationSet, because an ApplicationSet can only create Applications. Approach A also supports a full label selector with `matchExpressions`. The owner picked approach A and rejected a single matrix ApplicationSet. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
+- The pipeline renders the ApplicationSets. ArgoCD cannot create ApplicationSets from a parent ApplicationSet, because an ApplicationSet can only create Applications. Approach A also supports a full label selector with `matchExpressions`. The owner picked approach A and rejected a single matrix ApplicationSet. A later change replaced the matrix ApplicationSet of each group with one ApplicationSet for each app (see below). Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
 - The ApplicationSet is a Go data structure and not a template. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
 - The loader rejects an empty selector and an unlisted directory. The designer chose these. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
 - The ApplicationSet name, the Application name pattern and `preserveResourcesOnDeletion: true` are the owner's decisions. Evidence: selector-based deployments design specification of 2026-11-28 (not in git). It gives no reason for the last one.
 - The program keeps the render logic in one place. The README also documents the same command for local use. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
 - The renderer once wrote each Namespace with the annotation `Prune=false`. That annotation was a migration step. It protected the Namespaces while they moved to one Application. The renderer no longer writes a Namespace. The [namespaces chart](namespaces-chart.md) now holds the protection. Evidence: shared namespaces design specification of 2026-11-28 (not in git).
-- The namespace of an Application comes from the path. The owner selected this on 2026-11-28. Evidence: statement from the user, 2026-11-28.
+- The namespace of an Application came from the path on 2026-11-28. The owner selected this. Evidence: statement from the user, 2026-11-28.
+- The namespace of an Application now comes from the chart config at render time. The program writes it into the ApplicationSet of the app. Evidence: statement from the user, 2026-12-03.
+- The owner moved from one ApplicationSet for each group to one ApplicationSet for each app, so that one app can have its own settings. The first such setting is `syncOptions.prune`. Evidence: statement from the user, 2026-12-03.
+- The owner chose the cutover option "merge". The new ApplicationSets generate Applications with the same names as the old ones. ArgoCD replaces the Applications and the workloads stay. Evidence: statement from the user, 2026-12-03.
+- The cutover is safe, as far as the ArgoCD source shows. The source of the ArgoCD version that `deployments/management/charts/argocd.yaml` installs (a chart that carries ArgoCD v3.3.6 at the time of writing) gave these answers. An agent read the source and did not test them against a live cluster. Evidence: research report of 2026-12-03 (not in git).
+  - While the old ApplicationSet owns an Application, the new ApplicationSet cannot take it. The new ApplicationSet logs an error for that Application and does not change it. The controller sets the error condition on the new ApplicationSet. Other Applications of the new ApplicationSet are still processed. The source shows this.
+  - After the old ApplicationSet and its Applications are gone, the new ApplicationSet creates them again without a manual step. The retry uses the backoff of the controller and the requeue interval of the generator. The deletion of an Application does not itself wake the new ApplicationSet. The backoff behaviour comes from the controller library and is inferred.
+  - The deletion of the old Applications deletes no workload and no Namespace. The Applications have no `resources-finalizer`, because `preserveResourcesOnDeletion` is true. The Kubernetes garbage collector deletes the Application objects when the old ApplicationSet goes. The garbage collector step is inferred.
+  - Not checked: whether a live Application still has a `resources-finalizer` from before `preserveResourcesOnDeletion` was set. Check it with `kubectl get applications -n argocd -o json | jq '.items[] | {name:.metadata.name, f:.metadata.finalizers}'` before the cutover.
+  - The new Applications must have the same destination and `prune` value as the old ones. Otherwise the new Application can prune workloads that it adopts.
 - Unknown. Why all clusters of a group get identical manifests. The specification says the owner will address cluster-specific configuration when it becomes necessary.
 
 ## Gotchas
 
-- A group in `meta.yaml` with no directory still gets an ApplicationSet. It deploys nothing.
-- Removing a group from `meta.yaml` removes its ApplicationSet from the output. ArgoCD then deletes its Applications. The workloads stay.
+- A group in `meta.yaml` with no directory, or with no charts, gets no ApplicationSet. It deploys nothing.
+- Removing a group from `meta.yaml`, or removing an app, removes the ApplicationSet from the output. ArgoCD then deletes its Applications. The workloads stay.
+- A rename of an app or a group gives a new ApplicationSet name and new Application names.
+- The duplicate name check covers one run. It cannot see an ApplicationSet that another source creates.
 - Application names include the cluster name. Two clusters that match the selector get one Application each for every app.
 - A render failure in one chart stops the whole run. The groups after it are not written.
 - Rendering needs `helm` on the `PATH`. Remote charts also need network access.

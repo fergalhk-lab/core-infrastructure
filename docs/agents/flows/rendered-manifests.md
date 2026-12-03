@@ -26,7 +26,7 @@ Charts in `deployments/` become Kubernetes manifests in a second repository, `fe
 
 - It gets a GitHub App token from `.github/actions/github-app-token/`. The token covers only `k8s-deployments`. It checks out `k8s-deployments` into a subdirectory.
 - It deletes `appsets/` and `groups/` in that checkout. It then runs `go run ./util/render-deployments` with the checkout as the output. See [../components/render-deployments.md](../components/render-deployments.md).
-- The output is `appsets/{group}.yaml` and `groups/{group}/{namespace}/{app}/manifest.yaml`.
+- The output is `appsets/{group}-{app}.yaml` and `groups/{group}/{namespace}/{app}/manifest.yaml`.
 - It stages all changes with `git add -A` and skips the commit when nothing changed. It commits as `github-actions[bot]`. The message names the SHA of this repository.
 - The push retries up to five times. After a failed push it runs `git pull --rebase`.
 
@@ -44,7 +44,7 @@ There is no rebase step. If the branch conflicts with `main`, GitHub does not st
 **How ArgoCD finds the output.** `cluster-bootstrap/application-deployments.yaml` is an Application named `deployments`.
 
 - It syncs the `appsets` path of `k8s-deployments` into the `argocd` namespace. The sync policy is automated with `prune` and `selfHeal`.
-- Each file there is one ApplicationSet. The ApplicationSet matches clusters by the group selector and creates one Application for each app. See [../components/render-deployments.md](../components/render-deployments.md).
+- Each file there is the ApplicationSet of one app. The ApplicationSet matches clusters by the group selector and creates one Application for each matched cluster. A new app appears when the `deployments` Application syncs its file. See [../components/render-deployments.md](../components/render-deployments.md).
 - Until the first push creates `appsets/`, this Application reports an error.
 
 ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart creates. The chart builds them from the same GitHub App secret that the workflow action reads. See [cluster-bootstrap.md](cluster-bootstrap.md).
@@ -74,9 +74,9 @@ ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart c
 
 ## Gotchas
 
-- The push job deletes the output of removed charts. The step `rm -rf` on `appsets` and `groups` and the `git add -A` stage the deletions. ArgoCD then deletes the Application, and `preserveResourcesOnDeletion` keeps the workloads.
+- The push job deletes the output of removed charts, including the ApplicationSet of the app. The step `rm -rf` on `appsets` and `groups` and the `git add -A` stage the deletions. ArgoCD then deletes the ApplicationSet and its Applications, and `preserveResourcesOnDeletion` keeps the workloads.
 - The job removes only `appsets/` and `groups/`. Any other path in `k8s-deployments` stays until a person removes it.
 - The job renders every chart on every run. One failing chart stops the whole push.
 - The workflow triggers on its own files, `charts/**`, `deployments/**`, `util/render-chart/**` and `util/render-deployments/**`. Other paths do not render.
 - The parent directory of the app directory is the Kubernetes namespace. It is `namespace` in the chart config, or `name` if `namespace` is absent. The chart config `name` must match the file name. See [../components/render-chart.md](../components/render-chart.md).
-- Application names are `{group}-{cluster}-{app}`. A rename of a group or an app creates a new Application.
+- Application names are `{group}-{cluster}-{app}`. ApplicationSet names are `{group}-{app}`. A rename of a group or an app creates a new ApplicationSet and new Applications.

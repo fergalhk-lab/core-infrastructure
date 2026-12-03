@@ -26,8 +26,9 @@ func main() {
 		log.Fatalf("Error: %s", err)
 	}
 
+	seen := map[string]string{}
 	for _, g := range m.Groups {
-		if err := render.Group(*deploymentsDir, *outputDir, g, renderer.Render); err != nil {
+		if err := render.Group(*deploymentsDir, *outputDir, g, renderer.Render, seen); err != nil {
 			log.Fatalf("Error: %s", err)
 		}
 	}

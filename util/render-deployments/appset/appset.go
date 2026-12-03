@@ -1,4 +1,4 @@
-// Package appset builds the ArgoCD ApplicationSet for a deployment group.
+// Package appset builds the ArgoCD ApplicationSet for one app of a deployment group.
 package appset
 
 import (
@@ -9,14 +9,27 @@ import (
 // RepoURL is the Git repository that holds the deployments.
 const RepoURL = "https://github.com/fergalhk-lab/k8s-deployments"
 
-// Build returns the ApplicationSet for g as a plain data structure.
+// App holds the values of one app that the ApplicationSet needs.
+type App struct {
+	Name      string // chart config file name without .yaml
+	Namespace string
+	Prune     bool
+}
+
+// Name returns the ApplicationSet name: g.Name + "-" + app.
+func Name(g meta.Group, app string) string {
+	return g.Name + "-" + app
+}
+
+// Build returns the ApplicationSet for app a of group g as a plain data structure.
+// The ApplicationSet creates one Application for each cluster that g selects.
 // The {{ }} strings are ArgoCD templates. They are kept as literal text.
-func Build(g meta.Group) map[string]any {
+func Build(g meta.Group, a App) map[string]any {
 	return map[string]any{
 		"apiVersion": "argoproj.io/v1alpha1",
 		"kind":       "ApplicationSet",
 		"metadata": map[string]any{
-			"name":      g.Name,
+			"name":      Name(g, a.Name),
 			"namespace": "argocd",
 		},
 		"spec": map[string]any{
@@ -27,45 +40,29 @@ func Build(g meta.Group) map[string]any {
 			},
 			"generators": []any{
 				map[string]any{
-					"matrix": map[string]any{
-						"generators": []any{
-							map[string]any{
-								"clusters": map[string]any{
-									"selector": g.ClusterSelector,
-								},
-							},
-							map[string]any{
-								"git": map[string]any{
-									"repoURL":  RepoURL,
-									"revision": "HEAD",
-									"directories": []any{
-										map[string]any{"path": "groups/" + g.Name + "/*/*"},
-									},
-								},
-							},
-						},
+					"clusters": map[string]any{
+						"selector": g.ClusterSelector,
 					},
 				},
 			},
 			"template": map[string]any{
 				"metadata": map[string]any{
-					"name": g.Name + "-{{.name}}-{{.path.basename}}",
+					"name": g.Name + "-{{.name}}-" + a.Name,
 				},
 				"spec": map[string]any{
 					"project": "default",
 					"source": map[string]any{
 						"repoURL":        RepoURL,
 						"targetRevision": "HEAD",
-						"path":           "{{.path.path}}",
+						"path":           "groups/" + g.Name + "/" + a.Namespace + "/" + a.Name,
 					},
 					"destination": map[string]any{
-						"server": "{{.server}}",
-						// Path segments: groups, {group}, {namespace}, {app}.
-						"namespace": "{{index .path.segments 2}}",
+						"server":    "{{.server}}",
+						"namespace": a.Namespace,
 					},
 					"syncPolicy": map[string]any{
 						"automated": map[string]any{
-							"prune":    true,
+							"prune":    a.Prune,
 							"selfHeal": true,
 						},
 						"syncOptions": []any{"ServerSideApply=true"},
@@ -86,7 +83,7 @@ func Build(g meta.Group) map[string]any {
 	}
 }
 
-// Marshal returns the YAML of Build(g).
-func Marshal(g meta.Group) ([]byte, error) {
-	return yaml.Marshal(Build(g))
+// Marshal returns the YAML of Build(g, a).
+func Marshal(g meta.Group, a App) ([]byte, error) {
+	return yaml.Marshal(Build(g, a))
 }

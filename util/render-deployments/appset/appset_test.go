@@ -17,33 +17,29 @@ func edgeGroup() meta.Group {
 	}
 }
 
-// render marshals the group and decodes the YAML back into a plain map.
-func render(t *testing.T, g meta.Group) map[string]any {
+// render marshals the app and decodes the YAML back into a plain map.
+func render(t *testing.T, g meta.Group, a appset.App) map[string]any {
 	t.Helper()
-	out, err := appset.Marshal(g)
+	out, err := appset.Marshal(g, a)
 	require.NoError(t, err)
 	var doc map[string]any
 	require.NoError(t, yaml.Unmarshal(out, &doc))
 	return doc
 }
 
-func matrixGenerators(t *testing.T, doc map[string]any) []any {
-	t.Helper()
-	gens := doc["spec"].(map[string]any)["generators"].([]any)
-	require.Len(t, gens, 1)
-	return gens[0].(map[string]any)["matrix"].(map[string]any)["generators"].([]any)
-}
+var app = appset.App{Name: "podinfo", Namespace: "web", Prune: true}
 
 func TestBuild_Metadata(t *testing.T) {
-	doc := render(t, edgeGroup())
+	doc := render(t, edgeGroup(), app)
 	assert.Equal(t, "argoproj.io/v1alpha1", doc["apiVersion"])
 	assert.Equal(t, "ApplicationSet", doc["kind"])
 	md := doc["metadata"].(map[string]any)
-	assert.Equal(t, "edge", md["name"])
+	assert.Equal(t, "edge-podinfo", md["name"])
 	assert.Equal(t, "argocd", md["namespace"])
+	assert.Equal(t, "edge-podinfo", appset.Name(edgeGroup(), "podinfo"))
 }
 
-func TestBuild_SelectorPassedThrough(t *testing.T) {
+func TestBuild_ClustersGeneratorOnly(t *testing.T) {
 	selectors := []map[string]any{
 		edgeGroup().ClusterSelector,
 		{"matchExpressions": []any{
@@ -52,37 +48,26 @@ func TestBuild_SelectorPassedThrough(t *testing.T) {
 	}
 	for _, sel := range selectors {
 		g := meta.Group{Name: "edge", ClusterSelector: sel}
-		gens := matrixGenerators(t, render(t, g))
-		clusters := gens[0].(map[string]any)["clusters"].(map[string]any)
-		assert.Equal(t, sel, clusters["selector"])
+		gens := render(t, g, app)["spec"].(map[string]any)["generators"].([]any)
+		require.Len(t, gens, 1)
+		assert.Equal(t, map[string]any{"clusters": map[string]any{"selector": sel}}, gens[0])
 	}
 }
 
-func TestBuild_GitDirectory(t *testing.T) {
-	gens := matrixGenerators(t, render(t, edgeGroup()))
-	git := gens[1].(map[string]any)["git"].(map[string]any)
-	assert.Equal(t, appset.RepoURL, git["repoURL"])
-	assert.Equal(t, "HEAD", git["revision"])
-	assert.Equal(t, []any{map[string]any{"path": "groups/edge/*/*"}}, git["directories"])
-}
-
 func TestBuild_Template(t *testing.T) {
-	doc := render(t, edgeGroup())
+	doc := render(t, edgeGroup(), app)
 	tpl := doc["spec"].(map[string]any)["template"].(map[string]any)
-	assert.Equal(t, "edge-{{.name}}-{{.path.basename}}", tpl["metadata"].(map[string]any)["name"])
+	assert.Equal(t, "edge-{{.name}}-podinfo", tpl["metadata"].(map[string]any)["name"])
 	spec := tpl["spec"].(map[string]any)
 	assert.Equal(t, "default", spec["project"])
-	src := spec["source"].(map[string]any)
-	assert.Equal(t, appset.RepoURL, src["repoURL"])
-	assert.Equal(t, "HEAD", src["targetRevision"])
-	assert.Equal(t, "{{.path.path}}", src["path"])
-	dst := spec["destination"].(map[string]any)
-	assert.Equal(t, "{{.server}}", dst["server"])
-	assert.Equal(t, "{{index .path.segments 2}}", dst["namespace"])
+	assert.Equal(t, map[string]any{
+		"repoURL": appset.RepoURL, "targetRevision": "HEAD", "path": "groups/edge/web/podinfo",
+	}, spec["source"])
+	assert.Equal(t, map[string]any{"server": "{{.server}}", "namespace": "web"}, spec["destination"])
 }
 
 func TestBuild_Policies(t *testing.T) {
-	doc := render(t, edgeGroup())
+	doc := render(t, edgeGroup(), app)
 	spec := doc["spec"].(map[string]any)
 	assert.Equal(t, true, spec["goTemplate"])
 	assert.Equal(t, []any{"missingkey=error"}, spec["goTemplateOptions"])
@@ -95,4 +80,12 @@ func TestBuild_Policies(t *testing.T) {
 		"limit":   float64(5),
 		"backoff": map[string]any{"duration": "30s", "factor": float64(2), "maxDuration": "5m"},
 	}, sp["retry"])
+}
+
+func TestBuild_PruneFalse(t *testing.T) {
+	a := app
+	a.Prune = false
+	doc := render(t, edgeGroup(), a)
+	sp := doc["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)["syncPolicy"].(map[string]any)
+	assert.Equal(t, map[string]any{"prune": false, "selfHeal": true}, sp["automated"])
 }

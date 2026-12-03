@@ -39,12 +39,12 @@ The render command for step 1 is the "Render locally" command in [../../../deplo
 **Stage 3: ArgoCD takes over.**
 
 - `cluster-bootstrap/application.yaml` is an Application named `cluster-bootstrap`. It syncs the `cluster-bootstrap/` directory of this repository into the `argocd` namespace. It therefore manages itself and `application-deployments.yaml`. A comment in the file says a person applies it by hand on the first build.
-- `application-deployments.yaml` syncs the ApplicationSets in `k8s-deployments`. They create one Application for each app and matching cluster. See [rendered-manifests.md](rendered-manifests.md).
+- `application-deployments.yaml` syncs the ApplicationSets in `k8s-deployments`. Each one is the ApplicationSet of one app. It creates one Application for each matching cluster. See [rendered-manifests.md](rendered-manifests.md).
 - The `argocd` chart is one of those charts. Once synced, ArgoCD manages its own install.
 - The `cluster-api-operator` chart installs the CAPI core, kubeadm and Hetzner providers. It also creates the `hetzner-token` ExternalSecret.
 - The `capi-argocd-bootstrapper` chart runs the workload in [../components/capi-argocd-bootstrapper.md](../components/capi-argocd-bootstrapper.md).
 
-**The `cluster-local` Secret.** The `argocd` chart adds a Secret named `cluster-local` through `extraObjects`. It has the ArgoCD label `argocd.argoproj.io/secret-type: cluster`. It registers the local cluster under the name `management`, with the server `https://kubernetes.default.svc`. It also has the label `cluster-type: management`. The `management` group in `deployments/meta.yaml` selects clusters by that label. The generated ApplicationSet `management` therefore deploys the group to this Secret's cluster. See [../components/render-deployments.md](../components/render-deployments.md). Another cluster joins the group when its ArgoCD cluster Secret has the same label.
+**The `cluster-local` Secret.** The `argocd` chart adds a Secret named `cluster-local` through `extraObjects`. It has the ArgoCD label `argocd.argoproj.io/secret-type: cluster`. It registers the local cluster under the name `management`, with the server `https://kubernetes.default.svc`. It also has the label `cluster-type: management`. The `management` group in `deployments/meta.yaml` selects clusters by that label. The generated ApplicationSets of the `management` group therefore deploy the group to this Secret's cluster. See [../components/render-deployments.md](../components/render-deployments.md). Another cluster joins the group when its ArgoCD cluster Secret has the same label.
 
 **Secrets for ArgoCD.** The chart creates ExternalSecrets for the repo credentials, the webhook secret and the GitHub login. They read from AWS Secrets Manager through the `aws-secrets-manager` ClusterSecretStore. That store comes from the `external-secrets` chart.
 
@@ -76,4 +76,4 @@ The render command for step 1 is the "Render locally" command in [../../../deplo
 - The `cluster-bootstrap/` directory holds only two files. Any new file there is synced into the `argocd` namespace.
 - The server name and the issuer name are in `locals.management_k8s`. Changing them changes the user data, the DNS records and the OIDC provider.
 - `deployments/` is the only path that the pipeline renders on `main`. See [rendered-manifests.md](rendered-manifests.md).
-- The ApplicationSet of a group uses the label on the `cluster-local` Secret. Removing or renaming the label stops the `management` group from deploying.
+- The ApplicationSets of a group use the label on the `cluster-local` Secret. Removing or renaming the label stops the `management` group from deploying.
