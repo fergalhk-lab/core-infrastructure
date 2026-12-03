@@ -9,7 +9,7 @@ spec:
   remediationTemplate:
     apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
     kind: HCloudRemediationTemplate
-    name: worker-remediation-request
+    name: {{ .Release.Name }}-worker-remediation-request
   selector:
     matchLabels:
       nodepool: {{ .Release.Name }}-md-0
