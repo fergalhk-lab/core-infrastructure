@@ -8,6 +8,7 @@ sources:
   - foundation/hetzner/management/bootstrap/k8s-roles.tf
   - foundation/hetzner/management/config/
   - deployments/management/charts/external-secrets.yaml
+  - deployments/management/charts/ack-iam-controller.yaml
   - images/server/k3s-instance/ansible/files/oidc-anonymous-access.yaml
 ---
 
@@ -37,9 +38,11 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 4. The `common/tfmodules/k8s/cluster` module writes the provider ARN, the issuer URL and the short cluster name to SSM parameters under `/k8s/<cluster name>/`.
 5. `common/tfmodules/k8s/pod-role` reads those parameters. It creates a role that trusts the provider. The condition names the audience `sts.amazonaws.com` and the subject `system:serviceaccount:<namespace>:<service account>`.
 6. A `*` for the namespace or the service account switches the subject test to `StringLike`. A `*` namespace requires `role_name`.
-7. Callers: `foundation/hetzner/management/config/roles.tf` and `apps/billsplit/main.tf`.
+7. Callers: `foundation/hetzner/management/config/roles.tf`, `foundation/hetzner/management/config/ack-iam.tf` and `apps/billsplit/main.tf`.
 
 The main consumer is the External Secrets Operator. `foundation/hetzner/management/config/roles.tf` creates its role. `deployments/management/charts/external-secrets.yaml` names that role by a literal ARN in `AWS_ROLE_ARN` and mounts a projected service account token. The `aws-secrets-manager` ClusterSecretStore in the same manifest uses it. Every ExternalSecret in the cluster depends on this role.
+
+The ACK IAM controller lets the cluster create IAM roles and policies from Kubernetes objects. `foundation/hetzner/management/config/ack-iam.tf` creates its role and the boundary policy `k8s-workload-boundary`. `deployments/management/charts/ack-iam-controller.yaml` names the role by a literal ARN and mounts a projected token, as the External Secrets chart does. IAM enforces the limit on the controller. The role may create and change roles and policies only below the path `/k8s/`. It may create or re-bound a role only when the role has the boundary as its permissions boundary. The boundary has three statements. One allows every action. One denies IAM, Organizations, Account and IAM Identity Center actions. One denies `sts:AssumeRole` on every resource. A role that trusts the account root could give administrator rights, so a role with the boundary cannot assume any role. A workload still gets its own role through `sts:AssumeRoleWithWebIdentity`, which the boundary does not deny. A role that the controller creates can therefore not change IAM or assume another role. The Kyverno policies in [../components/kyverno-policies.md](../components/kyverno-policies.md) are a convenience. They reject bad objects early. They are not the security control. See `ack-iam.tf` for the action lists.
 
 **Image pulls.** `k8s-roles.tf` creates the role `k8s-management-ecr-pull`. The kubelet credential provider requests tokens for any pod, so the subject condition accepts any service account. `bootstrap-k3s.sh` in the server image receives the role ARN as an argument. See [cluster-bootstrap.md](cluster-bootstrap.md).
 
@@ -47,6 +50,7 @@ The main consumer is the External Secrets Operator. `foundation/hetzner/manageme
 
 ## Relationships
 
+- [../components/kyverno-policies.md](../components/kyverno-policies.md) holds the Kyverno policies for the ACK IAM objects.
 - [terraform-pipeline.md](terraform-pipeline.md) uses the `github-core-infrastructure` role.
 - [rendered-manifests.md](rendered-manifests.md) renders that chart config and uses the AWS role that the GitHub App token action assumes.
 - [../components/capi-argocd-bootstrapper.md](../components/capi-argocd-bootstrapper.md) pulls its image with the ECR pull role.
@@ -60,6 +64,9 @@ The main consumer is the External Secrets Operator. `foundation/hetzner/manageme
 
 - The issuer has its own hostname. The API endpoint has no publicly signed certificate, and a Cloudflare certificate on it would break mTLS. Evidence: code comment in `foundation/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
 - `k8s-roles.tf` builds the OIDC provider ARN from strings. This avoids a dependency cycle through the server resource. Evidence: code comment in `foundation/hetzner/management/bootstrap/k8s-roles.tf`.
+- The ACK IAM controller role has a path restriction and a permissions boundary. A compromised cluster then cannot get IAM administrator rights. Evidence: statement from the user, 2026-12-03.
+- The path for roles and policies that the controller manages is `/k8s/`. Evidence: statement from the user, 2026-12-03.
+- Unknown. Why the ACK IAM controller is deployed. The user said that the reason does not change the design.
 - Unknown. Why the `terraform` role has administrator rights.
 - Unknown. Why one `github-core-infrastructure` role serves plan and apply.
 - Unknown. Why `authmeta` declares an unused AWS provider alias named `bootstrap`.
@@ -75,3 +82,8 @@ The main consumer is the External Secrets Operator. `foundation/hetzner/manageme
 - The role name is `terraform` in three places: `common/tfmodules/meta/aws.tf`, `account-bootstrap` and the policy in `github-actions.tf`. Change all three together.
 - The secrets under `apikeys/` are not created by any Terraform in this repository. They are created outside this repository. Make sure they exist before you apply a module that needs them.
 - `.github/actions/github-app-token/` reads a different secret from `authmeta`. The action reads `apikeys/github/org-argocd`. `authmeta` reads `apikeys/github/terraform-core-infrastructure`.
+- The role ARN in `ack-iam-controller.yaml` and the boundary ARN in `charts/kyverno-policies/` are literals. Change them with the Terraform that they name.
+- The boundary policy must not move below `/k8s/`. The controller could then change the boundary.
+- The boundary stops IAM escalation only. A `/k8s/` role can still use other services. The External Secrets role can read every secret.
+- The controller policy has no list action on `*`. If the controller log shows a denied action, add only that action.
+- The boundary does not deny writes to the SSM parameters under `/k8s/<cluster name>/` that feed each `pod-role` trust policy. A role with the boundary could change them. The change would show in a pipeline plan.

@@ -45,7 +45,7 @@ Nothing enforces an order between modules. The "Dependency order" section below 
 
 ### foundation/hetzner/management/config
 
-- Owns: the IAM roles for pods on the management cluster.
+- Owns: the IAM roles for pods on the management cluster. Also owns the ACK IAM controller role and the `k8s-workload-boundary` policy.
 - Reads: the SSM parameters of the cluster, through `pod-role`.
 - Needs: `foundation/hetzner/management/bootstrap`.
 

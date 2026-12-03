@@ -49,10 +49,15 @@ type ChartConfig struct {
 	Name    string `json:"name"`
 }
 
+// IsOCI reports whether the chart source is an OCI registry path (oci://...).
+func (c *ChartConfig) IsOCI() bool {
+	return strings.HasPrefix(c.Source, "oci://")
+}
+
 // IsLocal reports whether the chart source is a local filesystem path rather
-// than a remote Helm repository URL.
+// than a Helm repository URL or an OCI registry path.
 func (c *ChartConfig) IsLocal() bool {
-	return !strings.HasPrefix(c.Source, "http://") && !strings.HasPrefix(c.Source, "https://")
+	return !c.IsOCI() && !strings.HasPrefix(c.Source, "http://") && !strings.HasPrefix(c.Source, "https://")
 }
 
 // ChartName returns the chart name, falling back to the release name if not set.

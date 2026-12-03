@@ -40,7 +40,7 @@ The repository has one Go module. It holds four small programs under `util/`. Pi
 go test ./...
 ```
 
-Run it from the repository root. Packages without tests report "no test files". The tests cover the reaper, the render-chart config parser, the plan summary and the `meta`, `appset` and `render` packages of `render-deployments`.
+Run it from the repository root. Packages without tests report "no test files". The tests cover the reaper, the render-chart config parser and `helmArgs`, the plan summary and the `meta`, `appset` and `render` packages of `render-deployments`.
 
 **Mocks.** `reaper/mocks/mock_server_client.go` is generated code. `reaper/gen.go` holds the directive that makes it:
 

@@ -8,6 +8,7 @@ chart:
   source: ../../../charts/namespaces
 values:
   namespaces:
+    - name: ack-iam-controller
     - name: argocd
     - name: billsplit
     - name: capi-argocd-bootstrapper
@@ -18,3 +19,4 @@ values:
     - name: firewall-sync
     - name: flannel
     - name: kube-prometheus-stack
+    - name: kyverno

@@ -1,0 +1,56 @@
+# AWS IAM is the guard. This policy only sets defaults, so that authors need not write them.
+# The match uses the API group, so the RBAC Role kind and the Kyverno Policy kind do not match.
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: ack-iam-defaults
+spec:
+  failurePolicy: Fail
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["iam.services.k8s.aws"]
+        apiVersions: ["v1alpha1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["roles", "policies"]
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          has(object.spec.path) ? [] :
+          [JSONPatch{op: "add", path: "/spec/path", value: "/k8s/"}]
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          (object.kind != "Role" || has(object.spec.permissionsBoundary)) ? [] :
+          [JSONPatch{op: "add", path: "/spec/permissionsBoundary", value: "arn:aws:iam::740994137039:policy/k8s-workload-boundary"}]
+---
+# AWS IAM is the guard. This policy only gives an early error for a wrong path or boundary.
+# The match uses the API group, so the RBAC Role kind and the Kyverno Policy kind do not match.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: ack-iam-restrictions
+spec:
+  failurePolicy: Fail
+  validationActions: [Deny]
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["iam.services.k8s.aws"]
+        apiVersions: ["v1alpha1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["roles", "policies"]
+  validations:
+    - expression: has(object.spec.path) && object.spec.path == "/k8s/"
+      message: spec.path must be /k8s/.
+    - expression: >-
+        object.kind != "Role" || (has(object.spec.permissionsBoundary) &&
+        object.spec.permissionsBoundary == "arn:aws:iam::740994137039:policy/k8s-workload-boundary")
+      message: spec.permissionsBoundary must be arn:aws:iam::740994137039:policy/k8s-workload-boundary.
+    - expression: object.kind != "Role" || !has(object.spec.permissionsBoundaryRef)
+      message: spec.permissionsBoundaryRef is not permitted. Use spec.permissionsBoundary.

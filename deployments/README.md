@@ -63,9 +63,9 @@ The app is deployed to the namespace in `namespace`, which defaults to `name`. T
 |---|---|
 | `name` | The Helm release name. Required. |
 | `namespace` | The Helm namespace and the output directory. It must be a DNS label. Defaults to `name`. |
-| `chart.source` | A Helm repo URL, or a path to a local chart. A local path is relative to the config file. Required. |
-| `chart.name` | The chart name in the repo. Defaults to `name`. |
-| `chart.version` | The chart version. Required for a repo URL. |
+| `chart.source` | A Helm repo URL, an OCI registry path (`oci://<registry path>`), or a path to a local chart. A local path is relative to the config file. Required. |
+| `chart.name` | The chart name in the repo or under the OCI registry path. Defaults to `name`. |
+| `chart.version` | The chart version. Required for a repo URL and for an OCI path. |
 | `values` | Helm values. |
 | `extraObjects` | A list of extra Kubernetes objects. The renderer appends them after the chart output. |
 | `syncOptions.prune` | Optional boolean. Defaults to `true`. `false` stops ArgoCD from automatically deleting objects that leave the chart output. |
@@ -79,6 +79,16 @@ chart:
   version: 6.17.0
 values:
   replicaCount: 1
+```
+
+An OCI example. The renderer pulls `oci://public.ecr.aws/aws-controllers-k8s/iam-chart`.
+
+```yaml
+name: ack-iam-controller
+chart:
+  source: oci://public.ecr.aws/aws-controllers-k8s
+  name: iam-chart
+  version: 1.13.0
 ```
 
 ## Namespaces
