@@ -55,7 +55,7 @@ module "management_k8s_apiserver_dns" {
   proxied   = false // proxying breaks mTLS
 }
 
-// Teleport needs raw TLS on port 443. The Cloudflare proxy breaks kubectl through Teleport.
+// Teleport needs raw TLS. The Cloudflare proxy breaks kubectl through Teleport.
 module "management_k8s_teleport_dns" {
   source = "../../../../common/tfmodules/cloudflare_record"
 

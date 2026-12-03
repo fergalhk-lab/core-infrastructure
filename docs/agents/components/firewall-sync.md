@@ -41,3 +41,4 @@ The `sync` mode makes the program the owner of all inbound rules of the firewall
 - The CronJobs fail with "not found" until the pipeline applies both Terraform modules.
 - A new image needs a manual edit of the `tag` in the config.
 - The CronJobs set no `concurrencyPolicy`, because the `application` chart renders none. A pod can fail to start, for example when the image tag is not in the registry or the token Secret does not exist. The pod then stays Pending and its Job does not end. Each scheduled run then adds one more Pending pod for each CronJob. Check the pods of the namespace after the first deployment and after each change of the image tag.
+- The firewall `teleport-ingress` holds the rule for the Teleport port. It is in `foundation/hetzner/management/bootstrap/firewall.tf`. The change that attaches `cloudflare-ingress` to the management server must attach `teleport-ingress` too. If not, Teleport is unreachable.

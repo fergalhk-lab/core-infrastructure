@@ -65,6 +65,7 @@ The render command for step 1 is the "Render locally" command in [../../../deplo
 - The `cluster-local` Secret and its `cluster-type` label exist so that a group selector can match the management cluster. Evidence: selector-based deployments design specification of 2026-11-28 (not in git). Commit 30e0675 added the Secret.
 - The issuer has its own hostname because the API endpoint has no public certificate. Evidence: code comment in `foundation/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
 - The Teleport record is unproxied because `kubectl` must work through Teleport without a local proxy. Evidence: statement from the user, 2026-12-03.
+- Teleport uses a dedicated port because the `cloudflare-ingress` firewall will limit port 443 to Cloudflare. A Hetzner Load Balancer costs too much. The rule for the port is in `foundation/hetzner/management/bootstrap/firewall.tf`. Evidence: statement from the user, 2026-12-03.
 - Unknown. Why the server ignores image changes.
 - Unknown. Why the `cluster-bootstrap` Application sets `prune: false` while the `deployments` Application sets `prune: true`.
 - Unknown. How the management cluster is rebuilt after a failure.
