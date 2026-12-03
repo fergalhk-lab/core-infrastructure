@@ -193,4 +193,7 @@ func TestGroup_DuplicateAppSetName(t *testing.T) {
 			t.Errorf("err = %v, want it to name %q", err, want)
 		}
 	}
+	if exists(filepath.Join(out, "groups", "a", "b-c", "b-c", "manifest.yaml")) {
+		t.Error("manifest of the second app was written, want the check to run before the render")
+	}
 }

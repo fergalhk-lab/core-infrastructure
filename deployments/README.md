@@ -27,8 +27,6 @@ The loader enforces these rules:
 - There is at least one group.
 - Each group name is a DNS label of 63 characters or fewer.
 - Group names are unique.
-- `clusterSelector` has only the keys `matchLabels` and `matchExpressions`.
-- At least one of `matchLabels` and `matchExpressions` has an entry.
 - Unknown keys in `meta.yaml` are an error.
 - Each directory in `deployments/` is a group in `meta.yaml`.
 
@@ -56,8 +54,9 @@ The render command stops with an error in that case.
 
 Each app has one file, `deployments/{group}/charts/{app}.yaml`.
 The file name without `.yaml` must equal `name`.
-Each entry in `{group}/charts/` must be a regular file with the extension `.yaml`.
-The render command stops with an error for any other entry, such as a `.yml` file, a directory or a symbolic link.
+The render command reads each regular file with the extension `.yaml` in `{group}/charts/`.
+It skips any other file, such as a `.yml` file or a symbolic link.
+A directory in `{group}/charts/` stops the render with an error.
 The app is deployed to the namespace in `namespace`, which defaults to `name`. The renderer does not create the namespace.
 
 | Field | Meaning |
