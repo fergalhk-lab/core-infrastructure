@@ -5,13 +5,14 @@ These rules apply across the repository. Reasons appear where the git history or
 ## Rules
 
 - Terraform runs only in the pipeline. Do not run it locally. The pipeline is described in [flows/terraform-pipeline.md](flows/terraform-pipeline.md).
-- Each container has a CPU request, a memory request and a memory limit. `limits.memory` must equal `requests.memory`. Do not set a CPU limit. [flows/rendered-manifests.md](flows/rendered-manifests.md) records the accepted exception.
+- Each container has a CPU request, a memory request and a memory limit. `limits.memory` must equal `requests.memory`. Do not set a CPU limit. [flows/rendered-manifests.md](flows/rendered-manifests.md) records the accepted exceptions.
 - Do not use `try()` in Terraform. Use `lookup()` for an optional key. Handle an empty list at the point of use.
 - Put Terraform `import` blocks in `_refactoring.tf`. Start the file with a comment that says to delete the file after the apply. `foundation/github/org/_refactoring.tf` shows the form.
 - Move resources between state files with `terraform state mv`, not with `jq`.
 - For credentials of a workload in the cluster, use the Password generator of the External Secrets Operator (ESO), not Terraform `random_password`. Commit 4a82c80 shows the reason for one chart. The Grafana chart generated a new admin password on each render, which caused constant manifest diffs.
 - Pin each external GitHub action to a full commit SHA. Put the version in a comment on the same line. The owner of an action can move a tag, so a tag does not fix the code that runs.
 - The top-level `permissions` block of a workflow has `contents: read` only. A job that assumes the AWS role declares `id-token: write` in its own block. A job-level block replaces the top-level block, so it must list each permission that the job needs.
+- The `extraObjects` of a chart config hold only the supplementary objects that the chart needs to operate. Put runtime configuration in its own chart and chart config. `teleport-config` is the example. See [components/teleport.md](components/teleport.md). Evidence: statement from the user, 2026-12-03.
 - Parse JSON in shell with `jq`, not with Python.
 
 ## Terraform file names

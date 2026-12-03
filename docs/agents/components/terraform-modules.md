@@ -39,7 +39,7 @@ Nothing enforces an order between modules. The "Dependency order" section below 
 
 ### foundation/hetzner/management/bootstrap
 
-- Owns: the management cluster server, its network, SSH keys and DNS records. Also owns the IAM OIDC provider for the cluster, the ECR pull role and the SSM parameters for the cluster. Also owns the Hetzner firewall `cloudflare-ingress`. Terraform ignores the rules of the firewall because `firewall-sync` writes them. See [firewall-sync.md](firewall-sync.md).
+- Owns: the management cluster server, its network, SSH keys and DNS records. The DNS records are the API server record, the OIDC issuer record and the unproxied Teleport record. Also owns the IAM OIDC provider for the cluster, the ECR pull role and the SSM parameters for the cluster. Also owns the Hetzner firewall `cloudflare-ingress`. Terraform ignores the rules of the firewall because `firewall-sync` writes them. See [firewall-sync.md](firewall-sync.md). Also owns the Hetzner firewall `teleport-ingress`. Terraform owns its rule, which admits the Teleport port. See `firewall.tf`.
 - Reads: the server image, by selector labels. The image comes from [../flows/server-images.md](../flows/server-images.md). Reads the Cloudflare zone by name, in `cloudflare_record`. Reads the Cloudflare and Hetzner tokens through `authmeta`.
 - Needs: `edge/zones`, for the zone `fergal.website`.
 
@@ -72,6 +72,12 @@ Nothing enforces an order between modules. The "Dependency order" section below 
 - Reads: the SSM parameters of the cluster, through `pod-role`.
 - Needs: `foundation/hetzner/management/bootstrap`.
 
+### foundation/teleport
+
+- Owns: the DynamoDB tables and the S3 bucket for the Teleport cluster, and the IAM role for the `teleport-cluster` service account in the `teleport` namespace.
+- Reads: the SSM parameters of the cluster, through `pod-role`.
+- Needs: `foundation/hetzner/management/bootstrap`, for the SSM parameters.
+
 ### Dependency order
 
 This is the order of dependency, not an enforced order. The state backend and `foundation/aws/platform` depend on each other, so the first apply cannot follow it strictly. Use this order for a first apply:
@@ -80,7 +86,7 @@ This is the order of dependency, not an enforced order. The state backend and `f
 2. `foundation/aws/platform`.
 3. `edge/zones`, `foundation/build/container-images`, `foundation/github/org` and `foundation/hetzner/apps-01/network`.
 4. `foundation/hetzner/management/bootstrap`.
-5. `foundation/hetzner/management/config` and `apps/billsplit`.
+5. `foundation/hetzner/management/config`, `foundation/teleport` and `apps/billsplit`.
 
 ## Relationships
 
@@ -98,6 +104,7 @@ This is the order of dependency, not an enforced order. The state backend and `f
 - The `admins` team in `foundation/github/org` only exists. It grants no access to a repo or an environment. Evidence: statement from the user, 2026-12-03.
 - `edge/zones` sets the SSL mode of `fergal.website` to `full`. Evidence: commit d1d7d9b says to permit self-signed certificates.
 - The default SSL mode for zones is `strict`. Evidence: commit 22c59b8.
+- Terraform owns the Teleport tables and the bucket, in a module of their own. Evidence: statement from the user, 2026-12-03.
 - Unknown. Why the tree splits into `foundation/`, `edge/` and `apps/`.
 - Unknown. Why `bootstrap` and `config` are separate modules for the management cluster. The code shows only that `config` needs the SSM parameters from `bootstrap`.
 

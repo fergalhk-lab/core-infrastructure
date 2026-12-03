@@ -20,3 +20,4 @@ values:
     - name: flannel
     - name: kube-prometheus-stack
     - name: kyverno
+    - name: teleport

@@ -1,0 +1,41 @@
+# The annotation lets the connector github read this Secret.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: teleport-github-oauth
+  namespace: {{ .Release.Namespace }}
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  target:
+    name: teleport-github-oauth
+    template:
+      metadata:
+        annotations:
+          resources.teleport.dev/allow-lookup-from-cr: github
+  data:
+    - secretKey: client_secret
+      remoteRef:
+        key: apikeys/github-oauth/teleport
+        property: client_secret
+---
+apiVersion: resources.teleport.dev/v3
+kind: TeleportGithubConnector
+metadata:
+  name: github
+  namespace: {{ .Release.Namespace }}
+spec:
+  client_id: Ov23liIULDIQ4XkSz4tO
+  client_secret: secret://teleport-github-oauth/client_secret
+  display: GitHub
+  redirect_url: https://teleport.fergal.website:3080/v1/webapi/github/callback
+  teams_to_roles:
+    - organization: fergalhk-lab
+      team: admins
+      roles:
+        - access
+        - editor
+        - auditor
+        - kube-admin
