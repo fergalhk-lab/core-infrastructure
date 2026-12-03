@@ -42,5 +42,5 @@ system:node:management-k8s is not authorized to request tokens for this audience
 
 ## Gotchas
 
-- A node can get an `sts.amazonaws.com` token for any ServiceAccount in the cluster, also for a ServiceAccount that no pod on the node uses. Such a token can assume any IAM role that trusts the cluster issuer for that ServiceAccount. The owner accepted this risk while the cluster has one node.
+- A node can get an `sts.amazonaws.com` token for the ServiceAccount of each pod that is scheduled on it, also when the pod has no AWS token volume. `NodeRestriction` still requires that the token is bound to such a pod. Such a token can assume any IAM role that trusts the cluster issuer for that ServiceAccount. The owner accepted this risk while the cluster has one node.
 - Clusters that do not run the ECR credential provider also get the RBAC. It has no effect there.
