@@ -39,7 +39,7 @@ Nothing enforces an order between modules. The "Dependency order" section below 
 
 ### foundation/hetzner/management/bootstrap
 
-- Owns: the management cluster server, its network, SSH keys and DNS records. Also owns the IAM OIDC provider for the cluster, the ECR pull role and the SSM parameters for the cluster.
+- Owns: the management cluster server, its network, SSH keys and DNS records. Also owns the IAM OIDC provider for the cluster, the ECR pull role and the SSM parameters for the cluster. Also owns the Hetzner firewall `cloudflare-ingress`. Terraform ignores the rules of the firewall because `firewall-sync` writes them. See [firewall-sync.md](firewall-sync.md).
 - Reads: the server image, by selector labels. The image comes from [../flows/server-images.md](../flows/server-images.md). Reads the Cloudflare zone by name, in `cloudflare_record`. Reads the Cloudflare and Hetzner tokens through `authmeta`.
 - Needs: `edge/zones`, for the zone `fergal.website`.
 
@@ -48,6 +48,12 @@ Nothing enforces an order between modules. The "Dependency order" section below 
 - Owns: the IAM roles for pods on the management cluster.
 - Reads: the SSM parameters of the cluster, through `pod-role`.
 - Needs: `foundation/hetzner/management/bootstrap`.
+
+### foundation/hetzner/apps-01/network
+
+- Owns: the Hetzner firewall `cloudflare-ingress` in the project `apps-01`. Terraform ignores the rules of the firewall because `firewall-sync` writes them. See [firewall-sync.md](firewall-sync.md).
+- Reads: the Hetzner token, through `authmeta`.
+- Needs: `foundation/aws/platform`, for the deploy role that its `providers.tf` assumes.
 
 ### foundation/build/container-images
 
@@ -72,7 +78,7 @@ This is the order of dependency, not an enforced order. The state backend and `f
 
 1. `foundation/terraform-state-backend`. See Gotchas for the first run.
 2. `foundation/aws/platform`.
-3. `edge/zones`, `foundation/build/container-images` and `foundation/github/org`.
+3. `edge/zones`, `foundation/build/container-images`, `foundation/github/org` and `foundation/hetzner/apps-01/network`.
 4. `foundation/hetzner/management/bootstrap`.
 5. `foundation/hetzner/management/config` and `apps/billsplit`.
 
