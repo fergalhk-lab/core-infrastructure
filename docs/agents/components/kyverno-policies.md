@@ -13,7 +13,7 @@ Kyverno runs on all clusters. The `kyverno-policies` chart holds all Kyverno pol
 
 ## How it works
 
-`deployments/common/charts/kyverno.yaml` deploys Kyverno from its upstream chart. The file sets the chart version. Only the admission controller runs. The config disables the background controller, the cleanup controller and the reports controller.
+`deployments/common/charts/kyverno.yaml` deploys Kyverno from its upstream chart. The file sets the chart version. Of the controllers, only the admission controller runs. The config disables the background controller, the cleanup controller and the reports controller.
 
 `deployments/common/charts/kyverno-policies.yaml` deploys the local chart in `charts/kyverno-policies/`. The chart has no values. The config sets `namespace: kyverno` because the objects are cluster-scoped and the app needs an output directory. Both configs are in the `common` group, so every cluster gets both Applications.
 
@@ -48,3 +48,5 @@ Both policies have `failurePolicy: Fail` and no background evaluation. When the 
 - The mutation adds only absent fields. A replaced value could keep the ArgoCD Application `OutOfSync`, because the live value would differ from the value in Git.
 - ArgoCD can show an ACK object as `OutOfSync` when the mutation adds a field that the manifest in Git does not have. This is not checked until the first deploy.
 - The `kyverno apply` command of the Kyverno CLI can evaluate both policies offline. It logs "no schema" errors for the ACK kinds and still gives the right result.
+- The ACK controller adds and removes its finalizer with an update. The failure policy is `Fail` and there is one admission controller replica. That update fails while Kyverno is stopped or restarts. An ACK object in deletion then waits until Kyverno is back.
+- The Kyverno webhooks do not cover the namespaces that the chart excludes by default. These are `kube-system` and `kyverno`. An ACK object in one of them gets no defaults and no early error. AWS rejects the role.

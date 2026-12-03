@@ -20,10 +20,12 @@ data "aws_iam_policy_document" "k8s_workload_boundary" {
     resources = ["*"]
   }
 
+  # A role that trusts the account root could give administrator rights, so a role with the boundary cannot assume any role.
+  # A workload still gets its own role through sts:AssumeRoleWithWebIdentity, which is not denied.
   statement {
     effect    = "Deny"
     actions   = ["sts:AssumeRole"]
-    resources = values(module.meta.aws_deploy_role_arns)
+    resources = ["*"]
   }
 }
 
