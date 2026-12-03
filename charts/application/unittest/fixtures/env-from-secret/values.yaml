@@ -1,0 +1,27 @@
+services:
+  - name: web
+    image:
+      repository: reg/web
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    env:
+      - name: API_TOKEN
+        fromSecret:
+          name: provider-token
+          key: token
+cronJobs:
+  - name: job
+    image:
+      repository: reg/web
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    schedule: "0 * * * *"
+    env:
+      - name: API_TOKEN
+        fromSecret:
+          name: provider-token
+          key: token

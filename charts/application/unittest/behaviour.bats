@@ -115,6 +115,72 @@ YAML
   assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
 }
 
+@test "env with fromSecret and a second source fails" {
+  cat >"$OVERLAY" <<YAML
+services:
+  - name: web
+$(service_yaml)
+    env:
+      - {name: A, rawValue: x, fromSecret: {name: s, key: k}}
+YAML
+  assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
+}
+
+@test "fromSecret without key fails" {
+  cat >"$OVERLAY" <<YAML
+services:
+  - name: web
+$(service_yaml)
+    env:
+      - {name: A, fromSecret: {name: s}}
+YAML
+  assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
+}
+
+@test "fromSecret without name fails" {
+  cat >"$OVERLAY" <<YAML
+services:
+  - name: web
+$(service_yaml)
+    env:
+      - {name: A, fromSecret: {key: k}}
+YAML
+  assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
+}
+
+@test "fromSecret with an unknown key fails" {
+  cat >"$OVERLAY" <<YAML
+services:
+  - name: web
+$(service_yaml)
+    env:
+      - {name: A, fromSecret: {name: s, key: k, optional: true}}
+YAML
+  assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
+}
+
+@test "fromSecret with an empty name fails" {
+  cat >"$OVERLAY" <<YAML
+services:
+  - name: web
+$(service_yaml)
+    env:
+      - {name: A, fromSecret: {name: "", key: k}}
+YAML
+  assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
+}
+
+@test "fromSecret with an empty key fails" {
+  cat >"$OVERLAY" <<YAML
+services:
+  - name: web
+$(service_yaml)
+    env:
+      - {name: A, fromSecret: {name: s, key: ""}}
+YAML
+  assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
+}
+
 @test "ingress path with prefix and literal fails" {
   cat >"$OVERLAY" <<YAML
 services:

@@ -13,6 +13,7 @@ load helpers
 @test "snapshot: initjob-retries" { assert_fixture initjob-retries; }
 @test "snapshot: secret-symbols" { assert_fixture secret-symbols; }
 @test "snapshot: env-empty-raw-value" { assert_fixture env-empty-raw-value; }
+@test "snapshot: env-from-secret" { assert_fixture env-from-secret; }
 
 @test "each fixture directory has a snapshot test" {
   for dir in "$FIXTURES_DIR"/*/; do

@@ -140,11 +140,24 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["name"],
-        "oneOf": [{ "required": ["rawValue"] }, { "required": ["fromGeneratedSecret"] }],
+        "oneOf": [
+          { "required": ["rawValue"] },
+          { "required": ["fromGeneratedSecret"] },
+          { "required": ["fromSecret"] }
+        ],
         "properties": {
           "name": { "type": "string" },
           "rawValue": { "type": "string" },
-          "fromGeneratedSecret": { "type": "string", "minLength": 1 }
+          "fromGeneratedSecret": { "type": "string", "minLength": 1 },
+          "fromSecret": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "key"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "key": { "type": "string", "minLength": 1 }
+            }
+          }
         }
       }
     }

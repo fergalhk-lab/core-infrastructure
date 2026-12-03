@@ -11,7 +11,7 @@ The `application` chart accepts a `deployer` config file as its values and rende
 
 ## How it works
 
-**Values.** The values are the `Config` struct of `deployer` without `name`. The top-level keys are `generatedSecrets`, `services`, `initJobs` and `cronJobs`. The chart adds one key, `ingressClass`. Its default is in `charts/application/values.yaml`.
+**Values.** The values are the `Config` struct of `deployer` without `name`. The top-level keys are `generatedSecrets`, `services`, `initJobs` and `cronJobs`. The chart adds two things to the `deployer` config. The first is the key `ingressClass`. Its default is in `charts/application/values.yaml`. The second is the `fromSecret` source of an `env` entry. It names a Secret and a key of that Secret. The chart does not create the Secret and does not check that it exists.
 
 **Objects.** For the same input, the chart writes these objects.
 
@@ -26,11 +26,11 @@ The chart renders no Namespace. The [namespaces chart](namespaces-chart.md) owns
 
 **Templates.** Each file in `charts/application/templates/` loops over one list and calls helpers. `_helpers.tpl` holds each rule once, in a named template. The workload kinds share the container, the pod spec and the pod template.
 
-**Schema.** `values.schema.json` mirrors the `deployer` types. Every object has `additionalProperties: false`, except that the root also allows `global`. A wrong key, a wrong type, a missing required field, an `env` entry with two sources or none, and a `path` with both `prefix` and `literal` fail at render time.
+**Schema.** `values.schema.json` mirrors the `deployer` types. Every object has `additionalProperties: false`, except that the root also allows `global`. These inputs fail at render time. A wrong key fails. A wrong type fails. A missing required field fails. An `env` entry that does not have exactly one of its three sources fails. A `path` with both `prefix` and `literal` fails.
 
 **Name checks.** `templates/validate.yaml` calls the `application.validateNames` helper. It calls `fail` when two entries across `services`, `initJobs` and `cronJobs` share a name. It does the same for two `generatedSecrets` entries.
 
-**Moving from `deployer`.** No test checks compatibility with `deployer`. The chart has its own tests. A person who moves a `deployer` config to the chart must know these eight deliberate differences. At commit 59ed05b the chart output equalled the `deployer` output after normalisation, apart from differences 1 to 7. Difference 8 came later.
+**Moving from `deployer`.** No test checks compatibility with `deployer`. The chart has its own tests. A person who moves a `deployer` config to the chart must know these nine deliberate differences. At commit 59ed05b the chart output equalled the `deployer` output after normalisation, apart from differences 1 to 7. Difference 8 came later. Difference 9 came on 2026-12-03.
 
 1. The chart renders no Namespace.
 2. `app.kubernetes.io/managed-by` is `Helm`, not `deployer`.
@@ -40,11 +40,12 @@ The chart renders no Namespace. The [namespaces chart](namespaces-chart.md) owns
 6. Duplicate workload names fail, and so do duplicate generated secret names. `deployer` writes two objects with one name.
 7. Keys are case-sensitive. The chart accepts only the spelling of the JSON tag in `config.go`, for example `healthcheck` and `iamRoleARN`.
 8. The chart has no `name` value. The release name sets the `app.kubernetes.io/part-of` label. The schema rejects a config that sets `name`.
+9. The chart accepts `fromSecret` in an `env` entry, which `deployer` does not have. A config that uses it does not work in `deployer`.
 
 **Tests.** `charts/application/unittest/` holds BATS tests that the [harness](helm-unittest.md) runs.
 
-- `snapshot.bats` has one test for each of the 12 directories in `fixtures/`. Each fixture has `values.yaml` and `expected.yaml`. `expected.yaml` is the raw `helm template` output of the chart itself. The test renders `values.yaml` with the release name and the namespace both equal to the fixture directory name, and compares the text with `expected.yaml`. One more test checks that each fixture has a test.
-- `behaviour.bats` covers what fixtures cannot show: no Namespace, the release namespace on each object, the release name on the `part-of` label, a `name` value that fails, the `ingressClass` override, the name checks, unknown keys, the wrong letter case, the schema rules for `env` and `path`, and an explicit null in an entry.
+- `snapshot.bats` has one test for each of the 13 directories in `fixtures/`. Each fixture has `values.yaml` and `expected.yaml`. `expected.yaml` is the raw `helm template` output of the chart itself. The test renders `values.yaml` with the release name and the namespace both equal to the fixture directory name, and compares the text with `expected.yaml`. One more test checks that each fixture has a test.
+- `behaviour.bats` covers what fixtures cannot show. It tests that the chart renders no Namespace. It tests the release namespace on each object and the release name on the `part-of` label. It tests that a `name` value fails and that the `ingressClass` override works. It tests the name checks, unknown keys and the wrong letter case. It tests the schema rules for `env`, including the rules for `fromSecret`, and the schema rules for `path`. It tests an explicit null in an entry.
 - `helpers.bash` defines `assert_fixture <case>`. It calls `assert_snapshot` of the harness.
 
 To write the `expected.yaml` files again, run `util/helm-unittest/run-in-docker.sh --update-snapshots` from the root of the repository. Read the diff of each file before you commit it.
@@ -53,6 +54,7 @@ To write the `expected.yaml` files again, run `util/helm-unittest/run-in-docker.
 
 - [helm-unittest.md](helm-unittest.md) is the harness that runs the tests.
 - [render-chart.md](render-chart.md) renders a config that names this chart as a local source. The config `deployments/apps/charts/billsplit.yaml` uses the chart.
+- [firewall-sync.md](firewall-sync.md) is a second config that uses the chart. The config is `deployments/management/charts/firewall-sync.yaml`.
 - [namespaces-chart.md](namespaces-chart.md) creates the namespace of an application.
 - [../flows/rendered-manifests.md](../flows/rendered-manifests.md) explains how the output reaches the clusters.
 
@@ -65,7 +67,7 @@ To write the `expected.yaml` files again, run `util/helm-unittest/run-in-docker.
 - The first snapshots came from a commit at which the chart output equalled `deployer` output after normalisation. Evidence: commit 59ed05b, where the compatibility tests passed.
 - The owner approved the deliberate differences 1 to 4, 6 and 7, which the designer proposed. Evidence: statement from the user, 2026-12-01.
 - The chart has no `name` value. The release name replaces it, and the owner accepted that a `deployer` config needs this one edit. Evidence: statement from the user, 2026-12-01.
-- The chart adds no feature that `deployer` lacks, except `ingressClass`. Evidence: the application chart design specification of 2026-12-01 (not in git).
+- The chart can add features that `deployer` lacks. An earlier statement on this page said the opposite, and it was wrong. Evidence: statement from the user, 2026-12-03.
 - The chart is a local source and is not published to a chart repository. Evidence: the application chart design specification of 2026-12-01 (not in git).
 - The `fromGeneratedSecret` value need not name a `generatedSecrets` entry, because `deployer` does not check it. Evidence: the application chart design specification of 2026-12-01 (not in git). The specification marks this as a call by the designer.
 

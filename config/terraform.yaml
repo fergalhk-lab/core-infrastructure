@@ -4,6 +4,7 @@ modules:
   - edge/zones
   - foundation/hetzner/management/bootstrap
   - foundation/hetzner/management/config
+  - foundation/hetzner/apps-01/network
   - foundation/build/container-images
   - foundation/github/org
   - apps/billsplit
