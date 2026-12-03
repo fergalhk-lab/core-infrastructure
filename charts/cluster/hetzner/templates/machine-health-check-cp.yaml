@@ -1,22 +1,25 @@
-apiVersion: cluster.x-k8s.io/v1beta1
+apiVersion: cluster.x-k8s.io/v1beta2
 kind: MachineHealthCheck
 metadata:
   name: {{ .Release.Name }}-control-plane-unhealthy-5m
 spec:
+  checks:
+    nodeStartupTimeoutSeconds: 900
+    unhealthyNodeConditions:
+    - status: Unknown
+      timeoutSeconds: 180
+      type: Ready
+    - status: "False"
+      timeoutSeconds: 180
+      type: Ready
   clusterName: {{ .Release.Name }}
-  maxUnhealthy: 100%
-  nodeStartupTimeout: 15m
-  remediationTemplate:
-    apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
-    kind: HCloudRemediationTemplate
-    name: {{ .Release.Name }}-control-plane-remediation-request
+  remediation:
+    templateRef:
+      apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+      kind: HCloudRemediationTemplate
+      name: {{ .Release.Name }}-control-plane-remediation-request
+    triggerIf:
+      unhealthyLessThanOrEqualTo: 100%
   selector:
     matchLabels:
       cluster.x-k8s.io/control-plane: ""
-  unhealthyConditions:
-  - status: Unknown
-    timeout: 180s
-    type: Ready
-  - status: "False"
-    timeout: 180s
-    type: Ready

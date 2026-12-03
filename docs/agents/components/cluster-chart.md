@@ -11,13 +11,16 @@ The chart in `charts/cluster/hetzner/` describes one workload cluster on Hetzner
 
 ## How it works
 
-The chart creates these objects. The release name prefixes all object names.
+The chart creates these objects. The release name prefixes the names of all CAPI and CAPH objects.
 
+- A `Namespace` with the name of the release namespace.
 - A CAPI `Cluster` and a `HetznerCluster` with a load balancer for the control plane.
 - A `KubeadmControlPlane` with its `HCloudMachineTemplate`.
 - A worker `MachineDeployment` with its `KubeadmConfigTemplate` and machine template.
 - A `MachineHealthCheck` and an `HCloudRemediationTemplate` for the control plane and for the workers.
-- An ExternalSecret named `<release>-hetzner`. It writes a `Secret` with the same name. `hetznerSecretRef` in the `HetznerCluster` refers to that `Secret`. The ExternalSecret reads the Hetzner token from `apikeys/hetzner/<project>` in Secrets Manager. `hetznerProject` in `values.yaml` selects the project.
+- An ExternalSecret named `hetzner`. It writes a `Secret` named `hetzner`. `hetznerSecretRef` in the `HetznerCluster` refers to that `Secret`. The ExternalSecret reads the Hetzner token from `apikeys/hetzner/<project>` in Secrets Manager. `hetznerProject` in `values.yaml` selects the project. A comment in `secret-hetzner.yaml` says that the `Secret` is copied into the workload cluster. The Hetzner cloud controller manager there uses this name.
+
+The CAPI objects use API version `v1beta2`. These are the `Cluster`, the `MachineDeployment`, the two `MachineHealthCheck` objects, the `KubeadmControlPlane` and the `KubeadmConfigTemplate`. The CAPH objects use `infrastructure.cluster.x-k8s.io/v1beta1`, because the CAPH CRDs serve only `v1beta1`. These are the `HetznerCluster`, the two `HCloudMachineTemplate` objects and the two `HCloudRemediationTemplate` objects. A `v1beta2` ref to a CAPH object has `apiGroup`, `kind` and `name`, and no version. The `MachineHealthCheck` remediation ref is the exception. It keeps `apiVersion`.
 
 The Kubernetes version, the replica counts and the machine types are values. The kubeadm templates install containerd, runc and the kubelet in `preKubeadmCommands`.
 
@@ -37,6 +40,7 @@ The CRDs come from the CAPI providers that the `cluster-api-operator` chart inst
 - Two releases must be able to be in one namespace. For this reason, all object names include the release name. Evidence: statement from the user, 2026-12-03.
 - Commit 7dd64f9 removed the consumer, `cluster-test.yaml`. Its message is "rm cluster" and gives no reason.
 - Commit 969ddf4 created the chart and `cluster-test.yaml` together. Its subject is "deploy hetzner cluster via cluster api (#56)".
+- The CAPI objects moved from `v1beta1` to `v1beta2` to remove a persistent Argo CD diff. The `v1beta1` form and the values that the server normalizes caused the diff. Evidence: statement from the user, 2026-12-03.
 - Unknown. Why the control plane and workers use `ubuntu-24.04` and not the Packer image of [../flows/server-images.md](../flows/server-images.md).
 - Unknown. Why the kubeadm templates repeat the same files and kubelet arguments.
 
@@ -44,5 +48,9 @@ The CRDs come from the CAPI providers that the `cluster-api-operator` chart inst
 
 - The SSH key name in `values.yaml` must exist in the Hetzner project.
 - Control plane and worker kubelet arguments differ in `max-pods`. Check both templates when you change one.
-- `hcloudNetwork` is disabled and the control plane endpoint host is empty. The provider fills the host.
+- `hcloudNetwork` is disabled and the control plane endpoint host is empty. The provider fills the host. Argo CD ignores this field, so a sync does not write `""` back. See the `HetznerCluster` entry in `deployments/management/charts/argocd.yaml` and the `RespectIgnoreDifferences=true` sync option in `util/render-deployments/appset/appset.go`.
+- Write each value in the form that the API server returns, or Argo CD shows a diff. Durations take the normalized form, for example `3m0s` and not `180s`. Health check timeouts are integer seconds. `extraArgs` and `kubeletExtraArgs` are lists of `name` and `value`.
+- `kubernetes.version` in `values.yaml` has no `v` prefix. The templates add the prefix to the `version` fields. The `preKubeadmCommands` use the value without the prefix.
+- A change to the `KubeadmControlPlane` spec or to the `MachineDeployment` template replaces machines. Before you merge such a change, run a server-side `kubectl diff` of the rendered chart against the management cluster. Give the namespace with `-n`, because the rendered objects have no namespace.
+- The ExternalSecret and its `Secret` have the fixed name `hetzner`. Two releases in one namespace collide on these objects.
 - The ExternalSecret needs the `aws-secrets-manager` ClusterSecretStore in the same cluster.
