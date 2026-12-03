@@ -1,0 +1,52 @@
+name: kyverno
+chart:
+  source: https://kyverno.github.io/kyverno/
+  name: kyverno
+  version: 3.10.0
+values:
+  admissionController:
+    replicas: 1
+    container:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 256Mi
+    initContainer:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 64Mi
+  backgroundController:
+    enabled: false
+  cleanupController:
+    enabled: false
+  reportsController:
+    enabled: false
+  crds:
+    migration:
+      podResources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 64Mi
+  # Covers the kyverno-rm-webhooks and kyverno-scale-to-zero Jobs.
+  webhooksCleanup:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 64Mi
+  upgrade:
+    legacyPolicyCheck:
+      podResources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 64Mi

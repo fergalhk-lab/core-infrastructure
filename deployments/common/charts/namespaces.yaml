@@ -17,3 +17,4 @@ values:
     - name: external-secrets
     - name: flannel
     - name: kube-prometheus-stack
+    - name: kyverno
