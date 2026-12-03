@@ -26,6 +26,7 @@ type Config struct {
 	Namespace    string           `json:"namespace"` // defaults to Name. It sets the Helm namespace and the output directory.
 	// SyncOptions sets the sync policy of the Application. Only render-deployments reads it.
 	// SyncOptions.Prune sets syncPolicy.automated.prune of the Application.
+	// SyncOptions.RespectIgnoreDifferences adds the sync option RespectIgnoreDifferences=true.
 	SyncOptions SyncOptions `json:"syncOptions"`
 	// ConfigDir is the directory containing the config file; set by ParseConfig.
 	ConfigDir string `json:"-"`
@@ -33,6 +34,9 @@ type Config struct {
 
 type SyncOptions struct {
 	Prune *bool `json:"prune"`
+	// RespectIgnoreDifferences makes a sync keep the live value of each field that an ignoreDifferences rule names.
+	// For an array path, the sync keeps the complete live array. For this reason it is off by default.
+	RespectIgnoreDifferences *bool `json:"respectIgnoreDifferences"`
 }
 
 // GetPrune returns SyncOptions.Prune, or true when it is nil.
@@ -41,6 +45,14 @@ func (c *Config) GetPrune() bool {
 		return true
 	}
 	return *c.SyncOptions.Prune
+}
+
+// GetRespectIgnoreDifferences returns SyncOptions.RespectIgnoreDifferences, or false when it is nil.
+func (c *Config) GetRespectIgnoreDifferences() bool {
+	if c.SyncOptions.RespectIgnoreDifferences == nil {
+		return false
+	}
+	return *c.SyncOptions.RespectIgnoreDifferences
 }
 
 type ChartConfig struct {

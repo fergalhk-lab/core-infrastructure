@@ -77,7 +77,12 @@ func renderApp(cfgPath, outputDir string, g meta.Group, renderChart ChartFunc, s
 		return err
 	}
 
-	appSetYAML, err := appset.Marshal(g, appset.App{Name: app, Namespace: namespace, Prune: cfg.GetPrune()})
+	appSetYAML, err := appset.Marshal(g, appset.App{
+		Name:                     app,
+		Namespace:                namespace,
+		Prune:                    cfg.GetPrune(),
+		RespectIgnoreDifferences: cfg.GetRespectIgnoreDifferences(),
+	})
 	if err != nil {
 		return fmt.Errorf("building ApplicationSet: %w", err)
 	}

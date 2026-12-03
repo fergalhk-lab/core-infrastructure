@@ -23,6 +23,7 @@ sources:
 | `values` | no | Helm values. An absent key becomes an empty map. |
 | `extraObjects` | no | A list of Kubernetes objects to append to the output. |
 | `syncOptions.prune` | no | A boolean. It defaults to `true`. `false` stops ArgoCD from automatically deleting objects that leave the chart output. `render-chart` ignores this field. `render-deployments` reads it with `GetPrune()`. |
+| `syncOptions.respectIgnoreDifferences` | no | A boolean. It defaults to `false`. `true` adds the sync option `RespectIgnoreDifferences=true` to the Application. `render-chart` ignores this field. `render-deployments` reads it with `GetRespectIgnoreDifferences()`. |
 
 **Parse rules.** `ParseConfig` rejects a file in these cases:
 

@@ -69,6 +69,7 @@ The app is deployed to the namespace in `namespace`, which defaults to `name`. T
 | `values` | Helm values. |
 | `extraObjects` | A list of extra Kubernetes objects. The renderer appends them after the chart output. |
 | `syncOptions.prune` | Optional boolean. Defaults to `true`. `false` stops ArgoCD from automatically deleting objects that leave the chart output. |
+| `syncOptions.respectIgnoreDifferences` | Optional boolean. Defaults to `false`. `true` adds the sync option `RespectIgnoreDifferences=true`. A sync then keeps the live value of each field that an `ignoreDifferences` rule names. |
 
 Example:
 

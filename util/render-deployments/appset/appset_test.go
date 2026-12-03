@@ -75,7 +75,7 @@ func TestBuild_Policies(t *testing.T) {
 
 	sp := spec["template"].(map[string]any)["spec"].(map[string]any)["syncPolicy"].(map[string]any)
 	assert.Equal(t, map[string]any{"prune": true, "selfHeal": true}, sp["automated"])
-	assert.Equal(t, []any{"ServerSideApply=true", "RespectIgnoreDifferences=true"}, sp["syncOptions"])
+	assert.Equal(t, []any{"ServerSideApply=true"}, sp["syncOptions"])
 	assert.Equal(t, map[string]any{
 		"limit":   float64(5),
 		"backoff": map[string]any{"duration": "30s", "factor": float64(2), "maxDuration": "5m"},
@@ -88,4 +88,12 @@ func TestBuild_PruneFalse(t *testing.T) {
 	doc := render(t, edgeGroup(), a)
 	sp := doc["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)["syncPolicy"].(map[string]any)
 	assert.Equal(t, map[string]any{"prune": false, "selfHeal": true}, sp["automated"])
+}
+
+func TestBuild_RespectIgnoreDifferences(t *testing.T) {
+	a := app
+	a.RespectIgnoreDifferences = true
+	doc := render(t, edgeGroup(), a)
+	sp := doc["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)["syncPolicy"].(map[string]any)
+	assert.Equal(t, []any{"ServerSideApply=true", "RespectIgnoreDifferences=true"}, sp["syncOptions"])
 }

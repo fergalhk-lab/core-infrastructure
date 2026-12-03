@@ -14,6 +14,8 @@ type App struct {
 	Name      string // chart config file name without .yaml
 	Namespace string
 	Prune     bool
+	// RespectIgnoreDifferences adds the sync option RespectIgnoreDifferences=true.
+	RespectIgnoreDifferences bool
 }
 
 // Name returns the ApplicationSet name: g.Name + "-" + app.
@@ -25,6 +27,12 @@ func Name(g meta.Group, app string) string {
 // The ApplicationSet creates one Application for each cluster that g selects.
 // The {{ }} strings are ArgoCD templates. They are kept as literal text.
 func Build(g meta.Group, a App) map[string]any {
+	syncOptions := []any{"ServerSideApply=true"}
+	// RespectIgnoreDifferences makes a sync keep the live value of each field that an ignoreDifferences rule names.
+	// For an array path, the sync keeps the complete live array. For this reason it is off by default.
+	if a.RespectIgnoreDifferences {
+		syncOptions = append(syncOptions, "RespectIgnoreDifferences=true")
+	}
 	return map[string]any{
 		"apiVersion": "argoproj.io/v1alpha1",
 		"kind":       "ApplicationSet",
@@ -65,9 +73,7 @@ func Build(g meta.Group, a App) map[string]any {
 							"prune":    a.Prune,
 							"selfHeal": true,
 						},
-						// This option stops a sync from writing fields that an ignoreDifferences rule names.
-						// An example is the HetznerCluster host that the provider fills.
-						"syncOptions": []any{"ServerSideApply=true", "RespectIgnoreDifferences=true"},
+						"syncOptions": syncOptions,
 						// An app can sync before the namespaces Application creates its namespace.
 						// The retry gives the namespace time to appear.
 						"retry": map[string]any{

@@ -213,6 +213,21 @@ func TestGetPrune(t *testing.T) {
 	}
 }
 
+func TestGetRespectIgnoreDifferences(t *testing.T) {
+	base := "name: my-release\nchart:\n  source: ./local\n"
+	cases := map[string]bool{
+		"":                  false,
+		"syncOptions: {}\n": false,
+		"syncOptions:\n  respectIgnoreDifferences: true\n":  true,
+		"syncOptions:\n  respectIgnoreDifferences: false\n": false,
+	}
+	for extra, want := range cases {
+		cfg, err := config.ParseConfig(writeConfig(t, "my-release.yaml", base+extra))
+		require.NoError(t, err)
+		assert.Equal(t, want, cfg.GetRespectIgnoreDifferences(), "config: %q", extra)
+	}
+}
+
 func TestParseConfig_OCIChart(t *testing.T) {
 	path := writeConfig(t, "my-release.yaml", `
 name: my-release
