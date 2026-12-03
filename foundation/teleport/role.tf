@@ -77,5 +77,12 @@ module "teleport_role" {
   cluster_name         = "management"
   namespace            = "teleport"
   service_account_name = "teleport-cluster"
-  policy_document      = data.aws_iam_policy_document.teleport.json
+}
+
+# The policy names the ARNs of resources that this module creates.
+# The pod-role module sets a count from its policy_document input, so that input must be known at plan time.
+resource "aws_iam_role_policy" "teleport" {
+  name   = "teleport"
+  role   = module.teleport_role.role_name
+  policy = data.aws_iam_policy_document.teleport.json
 }
