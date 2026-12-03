@@ -66,6 +66,7 @@ The app is deployed to the namespace in `namespace`, which defaults to `name`. T
 | `chart.version` | The chart version. Required for a repo URL. |
 | `values` | Helm values. |
 | `extraObjects` | A list of extra Kubernetes objects. The renderer appends them after the chart output. |
+| `syncOptions.prune` | Optional boolean. Defaults to `true`. `false` stops ArgoCD from automatically deleting objects that leave the chart output. |
 
 Example:
 

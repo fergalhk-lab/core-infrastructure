@@ -24,8 +24,23 @@ type Config struct {
 	Values       map[string]any   `json:"values"`
 	ExtraObjects []map[string]any `json:"extraObjects"`
 	Namespace    string           `json:"namespace"` // defaults to Name. It sets the Helm namespace and the output directory.
+	// SyncOptions sets the sync policy of the Application. Only render-deployments reads it.
+	// SyncOptions.Prune sets syncPolicy.automated.prune of the Application.
+	SyncOptions SyncOptions `json:"syncOptions"`
 	// ConfigDir is the directory containing the config file; set by ParseConfig.
 	ConfigDir string `json:"-"`
+}
+
+type SyncOptions struct {
+	Prune *bool `json:"prune"`
+}
+
+// GetPrune returns SyncOptions.Prune, or true when it is nil.
+func (c *Config) GetPrune() bool {
+	if c.SyncOptions.Prune == nil {
+		return true
+	}
+	return *c.SyncOptions.Prune
 }
 
 type ChartConfig struct {

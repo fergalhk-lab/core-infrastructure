@@ -22,6 +22,7 @@ sources:
 | `chart.name` | no | The chart name in the repository. It defaults to `name`. |
 | `values` | no | Helm values. An absent key becomes an empty map. |
 | `extraObjects` | no | A list of Kubernetes objects to append to the output. |
+| `syncOptions.prune` | no | A boolean. It defaults to `true`. `false` stops ArgoCD from automatically deleting objects that leave the chart output. `render-chart` ignores this field. `render-deployments` reads it with `GetPrune()`. |
 
 **Parse rules.** `ParseConfig` rejects a file in these cases:
 
@@ -56,6 +57,7 @@ The renderer does not create a Namespace. `render-deployments` does not create o
 - Local chart sources let a config deploy a chart from this repository. Evidence: commit 0de4e89 added them and says how they resolve. It gives no reason. Commits 969ddf4 and 499ec45 added the first configs that use a local source.
 - `renderer.Render` takes an `io.Writer` so that `render-deployments` can write each chart to a buffer. Evidence: selector-based deployments design specification of 2026-11-28 (not in git), and commit 486dea2.
 - `util/render-chart/main.go` stays because it renders one config and is not specific to the old layout. Evidence: legacy migration design specification of 2026-11-28 (not in git).
+- The key is `syncOptions.prune`. Its type is `*bool` and its default is `true`. Evidence: statement from the user, 2026-12-03.
 - Unknown. Why the file name must equal `name`. Commit 00462b6 ("initial") added the check.
 - Unknown. Why `--include-crds` is always on.
 
