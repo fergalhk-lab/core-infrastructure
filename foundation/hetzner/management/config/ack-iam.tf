@@ -5,12 +5,17 @@ data "aws_iam_policy_document" "k8s_workload_boundary" {
     resources = ["*"]
   }
 
+  # IAM Identity Center can give administrator access without an iam: call.
+  # The boundary denies it too.
   statement {
     effect = "Deny"
     actions = [
       "iam:*",
       "organizations:*",
       "account:*",
+      "sso:*",
+      "sso-directory:*",
+      "identitystore:*",
     ]
     resources = ["*"]
   }
