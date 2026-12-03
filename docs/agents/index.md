@@ -33,6 +33,7 @@ A component is a part that has one home in the tree.
 - [components/cluster-chart.md](components/cluster-chart.md): the Helm chart in `charts/cluster/hetzner/` that describes a cluster.
 - [components/capi-argocd-bootstrapper.md](components/capi-argocd-bootstrapper.md): the Helm chart in `charts/capi-argocd-bootstrapper/` that watches CAPI kubeconfig secrets and creates ArgoCD cluster secrets.
 - [components/kyverno-policies.md](components/kyverno-policies.md): the Helm chart in `charts/kyverno-policies/` that holds all Kyverno policies, and the Kyverno deployment in `deployments/common/charts/kyverno.yaml`.
+- [components/k8s-config-chart.md](components/k8s-config-chart.md): the Helm chart in `charts/k8s-config/` that holds cluster-wide config, such as the RBAC that lets kubelets request ECR pull tokens, and its config in `deployments/common/charts/k8s-config.yaml`.
 - [components/namespaces-chart.md](components/namespaces-chart.md): the Helm chart in `charts/namespaces/` that creates every Namespace, and the list in `deployments/common/charts/namespaces.yaml`.
 - [components/application-chart.md](components/application-chart.md): the Helm chart in `charts/application/` that renders the output of the `deployer` tool from a `deployer` config, and its tests.
 - [components/helm-unittest.md](components/helm-unittest.md): the generic BATS harness in `util/helm-unittest/` that tests each chart with a `unittest/` directory, and its workflow.

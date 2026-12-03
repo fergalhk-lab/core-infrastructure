@@ -1,0 +1,26 @@
+# The kubelet ECR credential provider requests a pod-bound token with the
+# audience sts.amazonaws.com before each pull. The NodeRestriction admission
+# plugin rejects that request unless the pod has a volume with that audience,
+# or RBAC grants the node this verb on the audience. This role grants it for
+# every ServiceAccount, so pods without an AWS token volume can pull from ECR.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubelet-sts-token-audience
+rules:
+  - apiGroups: [""]
+    resources: ["sts.amazonaws.com"]
+    verbs: ["request-serviceaccounts-token-audience"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kubelet-sts-token-audience
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kubelet-sts-token-audience
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: system:nodes
