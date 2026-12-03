@@ -47,6 +47,14 @@ values:
       limits:
         memory: 256Mi
 
+    sidecar:
+      resources:
+        requests:
+          cpu: 5m
+          memory: 128Mi
+        limits:
+          memory: 128Mi
+
   # AlertManager disabled — no alerting configured yet.
   alertmanager:
     enabled: false
@@ -98,6 +106,21 @@ values:
         memory: 64Mi
       limits:
         memory: 64Mi
+    admissionWebhooks:
+      patch:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 64Mi
+    prometheusConfigReloader:
+      resources:
+        requests:
+          cpu: 5m
+          memory: 32Mi
+        limits:
+          memory: 32Mi
 
 extraObjects:
   - apiVersion: generators.external-secrets.io/v1alpha1
