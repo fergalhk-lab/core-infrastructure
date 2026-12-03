@@ -1,0 +1,17 @@
+apiVersion: resources.teleport.dev/v1
+kind: TeleportRoleV7
+metadata:
+  name: kube-admin
+  namespace: {{ .Release.Namespace }}
+spec:
+  allow:
+    kubernetes_groups:
+      - system:masters
+    kubernetes_labels:
+      "*": "*"
+    kubernetes_resources:
+      - kind: "*"
+        namespace: "*"
+        name: "*"
+        verbs:
+          - "*"

@@ -1,6 +1,8 @@
 ---
 sources:
   - deployments/management/charts/teleport-cluster.yaml
+  - deployments/management/charts/teleport-config.yaml
+  - charts/teleport-config/
   - foundation/teleport/
 ---
 
@@ -8,7 +10,7 @@ sources:
 
 ## Purpose
 
-Teleport gives the owner access to the management cluster. The owner logs in with GitHub and runs `kubectl` through Teleport. This page covers the chart config that deploys Teleport and the Terraform module that creates its AWS resources.
+Teleport gives the owner access to the management cluster. The owner logs in with GitHub and runs `kubectl` through Teleport. This page covers the chart config that deploys Teleport, the chart `teleport-config` that holds its runtime configuration, and the Terraform module that creates its AWS resources.
 
 ## How it works
 
@@ -27,7 +29,7 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 
 **Certificate.** cert-manager issues the certificate. The Issuer `letsencrypt` in `extraObjects` uses the ACME DNS-01 solver with Cloudflare. An ExternalSecret reads the Cloudflare token from `apikeys/cloudflare/main`. The chart asks for the cluster name and the wildcard name below it. A wildcard name needs DNS-01.
 
-**Login.** The chart operator is on. It reads custom resources in `extraObjects` and writes them to Teleport.
+**Login.** The chart operator is on. It reads the custom resources that the `teleport-config` chart deploys to the same namespace. It writes them to Teleport.
 
 - `TeleportGithubConnector` `github` sends the user to the GitHub OAuth app. The connector maps the GitHub team `admins` of the organization to four roles. Terraform creates the team in `foundation/github/org/teams.tf`.
 - `TeleportRoleV7` `kube-admin` gives the Kubernetes group `system:masters` on all clusters that Teleport knows.
@@ -36,7 +38,7 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 
 **Manual steps.** Two steps are not in code.
 
-1. Create the GitHub OAuth app. Its callback URL is in the connector in the chart config. The connector holds the client ID, which is not a secret.
+1. Create the GitHub OAuth app. Its callback URL is in the connector in `charts/teleport-config/templates/github-connector.yaml`. The connector holds the client ID, which is not a secret.
 2. Put the secret `apikeys/github-oauth/teleport` in AWS Secrets Manager. The property is `client_secret`.
 
 ## Relationships
@@ -47,6 +49,7 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 - [../flows/auth-and-identity.md](../flows/auth-and-identity.md) describes the role pattern and the readers of `apikeys/`.
 - [namespaces-chart.md](namespaces-chart.md) creates the namespace `teleport`.
 - [../flows/rendered-manifests.md](../flows/rendered-manifests.md) explains how the config reaches the cluster.
+- [render-deployments.md](render-deployments.md) describes the sync retry of the generated ApplicationSets.
 
 ## Intent
 
@@ -54,6 +57,7 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 - Teleport has a dedicated port, because the `cloudflare-ingress` firewall will limit port 443 to Cloudflare and a Hetzner Load Balancer costs too much. Evidence: statement from the user, 2026-12-03.
 - Teleport uses DynamoDB and S3 and no PersistentVolume. Evidence: statement from the user, 2026-12-03.
 - Terraform owns the AWS resources. Evidence: statement from the user, 2026-12-03.
+- The runtime configuration is in a separate chart with literal templates and no values, to keep it simple. Evidence: statement from the user, 2026-12-03.
 - GitHub login is limited to the team `admins`. Evidence: statement from the user, 2026-12-03.
 - cert-manager issues the certificate, because the built-in ACME client keeps the certificate in the data directory, and the chart gives the proxy pod an `emptyDir` for that directory. Evidence: design specification of 2026-12-03 (not in git), a call by the designer.
 - The validation Jobs are off, because ArgoCD runs them as hooks before each sync and a failed hook stops the sync. Evidence: final review of 2026-12-03, a call by the designer, not a decision by the owner.
@@ -63,7 +67,9 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 - The role ARN in the chart config is a literal. It follows the default name of `pod-role`. Change it with the namespace, the service account or the cluster short name.
 - `clusterName` cannot change after the first start.
 - The GitHub OAuth app and its secret are not in Terraform.
-- The port is in four places that must agree: `publicAddr`, the public Service, the firewall rule and the OAuth callback URL.
+- The port is in four places that must agree: `publicAddr`, the public Service, the firewall rule and the OAuth callback URL. The callback URL is in the `teleport-config` chart.
+- The `teleport-config` Application can sync before the `teleport-cluster` Application installs the CRDs. The sync retry of the ApplicationSet covers this. See [render-deployments.md](render-deployments.md).
+- The chart config `teleport-config.yaml` must keep `namespace: teleport`, because the operator reads only the objects in its own namespace.
 - The proxy init container `wait-auth-update` has resources that the chart template fixes, including a CPU limit. The chart has no value key for them. [../flows/rendered-manifests.md](../flows/rendered-manifests.md) records this as an accepted exception.
 - The config sets `validateConfigOnDeploy` to false, so no Job validates the Teleport configuration before a rollout. A bad configuration shows as a failed rollout of the auth or proxy Deployment.
 - The cluster state table has deletion protection. A delete needs a first apply that turns the protection off.

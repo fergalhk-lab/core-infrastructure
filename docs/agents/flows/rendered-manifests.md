@@ -54,7 +54,7 @@ ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart c
 - [../components/render-deployments.md](../components/render-deployments.md) is the program that the workflow runs.
 - [../components/render-chart.md](../components/render-chart.md) describes the chart config syntax and the renderer library.
 - [cluster-bootstrap.md](cluster-bootstrap.md) explains how the first ArgoCD install loads `application-deployments.yaml`.
-- [../components/capi-argocd-bootstrapper.md](../components/capi-argocd-bootstrapper.md), [../components/cluster-chart.md](../components/cluster-chart.md), [../components/application-chart.md](../components/application-chart.md) and [../components/kyverno-policies.md](../components/kyverno-policies.md) are local charts that a config in `deployments/` can name as its source.
+- [../components/capi-argocd-bootstrapper.md](../components/capi-argocd-bootstrapper.md), [../components/cluster-chart.md](../components/cluster-chart.md), [../components/application-chart.md](../components/application-chart.md), [../components/kyverno-policies.md](../components/kyverno-policies.md) and [../components/teleport.md](../components/teleport.md) are local charts that a config in `deployments/` can name as its source.
 - [../components/go-utilities.md](../components/go-utilities.md) covers the Go module that holds the render programs.
 - [../components/terraform-modules.md](../components/terraform-modules.md) describes `foundation/github/org`, which creates the webhook.
 - [auth-and-identity.md](auth-and-identity.md) covers the AWS role that the GitHub App token action assumes.

@@ -1,0 +1,5 @@
+name: teleport-config
+# The Teleport operator reads only the objects in its own namespace.
+namespace: teleport
+chart:
+  source: ../../../charts/teleport-config
