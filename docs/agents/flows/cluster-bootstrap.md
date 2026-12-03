@@ -76,4 +76,5 @@ The render command for step 1 is the "Render locally" command in [../../../deplo
 - The `cluster-bootstrap/` directory holds only two files. Any new file there is synced into the `argocd` namespace.
 - The server name and the issuer name are in `locals.management_k8s`. Changing them changes the user data, the DNS records and the OIDC provider.
 - `deployments/` is the only path that the pipeline renders on `main`. See [rendered-manifests.md](rendered-manifests.md).
+- The operator creates the provider Deployments at run time. The rendered output of the chart does not contain them. The `deployment.containers` block of each provider entry in `cluster-api-operator.yaml` sets their resources. The operator replaces the whole `resources` block of the container `manager` with the override. It does not merge the override with the provider defaults. Evidence: `customizeContainer` in `internal/controller/component_customizer.go` of `cluster-api-operator` v0.26.0.
 - The ApplicationSets of a group use the label on the `cluster-local` Secret. Removing or renaming the label stops the `management` group from deploying.

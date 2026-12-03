@@ -71,6 +71,8 @@ ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart c
 - Unknown. Why manifests go to a second repository and not to this one.
 - Unknown. Why `preserveResourcesOnDeletion` is true. The specification gives the effect only.
 - The manual cutover of commit d8635f1 is complete. The user deleted the old ApplicationSet and the `legacy/` directory in `k8s-deployments` by hand. Evidence: statement from the user, 2026-11-28.
+- Each pod that `deployments/` puts in a cluster must have a CPU request, a memory request and a memory limit. Evidence: statement from the user, 2026-12-03.
+- The `flannel` init containers `install-cni-plugin` and `install-cni` are an accepted exception, because the chart has no value key for their resources. Evidence: statement from the user, 2026-12-03.
 
 ## Gotchas
 
