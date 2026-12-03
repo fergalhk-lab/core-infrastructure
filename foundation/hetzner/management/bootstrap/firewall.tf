@@ -9,7 +9,7 @@ resource "hcloud_firewall" "cloudflare_ingress" {
 
 # Users connect directly to Teleport on this port.
 # firewall-sync removes other rules from cloudflare-ingress, so this firewall holds the rule.
-# Attach this firewall and cloudflare-ingress to the server in the same change.
+# Keep this firewall and cloudflare-ingress attached to the server together. See firewall_ids in k8s.tf.
 resource "hcloud_firewall" "teleport_ingress" {
   name = "teleport-ingress"
 

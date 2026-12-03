@@ -79,7 +79,7 @@ values:
         memory: 256Mi
 extraObjects:
   # The chart Service has a fixed port 443. Traefik owns port 443 on the server.
-  # A firewall will limit port 443 to Cloudflare. This Service exposes port 3080 instead.
+  # A firewall limits port 443 to Cloudflare. This Service exposes port 3080 instead.
   - apiVersion: v1
     kind: Service
     metadata:

@@ -19,7 +19,7 @@ This page follows the management cluster from nothing to a cluster that manages 
 
 1. `network.tf` and `ssh.tf` create the Hetzner network and the SSH keys.
 2. `k8s.tf` creates the server. The image is a snapshot found by the label `instance=k3s` and the version in `locals.management_k8s.image_version`. [server-images.md](server-images.md) explains how the image is built.
-3. The server has the `cloudflare-ingress` and `teleport-ingress` firewalls. Public inbound traffic is permitted only on TCP 443 from Cloudflare IPs and on TCP 3080 from any IP. Egress is not restricted.
+3. The server has the `cloudflare-ingress` and `teleport-ingress` firewalls. Public inbound traffic is permitted only on TCP 443 from Cloudflare IPs and on TCP 3080 from any IP. Egress is not restricted. See `firewall.tf` and `deployments/management/charts/firewall-sync.yaml`.
 4. The `user_data` runs `/root/bootstrap-k3s.sh` with three arguments. They are the API hostname, the issuer hostname and the ARN of the ECR pull role.
 5. The script writes the ECR credential provider config and then installs k3s. It waits for the API. It applies `oidc-anonymous-access.yaml` so that AWS can read the OIDC discovery endpoints. That manifest also creates a Traefik IngressRoute for the issuer hostname.
 6. `k8s.tf` creates two Cloudflare records. They are the API server record and the Teleport record. `k8s-aws-oidc.tf` creates the issuer record and the IAM OIDC provider. See [auth-and-identity.md](auth-and-identity.md).
@@ -69,7 +69,7 @@ The render command for step 1 is the "Render locally" command in [../../../deplo
 - Teleport uses a dedicated port because the `cloudflare-ingress` firewall limits port 443 to Cloudflare. A Hetzner Load Balancer costs too much. The rule for the port is in `foundation/hetzner/management/bootstrap/firewall.tf`. Evidence: statement from the user, 2026-12-03.
 - Ports 22, 80 and 6443 are closed to the internet. Teleport is the only remote access path. Evidence: statement from the user, 2026-12-03.
 - Unknown. Why the server ignores image changes.
-- Unknown. Why the user closed ports 22 and 6443.
+- Unknown. Why the user closed ports 22, 80 and 6443.
 - Unknown. Why the `cluster-bootstrap` Application sets `prune: false` while the `deployments` Application sets `prune: true`.
 - Unknown. How the management cluster is rebuilt after a failure.
 - Unknown. Whether the render command in the manual steps is the one the user uses now.
@@ -83,4 +83,5 @@ The render command for step 1 is the "Render locally" command in [../../../deplo
 - `deployments/` is the only path that the pipeline renders on `main`. See [rendered-manifests.md](rendered-manifests.md).
 - The operator creates the provider Deployments at run time. The rendered output of the chart does not contain them. The `deployment.containers` block of each provider entry in `cluster-api-operator.yaml` sets their resources. The operator replaces the whole `resources` block of the container `manager` with the override. It does not merge the override with the provider defaults. Evidence: `customizeContainer` in `internal/controller/component_customizer.go` of `cluster-api-operator` v0.26.0.
 - The ApplicationSets of a group use the label on the `cluster-local` Secret. Removing or renaming the label stops the `management` group from deploying.
-- SSH and the direct API endpoint `k8s.management.fergal.website` do not answer from the internet. If Teleport fails, use the Hetzner console or remove `firewall_ids` through the pipeline.
+- SSH and the API server record (`apiserver_endpoint` in `k8s.tf`) do not answer from the internet. If Teleport fails, use the Hetzner console or remove `firewall_ids` through the pipeline. The server has SSH keys only and no root password. The Hetzner web console therefore needs a root password reset or rescue mode first.
+- `firewall-sync` fills `cloudflare-ingress`. It needs its ECR image and its `HCLOUD_TOKEN` from External Secrets. Both need AWS to read the OIDC issuer through Cloudflare on port 443. If `cloudflare-ingress` has no inbound rules while attached, port 443 is closed. AWS cannot read the issuer. `firewall-sync` cannot run to open it. Before an apply that attaches `cloudflare-ingress`, for example a rebuild, check in the Hetzner console that the firewall has the Cloudflare rules. To recover, remove `firewall_ids` through the pipeline.
