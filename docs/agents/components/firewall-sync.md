@@ -9,7 +9,7 @@ sources:
 
 ## Purpose
 
-Two hourly CronJobs run in the management cluster. They keep the inbound rules of one Hetzner firewall in each project equal to the Cloudflare IP ranges on one TCP port. The config `deployments/management/charts/firewall-sync.yaml` sets the port and the schedule. The program is `firewall-sync/` in `github.com/fergalhk-lab/apps`.
+Two CronJobs run in the management cluster. They keep the inbound rules of one Hetzner firewall in each project equal to the Cloudflare IP ranges on one TCP port. The config `deployments/management/charts/firewall-sync.yaml` sets the port and the schedule. The program is `firewall-sync/` in `github.com/fergalhk-lab/apps`.
 
 ## How it works
 
@@ -30,13 +30,14 @@ The `sync` mode makes the program the owner of all inbound rules of the firewall
 
 - Terraform creates the firewalls. Evidence: statement from the user, 2026-12-03.
 - The firewalls are attached to no server and have no label selector. A later change attaches them. Evidence: statement from the user, 2026-12-03.
-- The CronJobs use the `application` chart with a new `env` source. Evidence: statement from the user, 2026-12-03.
+- The CronJobs use the `application` chart with the `fromSecret` env source. Evidence: statement from the user, 2026-12-03.
 - Both CronJobs have the same schedule. Evidence: statement from the user, 2026-12-03.
 - Unknown. Why the firewalls must admit only Cloudflare. The user gave no reason.
 
 ## Gotchas
 
-- Do not add a rule for another purpose to these firewalls, by hand or in Terraform. The next run removes it. Put such a rule in a second firewall.
+- Do not add a rule for another purpose to these firewalls, by hand or in Terraform. The next run removes an inbound rule that a person adds. The program keeps outbound rules. Put such a rule in a second firewall.
 - When a firewall applies to a server, Hetzner drops public inbound traffic that no rule of any attached firewall permits. Attach a firewall with care.
 - The CronJobs fail with "not found" until the pipeline applies both Terraform modules.
 - A new image needs a manual edit of the `tag` in the config.
+- The CronJobs set no `concurrencyPolicy`, because the `application` chart renders none. A pod can fail to start, for example when the image tag is not in the registry or the token Secret does not exist. The pod then stays Pending and its Job does not end. Each scheduled run then adds one more Pending pod for each CronJob. Check the pods of the namespace after the first deployment and after each change of the image tag.

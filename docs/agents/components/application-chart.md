@@ -26,7 +26,7 @@ The chart renders no Namespace. The [namespaces chart](namespaces-chart.md) owns
 
 **Templates.** Each file in `charts/application/templates/` loops over one list and calls helpers. `_helpers.tpl` holds each rule once, in a named template. The workload kinds share the container, the pod spec and the pod template.
 
-**Schema.** `values.schema.json` mirrors the `deployer` types. Every object has `additionalProperties: false`, except that the root also allows `global`. A wrong key, a wrong type, a missing required field, an `env` entry that does not have exactly one of its three sources, and a `path` with both `prefix` and `literal` fail at render time.
+**Schema.** `values.schema.json` mirrors the `deployer` types. Every object has `additionalProperties: false`, except that the root also allows `global`. These inputs fail at render time. A wrong key fails. A wrong type fails. A missing required field fails. An `env` entry that does not have exactly one of its three sources fails. A `path` with both `prefix` and `literal` fails.
 
 **Name checks.** `templates/validate.yaml` calls the `application.validateNames` helper. It calls `fail` when two entries across `services`, `initJobs` and `cronJobs` share a name. It does the same for two `generatedSecrets` entries.
 
@@ -45,7 +45,7 @@ The chart renders no Namespace. The [namespaces chart](namespaces-chart.md) owns
 **Tests.** `charts/application/unittest/` holds BATS tests that the [harness](helm-unittest.md) runs.
 
 - `snapshot.bats` has one test for each of the 13 directories in `fixtures/`. Each fixture has `values.yaml` and `expected.yaml`. `expected.yaml` is the raw `helm template` output of the chart itself. The test renders `values.yaml` with the release name and the namespace both equal to the fixture directory name, and compares the text with `expected.yaml`. One more test checks that each fixture has a test.
-- `behaviour.bats` covers what fixtures cannot show: no Namespace, the release namespace on each object, the release name on the `part-of` label, a `name` value that fails, the `ingressClass` override, the name checks, unknown keys, the wrong letter case, the schema rules for `env`, including the rules for `fromSecret`, and for `path`, and an explicit null in an entry.
+- `behaviour.bats` covers what fixtures cannot show. It tests that the chart renders no Namespace. It tests the release namespace on each object and the release name on the `part-of` label. It tests that a `name` value fails and that the `ingressClass` override works. It tests the name checks, unknown keys and the wrong letter case. It tests the schema rules for `env`, including the rules for `fromSecret`, and the schema rules for `path`. It tests an explicit null in an entry.
 - `helpers.bash` defines `assert_fixture <case>`. It calls `assert_snapshot` of the harness.
 
 To write the `expected.yaml` files again, run `util/helm-unittest/run-in-docker.sh --update-snapshots` from the root of the repository. Read the diff of each file before you commit it.
