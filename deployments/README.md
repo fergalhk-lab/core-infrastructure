@@ -93,6 +93,8 @@ An entry can have `labels` and `annotations`.
 ArgoCD never deletes a namespace.
 After you remove an entry, ArgoCD does not delete the namespace, because of the `Prune=false,Delete=false` annotation.
 The `namespaces` Application shows `OutOfSync` until a person deletes the namespace by hand.
+The config sets `syncOptions.prune: false`, so the `namespaces` Application has `automated.prune: false`.
+This setting does not clear the `OutOfSync` state, and it is a second guard next to the `Prune=false` annotation.
 The list must not hold `kube-system` or `default`.
 
 ## Render locally

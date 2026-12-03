@@ -64,6 +64,7 @@ sources:
   - The deletion of the old Applications deletes no workload and no Namespace. The template adds no `resources-finalizer`, because `preserveResourcesOnDeletion` is true. The source shows this for the template. A live Application can still carry a finalizer from before, and the research did not check it. The Kubernetes garbage collector deletes the Application objects when the old ApplicationSet goes. The garbage collector step is inferred.
   - Not checked: whether a live Application still has a `resources-finalizer` from before `preserveResourcesOnDeletion` was set. Check it with `kubectl get applications -n argocd -o json | jq '.items[] | {name:.metadata.name, f:.metadata.finalizers}'` before the cutover.
   - At the cutover, the new Applications should have the same destination and `prune` value as the old ones. The research did not check what happens if they differ.
+  - The `namespaces` Application is the one exception, because its `prune` value changes from `true` to `false` in the same merge.
 - Unknown. Why all clusters of a group get identical manifests. The specification says the owner will address cluster-specific configuration when it becomes necessary.
 
 ## Gotchas
