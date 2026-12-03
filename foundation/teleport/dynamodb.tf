@@ -21,6 +21,9 @@ resource "aws_dynamodb_table" "teleport_backend" {
   stream_enabled   = true
   stream_view_type = "NEW_IMAGE"
 
+  # The table holds the certificate authorities of the cluster.
+  deletion_protection_enabled = true
+
   ttl {
     attribute_name = "Expires"
     enabled        = true

@@ -30,13 +30,9 @@ values:
       enabled: true
       issuerName: letsencrypt
       issuerKind: Issuer
-  # jobResources sets the resources of the two configuration validation Jobs.
-  jobResources:
-    requests:
-      cpu: 20m
-      memory: 256Mi
-    limits:
-      memory: 256Mi
+  # The chart renders its configuration validation Jobs as Helm hooks.
+  # ArgoCD runs the hooks before each sync, and a failed Job stops the sync.
+  validateConfigOnDeploy: false
   operator:
     enabled: true
     resources:

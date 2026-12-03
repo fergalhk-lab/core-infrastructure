@@ -2,7 +2,7 @@ resource "aws_s3_bucket" "teleport_sessions" {
   bucket = "fergalhk-teleport-sessions"
 }
 
-# Teleport refuses to start with a bucket that has no versioning.
+# Teleport uses only a session bucket that has versioning.
 resource "aws_s3_bucket_versioning" "teleport_sessions" {
   bucket = aws_s3_bucket.teleport_sessions.id
 

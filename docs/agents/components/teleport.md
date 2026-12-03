@@ -15,7 +15,7 @@ Teleport gives the owner access to the management cluster. The owner logs in wit
 **Path of a connection.**
 
 1. The DNS record for the Teleport name is unproxied. It points at the management server. See [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md).
-2. The Hetzner firewall `teleport-ingress` admits the Teleport port. See [firewall-sync.md](firewall-sync.md).
+2. The Hetzner firewall `teleport-ingress` admits the Teleport port. It is attached to no server yet. See [firewall-sync.md](firewall-sync.md).
 3. The Service `teleport-cluster-public` in `extraObjects` is a `LoadBalancer` Service. The k3s ServiceLB opens the port on the server and sends traffic to the proxy pods.
 4. The Teleport proxy answers on that port in multiplex mode. One port carries the web UI, SSH and Kubernetes traffic.
 
@@ -55,7 +55,8 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 - Teleport uses DynamoDB and S3 and no PersistentVolume. Evidence: statement from the user, 2026-12-03.
 - Terraform owns the AWS resources. Evidence: statement from the user, 2026-12-03.
 - GitHub login is limited to the team `admins`. Evidence: statement from the user, 2026-12-03.
-- cert-manager issues the certificate, because the built-in ACME client keeps the certificate in an `emptyDir`. Evidence: code comment in `lib/service/service.go` of `gravitational/teleport`.
+- cert-manager issues the certificate, because the built-in ACME client keeps the certificate in the data directory, and the chart gives the proxy pod an `emptyDir` for that directory. Evidence: design specification of 2026-12-03 (not in git), a call by the designer.
+- The validation Jobs are off, because ArgoCD runs them as hooks before each sync and a failed hook stops the sync. Evidence: final review of 2026-12-03, a call by the designer, not a decision by the owner.
 
 ## Gotchas
 
@@ -64,7 +65,5 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 - The GitHub OAuth app and its secret are not in Terraform.
 - The port is in four places that must agree: `publicAddr`, the public Service, the firewall rule and the OAuth callback URL.
 - The proxy init container `wait-auth-update` has resources that the chart template fixes, including a CPU limit. The chart has no value key for them. [../flows/rendered-manifests.md](../flows/rendered-manifests.md) records this as an accepted exception.
-- The chart renders two configuration validation Jobs. The value `validateConfigOnDeploy` controls them. The Jobs have `helm.sh/hook` annotations, and the annotations stay in the rendered manifest.
-- Not confirmed here: the ArgoCD documentation says that ArgoCD maps the Helm `pre-install` and `pre-upgrade` hooks to its `PreSync` phase. It also says that ArgoCD supports the Helm hook delete policies. The ArgoCD documentation also says that a failed `PreSync` hook stops the sync. Nobody checked this on this cluster.
-- The `auth-test` Job has the AWS environment of the auth pod. It runs as the service account `teleport-cluster-hook`, and the IAM role does not trust that account. The Job runs `teleport configure --test`.
-- Not confirmed: whether `teleport configure --test` contacts AWS. If the Job fails at the first sync for this reason, set `validateConfigOnDeploy: false`. Or make the role in `foundation/teleport/role.tf` trust the hook service account too.
+- The config sets `validateConfigOnDeploy` to false, so no Job validates the Teleport configuration before a rollout. A bad configuration shows as a failed rollout of the auth or proxy Deployment.
+- The cluster state table has deletion protection. A delete needs a first apply that turns the protection off.
