@@ -39,7 +39,7 @@ Nothing enforces an order between modules. The "Dependency order" section below 
 
 ### foundation/hetzner/management/bootstrap
 
-- Owns: the management cluster server, its network, SSH keys and DNS records. The DNS records are the API server record and the unproxied Teleport record. Also owns the IAM OIDC provider for the cluster, the ECR pull role and the SSM parameters for the cluster. Also owns the Hetzner firewall `cloudflare-ingress`. Terraform ignores the rules of the firewall because `firewall-sync` writes them. See [firewall-sync.md](firewall-sync.md).
+- Owns: the management cluster server, its network, SSH keys and DNS records. The DNS records are the API server record, the OIDC issuer record and the unproxied Teleport record. Also owns the IAM OIDC provider for the cluster, the ECR pull role and the SSM parameters for the cluster. Also owns the Hetzner firewall `cloudflare-ingress`. Terraform ignores the rules of the firewall because `firewall-sync` writes them. See [firewall-sync.md](firewall-sync.md).
 - Reads: the server image, by selector labels. The image comes from [../flows/server-images.md](../flows/server-images.md). Reads the Cloudflare zone by name, in `cloudflare_record`. Reads the Cloudflare and Hetzner tokens through `authmeta`.
 - Needs: `edge/zones`, for the zone `fergal.website`.
 
