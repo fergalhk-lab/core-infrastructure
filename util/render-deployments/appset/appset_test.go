@@ -75,7 +75,7 @@ func TestBuild_Policies(t *testing.T) {
 
 	sp := spec["template"].(map[string]any)["spec"].(map[string]any)["syncPolicy"].(map[string]any)
 	assert.Equal(t, map[string]any{"prune": true, "selfHeal": true}, sp["automated"])
-	assert.Equal(t, []any{"ServerSideApply=true"}, sp["syncOptions"])
+	assert.Equal(t, []any{"ServerSideApply=true", "RespectIgnoreDifferences=true"}, sp["syncOptions"])
 	assert.Equal(t, map[string]any{
 		"limit":   float64(5),
 		"backoff": map[string]any{"duration": "30s", "factor": float64(2), "maxDuration": "5m"},

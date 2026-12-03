@@ -65,7 +65,9 @@ func Build(g meta.Group, a App) map[string]any {
 							"prune":    a.Prune,
 							"selfHeal": true,
 						},
-						"syncOptions": []any{"ServerSideApply=true"},
+						// This option stops a sync from writing fields that an ignoreDifferences rule names.
+						// An example is the HetznerCluster host that the provider fills.
+						"syncOptions": []any{"ServerSideApply=true", "RespectIgnoreDifferences=true"},
 						// An app can sync before the namespaces Application creates its namespace.
 						// The retry gives the namespace time to appear.
 						"retry": map[string]any{

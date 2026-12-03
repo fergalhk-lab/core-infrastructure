@@ -31,7 +31,7 @@ sources:
 - The name is `{group}-{app}`, in the `argocd` namespace.
 - The only generator is `clusters`. It applies the group selector. There is no `git` generator.
 - Each matched cluster becomes an Application named `{group}-{cluster}-{app}`. The source path is `groups/{group}/{namespace}/{app}` in `k8s-deployments` at `HEAD`. Both the path and the destination namespace are fixed strings that the program writes at render time. The destination server is the server of the cluster.
-- The sync policy is automated with `prune` and `selfHeal`, and `ServerSideApply=true`. The value of `prune` is `GetPrune()` of the chart config. It is true when `syncOptions.prune` is absent. It also has a retry, because an app can sync before the `namespaces` Application creates its namespace. See [namespaces-chart.md](namespaces-chart.md). The numbers are in `appset.go`. `preserveResourcesOnDeletion` is true.
+- The sync policy is automated with `prune` and `selfHeal`, `ServerSideApply=true` and `RespectIgnoreDifferences=true`. The last option stops a sync from writing fields that an `ignoreDifferences` rule names. The `HetznerCluster` rule in `deployments/management/charts/argocd.yaml` needs it, because the provider fills the control plane host. The value of `prune` is `GetPrune()` of the chart config. It is true when `syncOptions.prune` is absent. It also has a retry, because an app can sync before the `namespaces` Application creates its namespace. See [namespaces-chart.md](namespaces-chart.md). The numbers are in `appset.go`. `preserveResourcesOnDeletion` is true.
 - `goTemplateOptions` sets `missingkey=error`. A missing template key fails the sync of the ApplicationSet.
 - `RepoURL` is a constant in `appset.go`.
 
