@@ -17,7 +17,7 @@ Teleport gives the owner access to the management cluster. The owner logs in wit
 **Path of a connection.**
 
 1. The DNS record for the Teleport name is unproxied. It points at the management server. See [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md).
-2. The Hetzner firewall `teleport-ingress` admits the Teleport port. It is attached to no server yet. See [firewall-sync.md](firewall-sync.md).
+2. The Hetzner firewall `teleport-ingress` admits the Teleport port. It is attached to the management server together with `cloudflare-ingress`. See `firewall_ids` in `foundation/hetzner/management/bootstrap/k8s.tf` and [firewall-sync.md](firewall-sync.md).
 3. The Service `teleport-cluster-public` in `extraObjects` is a `LoadBalancer` Service. The k3s ServiceLB opens the port on the server and sends traffic to the proxy pods.
 4. The Teleport proxy answers on that port in multiplex mode. One port carries the web UI, SSH and Kubernetes traffic.
 
@@ -54,7 +54,7 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 ## Intent
 
 - Teleport uses raw TCP and has no Cloudflare proxy, because `kubectl` must work directly. Evidence: statement from the user, 2026-12-03.
-- Teleport has a dedicated port, because the `cloudflare-ingress` firewall will limit port 443 to Cloudflare and a Hetzner Load Balancer costs too much. Evidence: statement from the user, 2026-12-03.
+- Teleport has a dedicated port, because the `cloudflare-ingress` firewall limits port 443 to Cloudflare and a Hetzner Load Balancer costs too much. Evidence: statement from the user, 2026-12-03.
 - Teleport uses DynamoDB and S3 and no PersistentVolume. Evidence: statement from the user, 2026-12-03.
 - Terraform owns the AWS resources. Evidence: statement from the user, 2026-12-03.
 - The runtime configuration is in a separate chart with literal templates and no values, to keep it simple. Evidence: statement from the user, 2026-12-03.

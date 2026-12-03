@@ -30,7 +30,8 @@ The `sync` mode makes the program the owner of all inbound rules of the firewall
 ## Intent
 
 - Terraform creates the firewalls. Evidence: statement from the user, 2026-12-03.
-- The firewalls are attached to no server and have no label selector. A later change attaches them. Evidence: statement from the user, 2026-12-03.
+- The `management` firewall is attached to the `management-k8s` server through `firewall_ids` in `foundation/hetzner/management/bootstrap/k8s.tf`. Evidence: statement from the user, 2026-12-03.
+- The `apps-01` firewall is attached to no server and has no label selector. Evidence: statement from the user, 2026-12-03.
 - The CronJobs use the `application` chart with the `fromSecret` env source. Evidence: statement from the user, 2026-12-03.
 - Both CronJobs have the same schedule. Evidence: statement from the user, 2026-12-03.
 - Unknown. Why the firewalls must admit only Cloudflare. The user gave no reason.
@@ -42,4 +43,5 @@ The `sync` mode makes the program the owner of all inbound rules of the firewall
 - The CronJobs fail with "not found" until the pipeline applies both Terraform modules.
 - A new image needs a manual edit of the `tag` in the config.
 - The CronJobs set no `concurrencyPolicy`, because the `application` chart renders none. A pod can fail to start, for example when the image tag is not in the registry or the token Secret does not exist. The pod then stays Pending and its Job does not end. Each scheduled run then adds one more Pending pod for each CronJob. Check the pods of the namespace after the first deployment and after each change of the image tag.
-- The firewall `teleport-ingress` holds the rule for the Teleport port. It is in `foundation/hetzner/management/bootstrap/firewall.tf`. The change that attaches `cloudflare-ingress` to the management server must attach `teleport-ingress` too. If not, Teleport is unreachable.
+- The firewall `teleport-ingress` holds the rule for the Teleport port. It is in `foundation/hetzner/management/bootstrap/firewall.tf`. It is attached to the management server together with `cloudflare-ingress`. A change that removes `teleport-ingress` from `firewall_ids` makes Teleport unreachable.
+- An empty `cloudflare-ingress` firewall that is attached closes port 443. `firewall-sync` then cannot get its image or token. See [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md).
