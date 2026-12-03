@@ -1,5 +1,4 @@
 name: dev-main-01
-namespace: capi-clusters
 chart:
   source: ../../../charts/cluster/hetzner/
 values:
