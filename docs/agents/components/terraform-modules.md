@@ -63,7 +63,7 @@ Nothing enforces an order between modules. The "Dependency order" section below 
 
 ### foundation/github/org
 
-- Owns: the GitHub repositories, their environments including `terraform-apply`, the ArgoCD webhook and its secret in Secrets Manager.
+- Owns: the GitHub repositories, their environments including `terraform-apply`, the GitHub teams and their members, the ArgoCD webhook and its secret in Secrets Manager. `teams.tf` holds the list of teams.
 - Reads: the GitHub App credentials, through `authmeta`.
 
 ### apps/billsplit
@@ -95,6 +95,7 @@ This is the order of dependency, not an enforced order. The state backend and `f
 ## Intent
 
 - `foundation/github/org` has a `terraform-apply` environment with a reviewer. Evidence: commit e39ebdf.
+- The `admins` team in `foundation/github/org` only exists. It grants no access to a repo or an environment. Evidence: statement from the user, 2026-12-03.
 - `edge/zones` sets the SSL mode of `fergal.website` to `full`. Evidence: commit d1d7d9b says to permit self-signed certificates.
 - The default SSL mode for zones is `strict`. Evidence: commit 22c59b8.
 - Unknown. Why the tree splits into `foundation/`, `edge/` and `apps/`.
@@ -107,3 +108,4 @@ This is the order of dependency, not an enforced order. The state backend and `f
 - `foundation/github/org/_refactoring.tf` holds `import` blocks. Delete the file after the apply.
 - `foundation/hetzner/management/bootstrap` ignores changes to the server image. A new `image_version` in `k8s.tf` does not replace a running server.
 - A new root module needs a line in `config/terraform.yaml`.
+- `github_team_members` is authoritative in `foundation/github/org`. Terraform removes a team member that someone adds by hand.
