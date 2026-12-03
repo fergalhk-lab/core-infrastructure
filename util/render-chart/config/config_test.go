@@ -195,3 +195,18 @@ func TestParseConfig_InvalidNamespace(t *testing.T) {
 		require.ErrorIs(t, err, config.ErrInvalidNamespace, ns)
 	}
 }
+
+func TestGetPrune(t *testing.T) {
+	base := "name: my-release\nchart:\n  source: ./local\n"
+	cases := map[string]bool{
+		"":                               true,
+		"syncOptions: {}\n":              true,
+		"syncOptions:\n  prune: true\n":  true,
+		"syncOptions:\n  prune: false\n": false,
+	}
+	for extra, want := range cases {
+		cfg, err := config.ParseConfig(writeConfig(t, "my-release.yaml", base+extra))
+		require.NoError(t, err)
+		assert.Equal(t, want, cfg.GetPrune(), "config: %q", extra)
+	}
+}

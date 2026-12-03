@@ -27,34 +27,36 @@ The loader enforces these rules:
 - There is at least one group.
 - Each group name is a DNS label of 63 characters or fewer.
 - Group names are unique.
-- `clusterSelector` has only the keys `matchLabels` and `matchExpressions`.
-- At least one of `matchLabels` and `matchExpressions` has an entry.
 - Unknown keys in `meta.yaml` are an error.
 - Each directory in `deployments/` is a group in `meta.yaml`.
 
 A group without a directory, or without a `charts/` directory, is valid.
-It deploys no apps.
+It deploys no apps and gets no ApplicationSet.
 
 ## From group to Application
 
 The renderer writes two kinds of output:
 
 ```
-appsets/{group}.yaml                 # one ArgoCD ApplicationSet for each group
+appsets/{group}-{app}.yaml           # one ArgoCD ApplicationSet for each app
 groups/{group}/{namespace}/{app}/manifest.yaml   # chart output, then extraObjects
 ```
 
-The ApplicationSet matches every cluster that the group selector selects.
-It combines those clusters with each `groups/{group}/*/*` directory in the `k8s-deployments` repo.
-Each combination becomes one Application named `{group}-{cluster}-{app}`.
+Each ApplicationSet has only a `clusters` generator.
+The generator matches every cluster that the group selector selects.
+Each matched cluster becomes one Application named `{group}-{cluster}-{app}`.
 For example, the `podinfo` app in the `management` group becomes `management-{cluster}-podinfo`.
+Two apps must not give the same `{group}-{app}` name.
+For example, the app `c` in group `a-b` and the app `b-c` in group `a` both give `a-b-c`.
+The render command stops with an error in that case.
 
 ## Chart config
 
 Each app has one file, `deployments/{group}/charts/{app}.yaml`.
 The file name without `.yaml` must equal `name`.
-Each entry in `{group}/charts/` must be a regular file with the extension `.yaml`.
-The render command stops with an error for any other entry, such as a `.yml` file, a directory or a symbolic link.
+The render command reads each regular file with the extension `.yaml` in `{group}/charts/`.
+It skips any other file, such as a `.yml` file or a symbolic link.
+A directory in `{group}/charts/` stops the render with an error.
 The app is deployed to the namespace in `namespace`, which defaults to `name`. The renderer does not create the namespace.
 
 | Field | Meaning |
@@ -66,6 +68,7 @@ The app is deployed to the namespace in `namespace`, which defaults to `name`. T
 | `chart.version` | The chart version. Required for a repo URL. |
 | `values` | Helm values. |
 | `extraObjects` | A list of extra Kubernetes objects. The renderer appends them after the chart output. |
+| `syncOptions.prune` | Optional boolean. Defaults to `true`. `false` stops ArgoCD from automatically deleting objects that leave the chart output. |
 
 Example:
 
@@ -89,6 +92,8 @@ An entry can have `labels` and `annotations`.
 ArgoCD never deletes a namespace.
 After you remove an entry, ArgoCD does not delete the namespace, because of the `Prune=false,Delete=false` annotation.
 The `namespaces` Application shows `OutOfSync` until a person deletes the namespace by hand.
+The config sets `syncOptions.prune: false`, so the `namespaces` Application has `automated.prune: false`.
+This setting does not clear the `OutOfSync` state, and it is a second guard next to the `Prune=false` annotation.
 The list must not hold `kube-system` or `default`.
 
 ## Render locally

@@ -1,6 +1,9 @@
 name: namespaces
 # The objects are cluster-scoped. `default` always exists.
 namespace: default
+# ArgoCD must not delete a Namespace automatically.
+syncOptions:
+  prune: false
 chart:
   source: ../../../charts/namespaces
 values:
