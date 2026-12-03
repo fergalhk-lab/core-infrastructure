@@ -32,9 +32,9 @@ The CRDs come from the CAPI providers that the `cluster-api-operator` chart inst
 
 ## Intent
 
-- It is not dead code. Do not delete it. Evidence: statement from the user, 2026-11-28.
+- The chart is not dead code. Do not delete it. Evidence: statement from the user, 2026-11-28.
 - Commit b1405a1 ("chore: deploy dev cluster") added the consumer `deployments/clusters/charts/dev-main-01.yaml`.
-- Two releases must be able to be in one namespace, thus all object names include the release name. Evidence: statement from the user, 2026-12-03.
+- Two releases must be able to be in one namespace. For this reason, all object names include the release name. Evidence: statement from the user, 2026-12-03.
 - Commit 7dd64f9 removed the consumer, `cluster-test.yaml`. Its message is "rm cluster" and gives no reason.
 - Commit 969ddf4 created the chart and `cluster-test.yaml` together. Its subject is "deploy hetzner cluster via cluster api (#56)".
 - Unknown. Why the control plane and workers use `ubuntu-24.04` and not the Packer image of [../flows/server-images.md](../flows/server-images.md).
