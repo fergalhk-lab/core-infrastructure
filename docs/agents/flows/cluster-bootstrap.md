@@ -70,6 +70,7 @@ The render command for step 1 is `go run ./util/render-chart -config compute/dep
 - The Teleport record is unproxied because `kubectl` must work through Teleport without a local proxy. Evidence: statement from the user, 2026-12-03.
 - Teleport uses a dedicated port because the `cloudflare-ingress` firewall limits port 443 to Cloudflare. A Hetzner Load Balancer costs too much. The rule for the port is in `cloud/hetzner/management/bootstrap/firewall.tf`. Evidence: statement from the user, 2026-12-03.
 - Ports 22, 80 and 6443 are closed to the internet. Teleport is the only remote access path. Evidence: statement from the user, 2026-12-03.
+- The repo server generates one manifest at a time, because `reposerver.parallelism.limit` is 1 in `compute/deployments/management/argocd/values.yaml`. The repo server was OOM-killed again and again at its memory limit. The user does not want to keep raising its memory. Evidence: statement from the user, 2026-12-04.
 - Unknown. Why the server ignores image changes.
 - Unknown. Why the user closed ports 22, 80 and 6443.
 - Unknown. Why the `cluster-bootstrap` Application sets `prune: false` while the `deployments` Application sets `prune: true`.
