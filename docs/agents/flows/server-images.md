@@ -82,8 +82,6 @@ The playbook empties `/root/.ssh/authorized_keys` to remove the temporary Packer
 
 **How a cluster selects the `capi-node` image.** The cluster chart composes `caph-image-name` from `kubernetes.version` and `image.buildTime`. The chart gives that name to CAPH as the image name. A new snapshot is never used until a person updates `image.buildTime`.
 
-Pending: the chart change is not yet merged.
-
 **What the `k3s-instance` playbook puts in the image.**
 
 - It upgrades the apt packages. It installs fail2ban and an sshd config. It disables `ufw`.
