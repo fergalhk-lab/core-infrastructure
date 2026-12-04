@@ -20,7 +20,7 @@ func edgeGroup() meta.Group {
 // render marshals the app and decodes the YAML back into a plain map.
 func render(t *testing.T, g meta.Group, a appset.App) map[string]any {
 	t.Helper()
-	out, err := appset.Marshal(g, a)
+	out, err := appset.Marshal(g, a, "abc123")
 	require.NoError(t, err)
 	var doc map[string]any
 	require.NoError(t, yaml.Unmarshal(out, &doc))
@@ -60,9 +60,6 @@ func TestBuild_Template(t *testing.T) {
 	assert.Equal(t, "edge-{{.name}}-podinfo", tpl["metadata"].(map[string]any)["name"])
 	spec := tpl["spec"].(map[string]any)
 	assert.Equal(t, "default", spec["project"])
-	assert.Equal(t, map[string]any{
-		"repoURL": appset.RepoURL, "targetRevision": "HEAD", "path": "groups/edge/web/podinfo",
-	}, spec["source"])
 	assert.Equal(t, map[string]any{"server": "{{.server}}", "namespace": "web"}, spec["destination"])
 }
 
@@ -96,4 +93,49 @@ func TestBuild_RespectIgnoreDifferences(t *testing.T) {
 	doc := render(t, edgeGroup(), a)
 	sp := doc["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)["syncPolicy"].(map[string]any)
 	assert.Equal(t, []any{"ServerSideApply=true", "RespectIgnoreDifferences=true"}, sp["syncOptions"])
+}
+
+func templateSpec(doc map[string]any) map[string]any {
+	return doc["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)
+}
+
+func TestBuild_RemoteChartWithValues(t *testing.T) {
+	a := app
+	a.Chart = appset.Chart{RepoURL: "https://stefanprodan.github.io/podinfo", Name: "podinfo", Version: "6.17.0"}
+	a.ValuesFile = "deployments/edge/podinfo/values.yaml"
+	sources := templateSpec(render(t, edgeGroup(), a))["sources"]
+	assert.Equal(t, []any{
+		map[string]any{
+			"repoURL":        "https://stefanprodan.github.io/podinfo",
+			"chart":          "podinfo",
+			"targetRevision": "6.17.0",
+			"helm": map[string]any{
+				"releaseName": "podinfo",
+				"valueFiles":  []any{"$values/deployments/edge/podinfo/values.yaml"},
+			},
+		},
+		map[string]any{
+			"repoURL":        appset.CoreRepoURL,
+			"targetRevision": "abc123",
+			"ref":            "values",
+		},
+	}, sources)
+}
+
+func TestBuild_LocalChartWithoutValues(t *testing.T) {
+	a := app
+	a.Chart = appset.Chart{Path: "charts/podinfo"}
+	sources := templateSpec(render(t, edgeGroup(), a))["sources"]
+	assert.Equal(t, []any{
+		map[string]any{
+			"repoURL":        appset.CoreRepoURL,
+			"path":           "charts/podinfo",
+			"targetRevision": "abc123",
+			"helm":           map[string]any{"releaseName": "podinfo"},
+		},
+	}, sources)
+}
+
+func TestBuild_NoSingleSource(t *testing.T) {
+	assert.NotContains(t, templateSpec(render(t, edgeGroup(), app)), "source")
 }
