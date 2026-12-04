@@ -19,7 +19,9 @@ spec:
       containers:
         - name: pod-identity-webhook
           image: public.ecr.aws/eks/amazon-eks-pod-identity-webhook:v0.6.19
-          args:
+          # The image entrypoint is go-runner, so command must start with /webhook.
+          command:
+            - /webhook
             - --in-cluster=false
             - --namespace=pod-identity-webhook
             - --service-name=pod-identity-webhook

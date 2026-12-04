@@ -3,7 +3,7 @@ kind: MutatingWebhookConfiguration
 metadata:
   name: pod-identity-webhook
   annotations:
-    cert-manager.io/inject-ca-from: pod-identity-webhook/pod-identity-webhook
+    cert-manager.io/inject-ca-from: pod-identity-webhook/pod-identity-webhook-ca
 webhooks:
   - name: pod-identity-webhook.amazonaws.com
     clientConfig:
@@ -13,6 +13,8 @@ webhooks:
         path: /mutate
         port: 443
     failurePolicy: Ignore
+    # Limit the delay on each pod create while the webhook is down.
+    timeoutSeconds: 3
     sideEffects: None
     admissionReviewVersions: ["v1"]
     rules:
@@ -24,8 +26,8 @@ webhooks:
       matchExpressions:
         - key: eks.amazonaws.com/skip-pod-identity-webhook
           operator: DoesNotExist
-    # The webhook must not intercept its own pods.
-    # Its pods would wait for a webhook that is not yet running.
+    # Do not let the webhook call itself while it starts or rolls out.
+    # Each of its own pod creates would wait for the timeout.
     namespaceSelector:
       matchExpressions:
         - key: kubernetes.io/metadata.name
