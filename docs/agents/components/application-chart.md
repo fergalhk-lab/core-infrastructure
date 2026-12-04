@@ -53,7 +53,7 @@ To write the `expected.yaml` files again, run `util/helm-unittest/run-in-docker.
 ## Relationships
 
 - [helm-unittest.md](helm-unittest.md) is the harness that runs the tests.
-- [render-chart.md](render-chart.md) renders a config that names this chart as a local source. The config `deployments/apps/charts/billsplit.yaml` uses the chart.
+- [render-chart.md](render-chart.md) renders a config that names this chart as a local source. The config `deployments/apps/billsplit/config.yaml` uses the chart.
 - [firewall-sync.md](firewall-sync.md) is a second config that uses the chart. The config is `deployments/management/charts/firewall-sync.yaml`.
 - [namespaces-chart.md](namespaces-chart.md) creates the namespace of an application.
 - [../flows/rendered-manifests.md](../flows/rendered-manifests.md) explains how the output reaches the clusters.
@@ -73,7 +73,7 @@ To write the `expected.yaml` files again, run `util/helm-unittest/run-in-docker.
 
 ## Gotchas
 
-- A person must add the namespace of an application to `deployments/common/charts/namespaces.yaml`. The chart renders no Namespace, so an unlisted namespace fails at sync time.
+- A person must add the namespace of an application to `deployments/common/namespaces/config.yaml`. The chart renders no Namespace, so an unlisted namespace fails at sync time.
 - A snapshot passes by definition after a person regenerates it. A change to a template needs a read of the diff of each `expected.yaml`.
 - `deployer` matches keys without regard to case, and the chart does not. A config with `healthCheck` or `iamRoleArn` works in `deployer` and needs an edit for the chart.
 - The release name sets the `part-of` label. The renderer makes the release name equal to the `name` of the [render-chart](render-chart.md) config and to its file name.

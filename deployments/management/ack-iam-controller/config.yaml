@@ -1,0 +1,5 @@
+name: ack-iam-controller
+chart:
+  source: oci://public.ecr.aws/aws-controllers-k8s
+  name: iam-chart
+  version: 1.13.0

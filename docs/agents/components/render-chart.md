@@ -34,7 +34,7 @@ sources:
 
 A source is a repository when it starts with `http://` or `https://`. It is an OCI source when it starts with `oci://`. Both are remote. Anything else is a local path.
 
-**Local charts.** The renderer runs `helm` in the directory of the manifest. A relative `chart.source` is therefore relative to the manifest file, not to the repository root. For example, `deployments/management/charts/capi-bootstrapper.yaml` points at `../../../charts/capi-bootstrapper`.
+**Local charts.** The renderer runs `helm` in the directory of the manifest. A relative `chart.source` is therefore relative to the manifest file, not to the repository root. For example, `deployments/management/capi-bootstrapper/config.yaml` points at `../../../charts/capi-bootstrapper`.
 
 **What the renderer does.** `renderer.Render` writes the values to a temporary file. It runs `helm template <name>` with `--namespace <namespace>`, `--include-crds` and `--values`. The namespace value is the `namespace` field of the config or, by default, `name`. A repository chart adds `--repo` and `--version`. An OCI chart uses the reference `<source>/<chart name>` (one trailing slash of the source is dropped) with `--version` and without `--repo`. `helmArgs` builds the argument list. It then prints each `extraObjects` entry as an extra YAML document after a `---` line. It writes to the `io.Writer` that the caller passes.
 

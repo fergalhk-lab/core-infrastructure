@@ -1,7 +1,7 @@
 ---
 sources:
   - deployments/management/charts/teleport-cluster.yaml
-  - deployments/management/charts/teleport-config.yaml
+  - deployments/management/teleport-config/
   - charts/teleport-config/
   - foundation/teleport/
 ---

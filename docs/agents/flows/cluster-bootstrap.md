@@ -4,7 +4,7 @@ sources:
   - cluster-bootstrap/
   - deployments/management/charts/argocd.yaml
   - deployments/management/charts/cluster-api-operator.yaml
-  - deployments/management/charts/capi-bootstrapper.yaml
+  - deployments/management/capi-bootstrapper/
 ---
 
 # Cluster bootstrap
