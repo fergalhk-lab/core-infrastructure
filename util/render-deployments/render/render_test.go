@@ -1,27 +1,59 @@
 package render
 
 import (
-	"errors"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/fergalhk-lab/core-infrastructure/util/render-chart/config"
 	"github.com/fergalhk-lab/core-infrastructure/util/render-deployments/meta"
 )
 
-const chartConfig = "name: app-a\nchart:\n  source: ./local\n"
+const testRevision = "abc123"
 
 var group = meta.Group{
 	Name:            "mgmt",
 	ClusterSelector: map[string]any{"matchLabels": map[string]any{"k": "v"}},
 }
 
-func fakeChart(_ *config.Config, w io.Writer) error {
-	_, err := io.WriteString(w, "kind: Fake\n")
-	return err
+// repo holds a repository root with a deployments directory.
+type repo struct {
+	root string
+	dep  string
+	out  string
+}
+
+func newRepo(t *testing.T) repo {
+	t.Helper()
+	root := t.TempDir()
+	return repo{root: root, dep: filepath.Join(root, "deployments"), out: t.TempDir()}
+}
+
+func (r repo) options() Options {
+	return Options{RepoRoot: r.root, DeploymentsDir: r.dep, OutputDir: r.out, Revision: testRevision}
+}
+
+// addApp writes deployments/<group>/<name>/config.yaml.
+func (r repo) addApp(t *testing.T, grp, name, config string) {
+	t.Helper()
+	write(t, filepath.Join(r.dep, grp, name, "config.yaml"), config)
+}
+
+func (r repo) run(g meta.Group) error {
+	return Group(r.options(), g, map[string]string{})
+}
+
+func (r repo) appSet(t *testing.T, name string) string {
+	t.Helper()
+	got, err := os.ReadFile(filepath.Join(r.out, "appsets", name+".yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(got)
+}
+
+func appConfig(name, source string) string {
+	return "name: " + name + "\nchart:\n  source: " + source + "\n"
 }
 
 func write(t *testing.T, path, content string) {
@@ -39,138 +71,168 @@ func exists(path string) bool {
 	return err == nil
 }
 
-func TestGroup_WritesAppSetAndManifest(t *testing.T) {
-	dep, out := t.TempDir(), t.TempDir()
-	write(t, filepath.Join(dep, "mgmt", "charts", "app-a.yaml"), chartConfig)
+func TestGroup_WritesOnlyAppSet(t *testing.T) {
+	r := newRepo(t)
+	r.addApp(t, "mgmt", "app-a", appConfig("app-a", "../../../charts/app-a"))
 
-	if err := Group(dep, out, group, fakeChart, map[string]string{}); err != nil {
+	if err := r.run(group); err != nil {
 		t.Fatal(err)
 	}
-
-	appset, err := os.ReadFile(filepath.Join(out, "appsets", "mgmt-app-a.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{"kind: ApplicationSet", "name: mgmt-app-a", "path: groups/mgmt/app-a/app-a"} {
-		if !strings.Contains(string(appset), want) {
-			t.Errorf("appset missing %q: %s", want, appset)
+	got := r.appSet(t, "mgmt-app-a")
+	for _, want := range []string{"kind: ApplicationSet", "name: mgmt-app-a"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("appset missing %q: %s", want, got)
 		}
 	}
-	if exists(filepath.Join(out, "appsets", "mgmt.yaml")) {
-		t.Error("group appset should not exist")
-	}
-
-	got, err := os.ReadFile(filepath.Join(out, "groups", "mgmt", "app-a", "app-a", "manifest.yaml"))
+	entries, err := os.ReadDir(r.out)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "kind: Fake\n"
-	if string(got) != want {
-		t.Errorf("manifest = %q, want %q", got, want)
+	if len(entries) != 1 || entries[0].Name() != "appsets" {
+		t.Errorf("output entries = %v, want only appsets", entries)
 	}
-}
-
-func TestGroup_NoGroupDirectory(t *testing.T) {
-	dep, out := t.TempDir(), t.TempDir()
-
-	if err := Group(dep, out, group, fakeChart, map[string]string{}); err != nil {
+	files, err := os.ReadDir(filepath.Join(r.out, "appsets"))
+	if err != nil {
 		t.Fatal(err)
 	}
-	if exists(filepath.Join(out, "appsets")) {
-		t.Error("appsets directory should not exist")
+	if len(files) != 1 || files[0].Name() != "mgmt-app-a.yaml" {
+		t.Errorf("appsets entries = %v, want only mgmt-app-a.yaml", files)
 	}
-	if exists(filepath.Join(out, "groups")) {
+	if exists(filepath.Join(r.out, "groups")) {
 		t.Error("groups directory should not exist")
 	}
 }
 
-func TestGroup_NoChartsDirectory(t *testing.T) {
-	dep, out := t.TempDir(), t.TempDir()
-	if err := os.Mkdir(filepath.Join(dep, "mgmt"), 0o755); err != nil {
-		t.Fatal(err)
-	}
+func TestGroup_NoGroupDirectory(t *testing.T) {
+	r := newRepo(t)
 
-	if err := Group(dep, out, group, fakeChart, map[string]string{}); err != nil {
+	if err := r.run(group); err != nil {
 		t.Fatal(err)
 	}
-	if exists(filepath.Join(out, "appsets")) {
+	if exists(filepath.Join(r.out, "appsets")) {
 		t.Error("appsets directory should not exist")
 	}
 }
 
-func TestGroup_PermitsNonYamlFile(t *testing.T) {
-	dep, out := t.TempDir(), t.TempDir()
-	write(t, filepath.Join(dep, "mgmt", "charts", "app-a.yml"), chartConfig)
+func TestGroup_IgnoresPlainFiles(t *testing.T) {
+	r := newRepo(t)
+	write(t, filepath.Join(r.dep, "mgmt", "README.md"), "notes\n")
 
-	err := Group(dep, out, group, fakeChart, map[string]string{})
-	if err != nil {
-		t.Errorf("expected no error, got err=%v", err)
+	if err := r.run(group); err != nil {
+		t.Fatalf("err = %v, want none", err)
 	}
 }
 
-func TestGroup_RejectsDirectoryInCharts(t *testing.T) {
-	dep, out := t.TempDir(), t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dep, "mgmt", "charts", "sub"), 0o755); err != nil {
+func TestGroup_DirectoryWithoutConfig(t *testing.T) {
+	r := newRepo(t)
+	write(t, filepath.Join(r.dep, "mgmt", "charts", "old.yaml"), "x: y\n")
+
+	err := r.run(group)
+	if err == nil || !strings.Contains(err.Error(), "charts") {
+		t.Errorf("err = %v, want error naming charts", err)
+	}
+}
+
+func TestGroup_LocalChartPath(t *testing.T) {
+	r := newRepo(t)
+	r.addApp(t, "mgmt", "app-a", appConfig("app-a", "../../../charts/podinfo"))
+
+	if err := r.run(group); err != nil {
 		t.Fatal(err)
 	}
-
-	err := Group(dep, out, group, fakeChart, map[string]string{})
-	if err == nil || !strings.Contains(err.Error(), "sub") {
-		t.Errorf("err = %v, want error naming sub", err)
+	got := r.appSet(t, "mgmt-app-a")
+	for _, want := range []string{"path: charts/podinfo", "targetRevision: " + testRevision} {
+		if !strings.Contains(got, want) {
+			t.Errorf("appset missing %q: %s", want, got)
+		}
 	}
 }
 
-func TestGroup_ChartFuncError(t *testing.T) {
-	dep, out := t.TempDir(), t.TempDir()
-	write(t, filepath.Join(dep, "mgmt", "charts", "app-a.yaml"), chartConfig)
-	boom := errors.New("boom")
+func TestGroup_LocalChartOutsideRepo(t *testing.T) {
+	r := newRepo(t)
+	r.addApp(t, "mgmt", "app-a", appConfig("app-a", "../../../../outside"))
 
-	err := Group(dep, out, group, func(*config.Config, io.Writer) error { return boom }, map[string]string{})
-	if !errors.Is(err, boom) {
-		t.Errorf("err = %v, want wrapped boom", err)
+	err := r.run(group)
+	if err == nil || !strings.Contains(err.Error(), "app-a") {
+		t.Errorf("err = %v, want error naming app-a", err)
+	}
+	if exists(filepath.Join(r.out, "appsets")) {
+		t.Error("appset was written for a chart outside the repository")
+	}
+}
+
+func TestGroup_ValuesFile(t *testing.T) {
+	r := newRepo(t)
+	r.addApp(t, "mgmt", "app-a", appConfig("app-a", "../../../charts/app-a"))
+	r.addApp(t, "mgmt", "app-b", appConfig("app-b", "../../../charts/app-b"))
+	write(t, filepath.Join(r.dep, "mgmt", "app-a", "values.yaml"), "a: 1\n")
+
+	if err := r.run(group); err != nil {
+		t.Fatal(err)
+	}
+	with := r.appSet(t, "mgmt-app-a")
+	if !strings.Contains(with, "$values/deployments/mgmt/app-a/values.yaml") || !strings.Contains(with, "ref: values") {
+		t.Errorf("appset lacks the values file: %s", with)
+	}
+	without := r.appSet(t, "mgmt-app-b")
+	if strings.Contains(without, "ref: values") || strings.Contains(without, "valueFiles") {
+		t.Errorf("appset has a values source without values.yaml: %s", without)
+	}
+}
+
+func TestGroup_OCISource(t *testing.T) {
+	r := newRepo(t)
+	r.addApp(t, "mgmt", "app-a",
+		"name: app-a\nchart:\n  source: oci://public.ecr.aws/aws-controllers-k8s/\n  name: iam-chart\n  version: 1.13.0\n")
+
+	if err := r.run(group); err != nil {
+		t.Fatal(err)
+	}
+	got := r.appSet(t, "mgmt-app-a")
+	for _, want := range []string{"repoURL: public.ecr.aws/aws-controllers-k8s\n", "chart: iam-chart", "targetRevision: 1.13.0"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("appset missing %q: %s", want, got)
+		}
+	}
+}
+
+func TestGroup_HTTPSource(t *testing.T) {
+	r := newRepo(t)
+	r.addApp(t, "mgmt", "app-a",
+		"name: app-a\nchart:\n  source: https://charts.jetstack.io\n  name: cert-manager\n  version: 1.0.0\n")
+
+	if err := r.run(group); err != nil {
+		t.Fatal(err)
+	}
+	got := r.appSet(t, "mgmt-app-a")
+	for _, want := range []string{"repoURL: https://charts.jetstack.io\n", "chart: cert-manager"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("appset missing %q: %s", want, got)
+		}
 	}
 }
 
 func TestGroup_SharedNamespace(t *testing.T) {
-	dep, out := t.TempDir(), t.TempDir()
+	r := newRepo(t)
 	for _, app := range []string{"app-a", "app-b"} {
-		write(t, filepath.Join(dep, "mgmt", "charts", app+".yaml"),
-			"name: "+app+"\nnamespace: shared\nchart:\n  source: ./local\n")
+		r.addApp(t, "mgmt", app, "name: "+app+"\nnamespace: shared\nchart:\n  source: ../../../charts/"+app+"\n")
 	}
-	if err := Group(dep, out, group, fakeChart, map[string]string{}); err != nil {
+	if err := r.run(group); err != nil {
 		t.Fatal(err)
 	}
-	for _, app := range []string{"app-a", "app-b"} {
-		got, err := os.ReadFile(filepath.Join(out, "groups", "mgmt", "shared", app, "manifest.yaml"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if string(got) != "kind: Fake\n" {
-			t.Errorf("%s manifest = %q", app, got)
-		}
-	}
-	got, err := os.ReadFile(filepath.Join(out, "appsets", "mgmt-app-a.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{"path: groups/mgmt/shared/app-a", "namespace: shared"} {
-		if !strings.Contains(string(got), want) {
-			t.Errorf("appset missing %q: %s", want, got)
-		}
-	}
-	if exists(filepath.Join(out, "groups", "mgmt", "app-a")) {
-		t.Error("found a directory at the old path groups/mgmt/app-a")
+	got := r.appSet(t, "mgmt-app-a")
+	if !strings.Contains(got, "namespace: shared") {
+		t.Errorf("appset missing namespace: shared: %s", got)
 	}
 }
 
 func TestGroup_PruneFalse(t *testing.T) {
-	dep, out := t.TempDir(), t.TempDir()
-	write(t, filepath.Join(dep, "mgmt", "charts", "app-a.yaml"), chartConfig+"syncOptions:\n  prune: false\n")
-	if err := Group(dep, out, group, fakeChart, map[string]string{}); err != nil {
+	r := newRepo(t)
+	r.addApp(t, "mgmt", "app-a", appConfig("app-a", "../../../charts/a")+"syncOptions:\n  prune: false\n")
+	if err := r.run(group); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := os.ReadFile(filepath.Join(out, "appsets", "mgmt-app-a.yaml"))
-	if !strings.Contains(string(got), "prune: false") {
+	if got := r.appSet(t, "mgmt-app-a"); !strings.Contains(got, "prune: false") {
 		t.Errorf("appset does not disable prune: %s", got)
 	}
 }
@@ -181,28 +243,28 @@ func TestGroup_RespectIgnoreDifferences(t *testing.T) {
 		"syncOptions:\n  respectIgnoreDifferences: true\n": true,
 	}
 	for extra, want := range cases {
-		dep, out := t.TempDir(), t.TempDir()
-		write(t, filepath.Join(dep, "mgmt", "charts", "app-a.yaml"), chartConfig+extra)
-		if err := Group(dep, out, group, fakeChart, map[string]string{}); err != nil {
+		r := newRepo(t)
+		r.addApp(t, "mgmt", "app-a", appConfig("app-a", "../../../charts/a")+extra)
+		if err := r.run(group); err != nil {
 			t.Fatal(err)
 		}
-		got, _ := os.ReadFile(filepath.Join(out, "appsets", "mgmt-app-a.yaml"))
-		if strings.Contains(string(got), "RespectIgnoreDifferences=true") != want {
+		got := r.appSet(t, "mgmt-app-a")
+		if strings.Contains(got, "RespectIgnoreDifferences=true") != want {
 			t.Errorf("config %q: want RespectIgnoreDifferences=%v in appset: %s", extra, want, got)
 		}
 	}
 }
 
 func TestGroup_DuplicateAppSetName(t *testing.T) {
-	dep, out := t.TempDir(), t.TempDir()
-	write(t, filepath.Join(dep, "a-b", "charts", "c.yaml"), "name: c\nchart:\n  source: ./local\n")
-	write(t, filepath.Join(dep, "a", "charts", "b-c.yaml"), "name: b-c\nchart:\n  source: ./local\n")
+	r := newRepo(t)
+	r.addApp(t, "a-b", "c", appConfig("c", "../../../charts/c"))
+	r.addApp(t, "a", "b-c", appConfig("b-c", "../../../charts/c"))
 	seen := map[string]string{}
 	sel := group.ClusterSelector
-	if err := Group(dep, out, meta.Group{Name: "a-b", ClusterSelector: sel}, fakeChart, seen); err != nil {
+	if err := Group(r.options(), meta.Group{Name: "a-b", ClusterSelector: sel}, seen); err != nil {
 		t.Fatal(err)
 	}
-	err := Group(dep, out, meta.Group{Name: "a", ClusterSelector: sel}, fakeChart, seen)
+	err := Group(r.options(), meta.Group{Name: "a", ClusterSelector: sel}, seen)
 	if err == nil {
 		t.Fatal("expected an error for the duplicate ApplicationSet name")
 	}
@@ -210,8 +272,5 @@ func TestGroup_DuplicateAppSetName(t *testing.T) {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("err = %v, want it to name %q", err, want)
 		}
-	}
-	if exists(filepath.Join(out, "groups", "a", "b-c", "b-c", "manifest.yaml")) {
-		t.Error("manifest of the second app was written, want the check to run before the render")
 	}
 }

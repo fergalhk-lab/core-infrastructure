@@ -1,12 +1,12 @@
-// Command render-deployments renders the selector-based deployments layout.
+// Command render-deployments writes the ApplicationSets of the deployments layout.
 package main
 
 import (
 	"flag"
 	"log"
 	"os"
+	"path/filepath"
 
-	"github.com/fergalhk-lab/core-infrastructure/util/render-chart/renderer"
 	"github.com/fergalhk-lab/core-infrastructure/util/render-deployments/meta"
 	"github.com/fergalhk-lab/core-infrastructure/util/render-deployments/render"
 )
@@ -14,11 +14,23 @@ import (
 func main() {
 	deploymentsDir := flag.String("deployments", "", "path to the deployments directory (required)")
 	outputDir := flag.String("output", "", "path to the output directory (required)")
+	revision := flag.String("revision", "", "core-infrastructure commit SHA that the ApplicationSets pin (required)")
 	flag.Parse()
 
-	if *deploymentsDir == "" || *outputDir == "" {
+	if *deploymentsDir == "" || *outputDir == "" || *revision == "" {
 		flag.Usage()
 		os.Exit(1)
+	}
+
+	absDeployments, err := filepath.Abs(*deploymentsDir)
+	if err != nil {
+		log.Fatalf("Error: %s", err)
+	}
+	opts := render.Options{
+		RepoRoot:       filepath.Dir(absDeployments),
+		DeploymentsDir: *deploymentsDir,
+		OutputDir:      *outputDir,
+		Revision:       *revision,
 	}
 
 	m, err := meta.Load(*deploymentsDir)
@@ -28,7 +40,7 @@ func main() {
 
 	seen := map[string]string{}
 	for _, g := range m.Groups {
-		if err := render.Group(*deploymentsDir, *outputDir, g, renderer.Render, seen); err != nil {
+		if err := render.Group(opts, g, seen); err != nil {
 			log.Fatalf("Error: %s", err)
 		}
 	}
