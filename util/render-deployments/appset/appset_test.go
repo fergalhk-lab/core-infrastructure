@@ -20,7 +20,7 @@ func edgeGroup() meta.Group {
 // render marshals the app and decodes the YAML back into a plain map.
 func render(t *testing.T, g meta.Group, a appset.App) map[string]any {
 	t.Helper()
-	out, err := appset.Marshal(g, a, "abc123")
+	out, err := appset.Marshal(g, a)
 	require.NoError(t, err)
 	var doc map[string]any
 	require.NoError(t, yaml.Unmarshal(out, &doc))
@@ -116,7 +116,7 @@ func TestBuild_RemoteChartWithValues(t *testing.T) {
 		},
 		map[string]any{
 			"repoURL":        appset.CoreRepoURL,
-			"targetRevision": "abc123",
+			"targetRevision": "HEAD",
 			"ref":            "values",
 		},
 	}, sources)
@@ -130,7 +130,7 @@ func TestBuild_LocalChartWithoutValues(t *testing.T) {
 		map[string]any{
 			"repoURL":        appset.CoreRepoURL,
 			"path":           "charts/podinfo",
-			"targetRevision": "abc123",
+			"targetRevision": "HEAD",
 			"helm":           map[string]any{"releaseName": "podinfo"},
 		},
 	}, sources)

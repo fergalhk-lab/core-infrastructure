@@ -14,10 +14,9 @@ import (
 func main() {
 	deploymentsDir := flag.String("deployments", "", "path to the deployments directory (required)")
 	outputDir := flag.String("output", "", "path to the output directory (required)")
-	revision := flag.String("revision", "", "core-infrastructure commit SHA that the ApplicationSets pin (required)")
 	flag.Parse()
 
-	if *deploymentsDir == "" || *outputDir == "" || *revision == "" {
+	if *deploymentsDir == "" || *outputDir == "" {
 		flag.Usage()
 		os.Exit(1)
 	}
@@ -30,7 +29,6 @@ func main() {
 		RepoRoot:       filepath.Dir(absDeployments),
 		DeploymentsDir: *deploymentsDir,
 		OutputDir:      *outputDir,
-		Revision:       *revision,
 	}
 
 	m, err := meta.Load(*deploymentsDir)

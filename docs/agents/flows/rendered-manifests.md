@@ -22,12 +22,12 @@ Each app in `deployments/` becomes one ApplicationSet in a second repository, `f
 1. Edit or add `deployments/{group}/{app}/config.yaml` or `values.yaml`, or edit a chart in `charts/`. The syntax is in [../components/render-chart.md](../components/render-chart.md).
 2. Open a pull request. The `pr-diff` job posts the difference in the ApplicationSets as a comment. The comment does not show a change of values. The diff of the pull request shows that.
 3. Merge to `main`. The `render-and-push` job renders the ApplicationSets and pushes them to `k8s-deployments`.
-4. ArgoCD finds the new or changed ApplicationSets. Each Application reads the chart and `values.yaml` from `core-infrastructure` at the commit that the job rendered from. ArgoCD syncs the result to the matching clusters. `cicd/scm/github/org/org.tf` creates a push webhook on `k8s-deployments` and the secret `argocd/webhook-secret`. An ExternalSecret in `charts/argocd/templates/` reads that secret. See [../components/terraform-modules.md](../components/terraform-modules.md).
+4. ArgoCD finds the new or changed ApplicationSets. Each Application reads the chart and `values.yaml` from `core-infrastructure` at `HEAD`. ArgoCD syncs the result to the matching clusters. `cicd/scm/github/org/org.tf` creates a push webhook on `k8s-deployments` and the secret `argocd/webhook-secret`. An ExternalSecret in `charts/argocd/templates/` reads that secret. See [../components/terraform-modules.md](../components/terraform-modules.md).
 
 **Render and push.** The `render-and-push` job runs on `push` to the default branch and on `workflow_dispatch`.
 
 - It gets a GitHub App token from `.github/actions/github-app-token/`. The token covers only `k8s-deployments`. It checks out `k8s-deployments` into a subdirectory.
-- It deletes `appsets/` and `groups/` in that checkout. It then runs `go run ./util/render-deployments` with the checkout as the output and the commit SHA as `-revision`. The job needs no Helm. See [../components/render-deployments.md](../components/render-deployments.md).
+- It deletes `appsets/` and `groups/` in that checkout. It then runs `go run ./util/render-deployments` with the checkout as the output. The job needs no Helm. See [../components/render-deployments.md](../components/render-deployments.md).
 - The output is `appsets/{group}-{app}.yaml`. `k8s-deployments` holds nothing else.
 - It stages all changes with `git add -A` and skips the commit when nothing changed. It commits as `github-actions[bot]`. The message names the SHA of this repository.
 - The push retries up to five times. After a failed push it runs `git pull --rebase`.
@@ -35,7 +35,7 @@ Each app in `deployments/` becomes one ApplicationSet in a second repository, `f
 **Pull request comment.** The `pr-diff` job runs on `pull_request`.
 
 1. It checks out the merge commit into `after/` and the base commit into `before/`.
-2. It runs the render program of each tree into its own output directory with `-revision pr-diff`, so that the SHA stays out of the diff. It passes the flag to the "before" tree only when that tree supports it. It skips the "before" render when the base has no `util/render-deployments/`.
+2. It runs the render program of each tree into its own output directory. An old "before" tree can still require the `-revision` flag. The job passes `-revision pr-diff` to the "before" tree only when that tree has the flag. It skips the "before" render when the base has no `util/render-deployments/`.
 3. `.github/scripts/generate-deployments-diff.sh` compares the two trees file by file. The trees hold only ApplicationSets. It writes one collapsible block for each changed file. It stops adding blocks before the comment limit and lists the files it left out.
 4. A sticky comment with the header `deployments-diff` holds the result.
 
@@ -88,4 +88,6 @@ ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart c
 - The job renders no charts. A bad `config.yaml` or `meta.yaml` stops the push. A chart that fails to render fails only its own Application in ArgoCD.
 - The workflow triggers on its own files, `charts/**`, `deployments/**`, `util/render-chart/**` and `util/render-deployments/**`. Other paths do not render.
 - The Kubernetes namespace is `namespace` in the chart config, or `name` if `namespace` is absent. The chart config `name` must match the name of the app directory. See [../components/render-chart.md](../components/render-chart.md).
+- Each Application reads charts and values from `core-infrastructure` at `HEAD`, not from the rendered commit. ArgoCD can see a change on `main` before the `render-and-push` job finishes. A commit that adds or deletes a `values.yaml`, or moves a local chart, can make an Application fail to sync until the new ApplicationSet arrives. This effect is inferred from the design. It was not tested on a cluster.
+- `k8s-deployments` does not record which `core-infrastructure` commit a cluster runs. A revert of a render commit does not roll back values or local charts.
 - Application names are `{group}-{cluster}-{app}`. ApplicationSet names are `{group}-{app}`. A rename of a group or an app creates a new ApplicationSet and new Applications.
