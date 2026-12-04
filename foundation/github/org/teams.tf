@@ -16,7 +16,7 @@ resource "github_team" "teams" {
 resource "github_team_members" "teams" {
   for_each = local.teams
 
-  team_id = github_team.teams[each.key].id
+  team_slug = github_team.teams[each.key].team_slug
 
   dynamic "members" {
     for_each = toset(each.value.maintainers)
