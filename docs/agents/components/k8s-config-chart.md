@@ -16,7 +16,7 @@ The `k8s-config` chart holds Kubernetes config that applies to the whole cluster
 
 **Why the nodes need it.** Before each pull from ECR, the kubelet ECR credential provider requests a token for the ServiceAccount of the pod. The token is bound to the pod and has the audience `sts.amazonaws.com`. See [../flows/auth-and-identity.md](../flows/auth-and-identity.md). The `NodeRestriction` admission plugin admits a token request from a node only when one of these conditions is true:
 
-- A volume of the pod uses the audience. A pod with `iamRoleARN` in the [application chart](application-chart.md) has such a volume.
+- A volume of the pod uses the audience. The [pod identity webhook](pod-identity-webhook.md) adds such a volume to a pod whose ServiceAccount has the annotation `eks.amazonaws.com/role-arn`. The [application chart](application-chart.md) sets this annotation when a workload has `iamRoleARN`.
 - RBAC grants the node the verb `request-serviceaccounts-token-audience` on a resource with the name of the audience. This chart grants it.
 
 When neither condition is true, the kubelet log has this error, and the pull fails with "no basic auth credentials":

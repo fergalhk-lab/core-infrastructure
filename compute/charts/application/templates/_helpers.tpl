@@ -28,7 +28,7 @@ labels:
 {{- end -}}
 
 {{/*
-Prints the env list of a container, with the two AWS variables last when iamRoleARN is set.
+Prints the env list of a container.
 Argument: a workload entry. Prints nothing when the list is empty.
 */}}
 {{- define "application.env" -}}
@@ -45,10 +45,6 @@ Argument: a workload entry. Prints nothing when the list is empty.
   {{- else if hasKey . "fromSecret" -}}
     {{- $env = append $env (dict "name" .name "valueFrom" (dict "secretKeyRef" (dict "name" .fromSecret.name "key" .fromSecret.key))) -}}
   {{- end -}}
-{{- end -}}
-{{- if .iamRoleARN -}}
-  {{- $env = append $env (dict "name" "AWS_ROLE_ARN" "value" .iamRoleARN) -}}
-  {{- $env = append $env (dict "name" "AWS_WEB_IDENTITY_TOKEN_FILE" "value" "/var/run/secrets/eks.amazonaws.com/serviceaccount/token") -}}
 {{- end -}}
 {{- if $env -}}
 {{- toYaml $env -}}
@@ -91,9 +87,6 @@ Only kind "service" gets the readiness probe.
   {{- $probe := include "application.readinessProbe" $w -}}
   {{- if $probe -}}{{- $_ := set $c "readinessProbe" (fromYaml $probe) -}}{{- end -}}
 {{- end -}}
-{{- if $w.iamRoleARN -}}
-  {{- $_ := set $c "volumeMounts" (list (dict "name" "aws-iam-token" "mountPath" "/var/run/secrets/eks.amazonaws.com/serviceaccount" "readOnly" true)) -}}
-{{- end -}}
 {{- toYaml $c -}}
 {{- end -}}
 
@@ -106,9 +99,6 @@ Argument: dict "workload" <entry> "kind" "service"|"job"
 {{- $w := .workload -}}
 {{- $s := dict "serviceAccountName" $w.name "containers" (list (fromYaml (include "application.container" .))) -}}
 {{- if eq .kind "job" -}}{{- $_ := set $s "restartPolicy" "OnFailure" -}}{{- end -}}
-{{- if $w.iamRoleARN -}}
-  {{- $_ := set $s "volumes" (list (dict "name" "aws-iam-token" "projected" (dict "sources" (list (dict "serviceAccountToken" (dict "audience" "sts.amazonaws.com" "expirationSeconds" 86400 "path" "token")))))) -}}
-{{- end -}}
 {{- toYaml $s -}}
 {{- end -}}
 

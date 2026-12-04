@@ -9,6 +9,8 @@ metadata:
     app.kubernetes.io/name: "api"
     app.kubernetes.io/part-of: "full"
     app.kubernetes.io/managed-by: Helm
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/api
 ---
 # Source: application/templates/serviceaccounts.yaml
 apiVersion: v1
@@ -123,10 +125,6 @@ spec:
             secretKeyRef:
               key: password
               name: app-key
-        - name: AWS_ROLE_ARN
-          value: arn:aws:iam::123456789012:role/api
-        - name: AWS_WEB_IDENTITY_TOKEN_FILE
-          value: /var/run/secrets/eks.amazonaws.com/serviceaccount/token
         image: reg/api:1.0
         name: main
         readinessProbe:
@@ -139,19 +137,7 @@ spec:
           requests:
             cpu: 100m
             memory: 128Mi
-        volumeMounts:
-        - mountPath: /var/run/secrets/eks.amazonaws.com/serviceaccount
-          name: aws-iam-token
-          readOnly: true
       serviceAccountName: api
-      volumes:
-      - name: aws-iam-token
-        projected:
-          sources:
-          - serviceAccountToken:
-              audience: sts.amazonaws.com
-              expirationSeconds: 86400
-              path: token
 ---
 # Source: application/templates/deployments.yaml
 apiVersion: apps/v1
