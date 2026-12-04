@@ -10,21 +10,6 @@ resources:
     memory: 128Mi
   limits:
     memory: 128Mi
-deployment:
-  extraEnvVars:
-    - name: AWS_ROLE_ARN
-      value: arn:aws:iam::740994137039:role/k8s-mgmt-ack-iam-controller-ack-iam-controller
-    - name: AWS_WEB_IDENTITY_TOKEN_FILE
-      value: /var/run/secrets/eks.amazonaws.com/serviceaccount/token
-  extraVolumes:
-    - name: aws-iam-token
-      projected:
-        sources:
-          - serviceAccountToken:
-              audience: sts.amazonaws.com
-              expirationSeconds: 86400
-              path: token
-  extraVolumeMounts:
-    - name: aws-iam-token
-      mountPath: /var/run/secrets/eks.amazonaws.com/serviceaccount
-      readOnly: true
+serviceAccount:
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::740994137039:role/k8s-mgmt-ack-iam-controller-ack-iam-controller
