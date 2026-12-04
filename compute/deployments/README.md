@@ -52,7 +52,7 @@ Each Application has a list of `sources`:
 - A `ref: values` source for this repo at `HEAD`. The renderer adds it only when the app has a `values.yaml`.
 
 The Helm release name is `name`.
-ArgoCD reads `values.yaml` as a plain Helm values file, from `$values/deployments/{group}/{app}/values.yaml`.
+ArgoCD reads `values.yaml` as a plain Helm values file, from `$values/compute/deployments/{group}/{app}/values.yaml`.
 ArgoCD resolves `HEAD` to the latest commit of the default branch.
 Two apps must not give the same `{group}-{app}` name.
 For example, the app `c` in group `a-b` and the app `b-c` in group `a` both give `a-b-c`.
@@ -135,7 +135,7 @@ It needs no network access.
 
 ```bash
 out="$(mktemp -d)"
-go run ./util/render-deployments -deployments deployments -output "$out"
+go run ./util/render-deployments -deployments compute/deployments -output "$out"
 find "$out" -type f | sort
 ```
 
