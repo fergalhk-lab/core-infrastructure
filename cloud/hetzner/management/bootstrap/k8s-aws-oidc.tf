@@ -22,7 +22,7 @@ module "management_k8s_anonymous_issuer_dns" {
   proxied   = true
 }
 
-// wait for DNS record to be resolvable, before we read its TLS cert in the next block
+// Wait for the DNS record to resolve. IAM reads the issuer certificate when it creates the OIDC provider.
 resource "time_sleep" "issuer_dns_record" {
   create_duration = "90s"
 
@@ -31,20 +31,15 @@ resource "time_sleep" "issuer_dns_record" {
   }
 }
 
-data "tls_certificate" "management_k8s_oidc" {
-  depends_on = [
-    module.management_k8s_anonymous_issuer_dns,
-    time_sleep.issuer_dns_record,
-  ]
-  url = "tls://${module.management_k8s_anonymous_issuer_dns.fqdn}:443"
-}
-
 resource "aws_iam_openid_connect_provider" "management_k8s" {
   url = "https://${module.management_k8s_anonymous_issuer_dns.fqdn}"
 
   client_id_list = ["sts.amazonaws.com"]
 
-  thumbprint_list = [data.tls_certificate.management_k8s_oidc.certificates[0].sha1_fingerprint]
+  // No thumbprint_list. The issuer uses a Cloudflare edge certificate from a public CA,
+  // and AWS validates it against its own trusted root CAs.
+
+  depends_on = [time_sleep.issuer_dns_record]
 }
 
 module "management_k8s_cluster" {
