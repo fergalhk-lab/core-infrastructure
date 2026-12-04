@@ -1,6 +1,6 @@
 ---
 sources:
-  - images/server/
+  - compute/images/server/
   - .github/workflows/server-images.yml
   - .github/scripts/detect-image-changes.sh
   - .github/actions/packer-build/
@@ -20,18 +20,18 @@ Packer builds two Hetzner snapshots, `k3s-instance` and `capi-node`. The `k3s-in
 
 **What triggers a build.** `.github/workflows/server-images.yml` runs in three cases.
 
-- A pull request changes a file under `images/server/`.
-- A push to `main` changes a file under `images/server/`.
+- A pull request changes a file under `compute/images/server/`.
+- A push to `main` changes a file under `compute/images/server/`.
 - A person starts it by hand with `workflow_dispatch`.
 
 The `detect-changes` job runs `.github/scripts/detect-image-changes.sh`. The script returns the image directories to build.
 
-- On a pull request, it returns each directory below `images/server/` with a file that differs from the base branch.
-- On a push, it returns each directory below `images/server/` with a file that changed between the commits before and after the push.
+- On a pull request, it returns each directory below `compute/images/server/` with a file that differs from the base branch.
+- On a push, it returns each directory below `compute/images/server/` with a file that changed between the commits before and after the push.
 - On a push with an unknown before-commit, it returns every image directory.
 - On a manual run, it returns every image directory.
 
-A changed directory appears in the matrix if it still exists. It needs no `*.pkr.hcl` file. The script counts a renamed file as a change in the source directory and in the destination directory. A deleted directory is not in the matrix. An image directory is a directory under `images/server/` that holds a `*.pkr.hcl` file. Only the every-directory cases use that filter. See `images/server/` for the directories.
+A changed directory appears in the matrix if it still exists. It needs no `*.pkr.hcl` file. The script counts a renamed file as a change in the source directory and in the destination directory. A deleted directory is not in the matrix. An image directory is a directory under `compute/images/server/` that holds a `*.pkr.hcl` file. Only the every-directory cases use that filter. See `compute/images/server/` for the directories.
 
 The `get-projects` job reads the keys of `projects` in `config/hetzner.yaml`. The `build` job runs once for each pair of directory and Hetzner project.
 
@@ -43,13 +43,13 @@ Pull requests build the image but do not keep it. Only a build on `main` saves t
 2. It adds the HashiCorp apt repository. It installs Packer from that repository and Ansible from the Ubuntu archive.
 3. It runs `packer init .` and `packer build` in the image directory.
 
-**What Packer builds for `k3s-instance`.** The files are in `images/server/k3s-instance/`.
+**What Packer builds for `k3s-instance`.** The files are in `compute/images/server/k3s-instance/`.
 
 - `image.pkr.hcl` starts a temporary server from a stock Ubuntu image. It labels that server `type=packer-build`. It labels the snapshot `instance=k3s` and `version=<build time>`. The build time is the timestamp `YYYYMMDDhhmmss`.
 - `build.pkr.hcl` holds the k3s version and the ECR credential provider version. It passes both to Ansible.
 - `ansible/playbook.yml` provisions the server.
 
-**What Packer builds for `capi-node`.** The files are in `images/server/capi-node/`.
+**What Packer builds for `capi-node`.** The files are in `compute/images/server/capi-node/`.
 
 - `image.pkr.hcl` starts a temporary server from a stock Ubuntu image. It labels that server `type=packer-build`. It names the snapshot `capi-node-<kubernetes version>-<build time>`. It labels the snapshot with `base`, `caph-image-name` (equal to the name), `instance=capi-node`, `kubernetes-version` and `version=<build time>`. CAPH finds the snapshot with `caph-image-name`.
 - `build.pkr.hcl` holds the version locals for Kubernetes, containerd, runc, the ECR credential provider and Go. It passes them to Ansible.
@@ -126,8 +126,8 @@ A server is orphaned when two conditions hold. It matches the label selector. It
 
 - A change to `k3s-instance` now also saves a snapshot in the project `apps-01`.
 - Security fixes reach CAPI nodes only through a rebuild of `capi-node` and a chart change.
-- A merge to `main` that changes `images/server/` creates a snapshot. Nothing uses it until someone edits `image_version` in `k8s.tf`. Even then only a new or replaced server boots from it, because the server ignores image changes. See [cluster-bootstrap.md](cluster-bootstrap.md).
-- `images/server/README.md` says to run Packer by hand with a token. The pipeline is the normal route.
+- A merge to `main` that changes `compute/images/server/` creates a snapshot. Nothing uses it until someone edits `image_version` in `k8s.tf`. Even then only a new or replaced server boots from it, because the server ignores image changes. See [cluster-bootstrap.md](cluster-bootstrap.md).
+- `compute/images/server/README.md` says to run Packer by hand with a token. The pipeline is the normal route.
 - In `k3s-instance`, the snapshot label `base` says `ubuntu-22.04`. The source image in `image.pkr.hcl` is Ubuntu 24.04. Do not trust the label.
 - `get-hcloud-token` hard-codes the role ARN in the action file. The account ID is in that file.
 - In `k3s-instance`, the playbook hard-codes the Go version for the temporary toolchain. It does not read it from `go.mod`.

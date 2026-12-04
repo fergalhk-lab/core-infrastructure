@@ -1,13 +1,13 @@
 ---
 sources:
-  - charts/cluster/hetzner/
+  - compute/charts/cluster/hetzner/
 ---
 
 # Cluster chart
 
 ## Purpose
 
-The chart in `charts/cluster/hetzner/` describes one workload cluster on Hetzner Cloud as Cluster API objects. The config `deployments/clusters/dev-main-01/config.yaml` deploys the chart.
+The chart in `compute/charts/cluster/hetzner/` describes one workload cluster on Hetzner Cloud as Cluster API objects. The config `compute/deployments/clusters/dev-main-01/config.yaml` deploys the chart.
 
 ## How it works
 
@@ -31,14 +31,14 @@ The CRDs come from the CAPI providers that the `cluster-api-operator` chart inst
 ## Relationships
 
 - [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md) installs the CAPI providers that this chart needs.
-- [../flows/rendered-manifests.md](../flows/rendered-manifests.md) renders this chart for each directory `deployments/clusters/{cluster}/`.
+- [../flows/rendered-manifests.md](../flows/rendered-manifests.md) renders this chart for each directory `compute/deployments/clusters/{cluster}/`.
 - [render-chart.md](render-chart.md) explains the local source syntax that such a config uses.
 - [capi-bootstrapper.md](capi-bootstrapper.md) watches the kubeconfig secrets that CAPI creates for clusters like this one.
 
 ## Intent
 
 - The chart is not dead code. Do not delete it. Evidence: statement from the user, 2026-11-28.
-- Commit b1405a1 ("chore: deploy dev cluster") added the consumer `deployments/clusters/dev-main-01/config.yaml`.
+- Commit b1405a1 ("chore: deploy dev cluster") added the consumer `compute/deployments/clusters/dev-main-01/config.yaml`.
 - Two releases must be able to be in one namespace. For this reason, the names of the CAPI and CAPH objects include the release name. The ExternalSecret and its `Secret` do not. See the Gotchas. Evidence: statement from the user, 2026-12-03.
 - Commit 7dd64f9 removed the consumer, `cluster-test.yaml`. Its message is "rm cluster" and gives no reason.
 - Commit 969ddf4 created the chart and `cluster-test.yaml` together. Its subject is "deploy hetzner cluster via cluster api (#56)".
@@ -50,7 +50,7 @@ The CRDs come from the CAPI providers that the `cluster-api-operator` chart inst
 
 - The SSH key name in `values.yaml` must exist in the Hetzner project.
 - Control plane and worker kubelet arguments differ in `max-pods`. Check both templates when you change one.
-- `hcloudNetwork` is disabled and the control plane endpoint host is empty. At creation, Argo CD writes `host: ""`. The provider then fills the host. Argo CD ignores this field, so a later sync does not write `""` back. See the `HetznerCluster` entry in `deployments/management/argocd/values.yaml`. The ignore rule has this effect only with the sync option `RespectIgnoreDifferences=true`. For this reason, each cluster config must set `syncOptions.respectIgnoreDifferences: true`. `deployments/clusters/dev-main-01/config.yaml` is the example. See [render-deployments.md](render-deployments.md).
+- `hcloudNetwork` is disabled and the control plane endpoint host is empty. At creation, Argo CD writes `host: ""`. The provider then fills the host. Argo CD ignores this field, so a later sync does not write `""` back. See the `HetznerCluster` entry in `compute/deployments/management/argocd/values.yaml`. The ignore rule has this effect only with the sync option `RespectIgnoreDifferences=true`. For this reason, each cluster config must set `syncOptions.respectIgnoreDifferences: true`. `compute/deployments/clusters/dev-main-01/config.yaml` is the example. See [render-deployments.md](render-deployments.md).
 - The cluster Applications use `RespectIgnoreDifferences=true`. Thus a change to `spec.data` of the `hetzner` ExternalSecret possibly does not reach an existing cluster. A new `hetznerProject` is such a change. To apply it, delete the ExternalSecret and let Argo CD create it again. This effect is inferred from the Argo CD source and was not tested on a cluster.
 - Write each value in the form that the API server returns, or Argo CD shows a diff. Durations take the normalized form, for example `3m0s` and not `180s`. The `MachineHealthCheck` timeouts are integer seconds. The `timeout` of a remediation template is a duration. `extraArgs` and `kubeletExtraArgs` are lists of `name` and `value`.
 - When a machine gets no node, read `/var/log/cloud-init-output.log` on the machine to find the failed step.

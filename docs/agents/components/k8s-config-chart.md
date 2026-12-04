@@ -1,7 +1,7 @@
 ---
 sources:
-  - charts/k8s-config/
-  - deployments/common/k8s-config/
+  - compute/charts/k8s-config/
+  - compute/deployments/common/k8s-config/
 ---
 
 # k8s-config chart
@@ -12,7 +12,7 @@ The `k8s-config` chart holds Kubernetes config that applies to the whole cluster
 
 ## How it works
 
-**The RBAC.** `charts/k8s-config/templates/kubelet-sts-token-audience.yaml` holds a ClusterRole and a ClusterRoleBinding, both named `kubelet-sts-token-audience`. The role grants the verb `request-serviceaccounts-token-audience` on the resource `sts.amazonaws.com` in the core API group. The binding gives the role to the group `system:nodes`. The chart has no values.
+**The RBAC.** `compute/charts/k8s-config/templates/kubelet-sts-token-audience.yaml` holds a ClusterRole and a ClusterRoleBinding, both named `kubelet-sts-token-audience`. The role grants the verb `request-serviceaccounts-token-audience` on the resource `sts.amazonaws.com` in the core API group. The binding gives the role to the group `system:nodes`. The chart has no values.
 
 **Why the nodes need it.** Before each pull from ECR, the kubelet ECR credential provider requests a token for the ServiceAccount of the pod. The token is bound to the pod and has the audience `sts.amazonaws.com`. See [../flows/auth-and-identity.md](../flows/auth-and-identity.md). The `NodeRestriction` admission plugin admits a token request from a node only when one of these conditions is true:
 
@@ -26,7 +26,7 @@ serviceaccounts "sync-apps-01" is forbidden: audience "sts.amazonaws.com" not fo
 system:node:management-k8s is not authorized to request tokens for this audience
 ```
 
-**Deployment.** `deployments/common/k8s-config/config.yaml` deploys the chart. The config is in the `common` group, so every cluster gets the Application. The config sets `namespace: default` because the objects are cluster-scoped and `default` always exists. The generated ApplicationSet is `appsets/common-k8s-config.yaml`.
+**Deployment.** `compute/deployments/common/k8s-config/config.yaml` deploys the chart. The config is in the `common` group, so every cluster gets the Application. The config sets `namespace: default` because the objects are cluster-scoped and `default` always exists. The generated ApplicationSet is `appsets/common-k8s-config.yaml`.
 
 ## Relationships
 

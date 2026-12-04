@@ -32,7 +32,7 @@ sources:
 
 A source is a repository when it starts with `http://` or `https://`. It is an OCI source when it starts with `oci://`. Both are remote. Anything else is a local path.
 
-**Local charts.** The renderer runs `helm` in the directory of `config.yaml`. A relative `chart.source` is therefore relative to that directory, not to the repository root. For example, `deployments/management/capi-bootstrapper/config.yaml` points at `../../../charts/capi-bootstrapper`.
+**Local charts.** The renderer runs `helm` in the directory of `config.yaml`. A relative `chart.source` is therefore relative to that directory, not to the repository root. For example, `compute/deployments/management/capi-bootstrapper/config.yaml` points at `../../../charts/capi-bootstrapper`.
 
 **What the renderer does.** `renderer.Render` runs `helm template <name>` with `--namespace <namespace>` and `--include-crds`. It adds `--values` with the absolute `ValuesPath` only when the app has a `values.yaml`. The namespace value is the `namespace` field of the config or, by default, `name`. A repository chart adds `--repo` and `--version`. An OCI chart uses the reference `<source>/<chart name>` (one trailing slash of the source is dropped) with `--version` and without `--repo`. `helmArgs` builds the argument list. It writes the Helm output to the `io.Writer` that the caller passes.
 
@@ -42,7 +42,7 @@ The renderer does not create a Namespace. `render-deployments` does not create o
 
 **Callers.** `util/render-deployments/` calls only `config.ParseConfig`. See [render-deployments.md](render-deployments.md). `util/render-chart/main.go` is a small command that renders one config to standard output with `-config <file>`. The only callers are people. The first ArgoCD install runs it (see [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md)). The workflow triggers on its path, but no step runs it.
 
-**Render one chart locally.** Use the "Render locally" command in [../../../deployments/README.md](../../../deployments/README.md). To render one app to standard output, run `go run ./util/render-chart -config deployments/{group}/{app}/config.yaml`. Helm must be on the `PATH`. A local chart needs network access, because of `helm dependency build`.
+**Render one chart locally.** Use the "Render locally" command in [../../../deployments/README.md](../../../compute/deployments/README.md). To render one app to standard output, run `go run ./util/render-chart -config compute/deployments/{group}/{app}/config.yaml`. Helm must be on the `PATH`. A local chart needs network access, because of `helm dependency build`.
 
 ## Relationships
 
@@ -65,7 +65,7 @@ The renderer does not create a Namespace. `render-deployments` does not create o
 
 ## Gotchas
 
-- `deployments/README.md` documents the same syntax. If the two differ, `config.go` is the authority.
+- `compute/deployments/README.md` documents the same syntax. If the two differ, `config.go` is the authority.
 - `render-chart` is the render path for the first ArgoCD install, on a machine that can have no Helm repositories. It must render each wrapper chart without a `helm repo add` by the user. Evidence: a call by the designer during implementation, 2026-12-04.
 - `chart.version` is not read for a local chart. Helm sees only the files in the directory.
 - `render-chart` needs network access for a local chart that has dependencies, because `helm dependency build` downloads them.
