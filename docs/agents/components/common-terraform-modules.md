@@ -28,6 +28,7 @@ sources:
 ### aws/account-bootstrap
 
 - Purpose: creates the `terraform` role in an AWS account. The role trusts the `github-core-infrastructure` role and has administrator rights.
+- Purpose: creates the roles `engineer-admin` (`AdministratorAccess`) and `engineer-readonly` (`ReadOnlyAccess`). Engineers assume them through Teleport. Each role trusts the account root of `platform`, with the condition that `aws:PrincipalArn` equals the role of the Teleport application service. See [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
 - Inputs: none.
 - Called by: `cloud/aws/platform/bootstrap`.
 

@@ -1,0 +1,15 @@
+# The join token of the application service in the teleport-kube-agent subchart.
+# The auth service checks the service account token with the Kubernetes API.
+apiVersion: resources.teleport.dev/v2
+kind: TeleportProvisionToken
+metadata:
+  name: app-service
+  namespace: {{ .Release.Namespace }}
+spec:
+  roles:
+    - App
+  join_method: kubernetes
+  kubernetes:
+    type: in_cluster
+    allow:
+      - service_account: "teleport:teleport-kube-agent"

@@ -11,6 +11,8 @@ sources:
   - charts/external-secrets/
   - deployments/management/ack-iam-controller/
   - security/teleport/role.tf
+  - security/teleport/app-service-role.tf
+  - security/teleport/locals.tf
   - images/server/k3s-instance/ansible/files/oidc-anonymous-access.yaml
 ---
 
@@ -40,13 +42,20 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 4. The `common/terraform-modules/k8s/cluster` module writes the provider ARN, the issuer URL and the short cluster name to SSM parameters under `/k8s/<cluster name>/`.
 5. `common/terraform-modules/k8s/pod-role` reads those parameters. It creates a role that trusts the provider. The condition names the audience `sts.amazonaws.com` and the subject `system:serviceaccount:<namespace>:<service account>`.
 6. A `*` for the namespace or the service account switches the subject test to `StringLike`. A `*` namespace requires `role_name`.
-7. Callers: `cloud/hetzner/management/config/roles.tf`, `cloud/hetzner/management/config/ack-iam.tf`, `security/teleport/role.tf` and `apps/billsplit/main.tf`.
+7. Callers: `cloud/hetzner/management/config/roles.tf`, `cloud/hetzner/management/config/ack-iam.tf`, `security/teleport/role.tf`, `security/teleport/app-service-role.tf` and `apps/billsplit/main.tf`.
 
 The main consumer is the External Secrets Operator. `cloud/hetzner/management/config/roles.tf` creates its role. `deployments/management/external-secrets/values.yaml` names that role by a literal ARN in `AWS_ROLE_ARN` and mounts a projected service account token. The `aws-secrets-manager` ClusterSecretStore in `charts/external-secrets/templates/` uses it. Every ExternalSecret in the cluster depends on this role.
 
 The Teleport auth pod is a second user of the projected token pattern. `deployments/management/teleport-cluster/values.yaml` names the role of `security/teleport/role.tf` by a literal ARN and mounts a projected token in the auth pod only. See [../components/teleport.md](../components/teleport.md).
 
 The ACK IAM controller lets the cluster create IAM roles and policies from Kubernetes objects. `cloud/hetzner/management/config/ack-iam.tf` creates its role and the boundary policy `k8s-workload-boundary`. `deployments/management/ack-iam-controller/values.yaml` names the role by a literal ARN and mounts a projected token, as the External Secrets chart does. IAM enforces the limit on the controller. The role may create and change roles and policies only below the path `/k8s/`. It may create or re-bound a role only when the role has the boundary as its permissions boundary. The boundary has three statements. One allows every action. One denies IAM, Organizations, Account and IAM Identity Center actions. One denies `sts:AssumeRole` on every resource. A role that trusts the account root could give administrator rights, so a role with the boundary cannot assume any role. A workload still gets its own role through `sts:AssumeRoleWithWebIdentity`, which the boundary does not deny. A role that the controller creates can therefore not change IAM or assume another role. The Kyverno policies in [../components/kyverno-policies.md](../components/kyverno-policies.md) are a convenience. They reject bad objects early. They are not the security control. See `ack-iam.tf` for the action lists.
+
+**Teleport to AWS.** Engineers open the AWS console and the AWS CLI through Teleport. The chain has two steps.
+
+1. The Teleport application service runs in the namespace `teleport` with the service account `teleport-kube-agent`. It gets its own role, `k8s-mgmt-teleport-teleport-kube-agent`, through a projected token, as in "Pod to AWS". `security/teleport/app-service-role.tf` creates the role.
+2. It assumes `engineer-admin` or `engineer-readonly`. `common/terraform-modules/aws/account-bootstrap/` creates these two roles in each account.
+
+The trust policy of each engineer role names the account root of `platform` as principal. The condition `ArnEquals` on `aws:PrincipalArn` limits it to the role of the application service. With the account root as principal, IAM also needs an identity policy on the caller. The role of the application service has an inline policy that allows `sts:AssumeRole` on the engineer roles. `security/teleport/locals.tf` builds their ARNs from each account in `config/aws.yaml`. See [../components/teleport.md](../components/teleport.md) for the Teleport side.
 
 **Image pulls.** `k8s-roles.tf` creates the role `k8s-management-ecr-pull`. The kubelet credential provider requests tokens for any pod, so the subject condition accepts any service account. `bootstrap-k3s.sh` in the server image receives the role ARN as an argument. See [cluster-bootstrap.md](cluster-bootstrap.md). Before each pull, the kubelet requests a token for the ServiceAccount of the pod, with the audience `sts.amazonaws.com`. The `NodeRestriction` admission plugin rejects that request unless a volume of the pod uses the audience or RBAC grants the node this audience. The [k8s-config chart](../components/k8s-config-chart.md) grants it to all nodes.
 
@@ -67,6 +76,8 @@ The ACK IAM controller lets the cluster create IAM roles and policies from Kuber
 
 ## Intent
 
+- Engineers reach AWS through Teleport, so that the owner can stop using the root user for daily work. The root user stays as the break-glass path. Evidence: statement from the user, 2026-12-04.
+- The engineer roles trust the account root with an `aws:PrincipalArn` condition, not the role ARN. This removes the apply order between `security/teleport` and the platform bootstrap, and a recreate of the agent role does not break the trust. Evidence: statement from the user, 2026-12-04.
 - The issuer has its own hostname. The API endpoint has no publicly signed certificate, and a Cloudflare certificate on it would break mTLS. Evidence: code comment in `cloud/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
 - `k8s-roles.tf` builds the OIDC provider ARN from strings. This avoids a dependency cycle through the server resource. Evidence: code comment in `cloud/hetzner/management/bootstrap/k8s-roles.tf`.
 - The ACK IAM controller role has a path restriction and a permissions boundary. A compromised cluster then cannot get IAM administrator rights. Evidence: statement from the user, 2026-12-03.
@@ -78,6 +89,8 @@ The ACK IAM controller lets the cluster create IAM roles and policies from Kuber
 
 ## Gotchas
 
+- The agent role ARN in `common/terraform-modules/aws/account-bootstrap/locals.tf` is a literal. It follows the default name of `pod-role`. Change it with the namespace, the service account or the cluster short name.
+- Role chaining limits each session with an engineer role to 1 hour. The application service already has a role when it assumes the engineer role.
 - The `gh-ecr-<org>-<repo>` roles need `ecr:BatchGetImage`, although they only push. The push client sends a HEAD request for the manifest before it sends the manifest. Without the action, ECR accepts the layers and then returns `403 Forbidden` on that request.
 - The trust policy of `github-core-infrastructure` accepts every ref of the repository, including pull requests. A plan on a pull request from this repository can read secrets under `apikeys/` and assume `terraform`. A pull request from a fork gets no OIDC token.
 - The workflows give the OIDC token only to the jobs that assume the role. The trust policy still accepts every ref of the repository. See [../conventions.md](../conventions.md) for the rule.

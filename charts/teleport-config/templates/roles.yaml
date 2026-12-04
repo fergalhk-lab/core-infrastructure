@@ -15,3 +15,17 @@ spec:
         name: "*"
         verbs:
           - "*"
+---
+# The AWS roles are in common/terraform-modules/aws/account-bootstrap/.
+apiVersion: resources.teleport.dev/v1
+kind: TeleportRoleV7
+metadata:
+  name: aws-access
+  namespace: {{ .Release.Namespace }}
+spec:
+  allow:
+    app_labels:
+      cloud: aws
+    aws_role_arns:
+      - arn:aws:iam::740994137039:role/engineer-admin
+      - arn:aws:iam::740994137039:role/engineer-readonly

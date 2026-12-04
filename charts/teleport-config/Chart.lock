@@ -1,0 +1,6 @@
+dependencies:
+- name: teleport-kube-agent
+  repository: https://charts.releases.teleport.dev
+  version: 19.0.2
+digest: sha256:e47c59c951e2c4be37da3efc091214bfbb1857eb3c89524fa429b52eff160d0c
+generated: "2026-12-04T14:40:18.143451173Z"

@@ -40,4 +40,4 @@ A component is a part that has one home in the tree.
 - [components/render-chart.md](components/render-chart.md): the chart config syntax in `util/render-chart/config/` and the renderer library.
 - [components/render-deployments.md](components/render-deployments.md): the `util/render-deployments/` program, the group and selector model in `deployments/meta.yaml`, and the generated ApplicationSets.
 - [components/go-utilities.md](components/go-utilities.md): the Go module layout, the utilities under `util/`, and how to run their tests.
-- [components/teleport.md](components/teleport.md): the Teleport cluster config in `deployments/management/teleport-cluster/` and its wrapper chart in `charts/teleport-cluster/`, the `teleport-config` chart in `charts/teleport-config/`, its AWS resources and its login path.
+- [components/teleport.md](components/teleport.md): the Teleport cluster config in `deployments/management/teleport-cluster/` and its wrapper chart in `charts/teleport-cluster/`, the `teleport-config` chart in `charts/teleport-config/`, its AWS resources, its login path and the application service that gives access to AWS.
