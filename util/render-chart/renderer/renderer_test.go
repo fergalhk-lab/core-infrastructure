@@ -1,10 +1,13 @@
 package renderer
 
 import (
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/fergalhk-lab/core-infrastructure/util/render-chart/config"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestHelmArgs(t *testing.T) {
@@ -71,4 +74,20 @@ func TestHelmArgs(t *testing.T) {
 			assert.Equal(t, tt.want, helmArgs(cfg))
 		})
 	}
+}
+
+func TestResolveValuesPath(t *testing.T) {
+	t.Run("relative path becomes absolute", func(t *testing.T) {
+		cfg := &config.Config{ValuesPath: "deployments/g/app/values.yaml"}
+		got, err := resolveValuesPath(cfg)
+		require.NoError(t, err)
+		assert.True(t, filepath.IsAbs(got.ValuesPath))
+		assert.True(t, strings.HasSuffix(got.ValuesPath, "/deployments/g/app/values.yaml"))
+		assert.Equal(t, "deployments/g/app/values.yaml", cfg.ValuesPath, "input must not change")
+	})
+	t.Run("empty path stays empty", func(t *testing.T) {
+		got, err := resolveValuesPath(&config.Config{})
+		require.NoError(t, err)
+		assert.Empty(t, got.ValuesPath)
+	})
 }

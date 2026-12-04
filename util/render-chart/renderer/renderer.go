@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"github.com/fergalhk-lab/core-infrastructure/util/render-chart/config"
@@ -29,9 +30,29 @@ func helmArgs(cfg *config.Config) []string {
 	return args
 }
 
+// resolveValuesPath returns a copy of cfg with an absolute ValuesPath.
+// Helm runs in ConfigDir for a local chart. A relative values path would then resolve twice.
+func resolveValuesPath(cfg *config.Config) (*config.Config, error) {
+	resolved := *cfg
+	if cfg.ValuesPath == "" {
+		return &resolved, nil
+	}
+	abs, err := filepath.Abs(cfg.ValuesPath)
+	if err != nil {
+		return nil, fmt.Errorf("resolving values path: %w", err)
+	}
+	resolved.ValuesPath = abs
+	return &resolved, nil
+}
+
 // Render runs helm template and writes the output to w. For a local chart, it first runs
 // helm dependency build. Helm stderr stays on os.Stderr.
 func Render(cfg *config.Config, w io.Writer) error {
+	cfg, err := resolveValuesPath(cfg)
+	if err != nil {
+		return err
+	}
+
 	var workDir string
 	switch {
 	case cfg.Chart.IsLocal():
