@@ -87,9 +87,9 @@ Pending: the chart change is not yet merged.
 - It upgrades the apt packages. It installs fail2ban and an sshd config. It disables `ufw`.
 - It downloads the k3s binary but does not install the service.
 - It builds `ecr-credential-provider` from the `cloud-provider-aws` source with a temporary Go toolchain. It then removes the toolchain and the source.
-- It copies `bootstrap-k3s.sh` and `oidc-anonymous-access.yaml` to `/root/`.
+- It copies `bootstrap-k3s.sh` to `/root/`.
 
-**What `bootstrap-k3s.sh` does at first start.** Terraform user data calls it with three arguments. [cluster-bootstrap.md](cluster-bootstrap.md) describes the steps from the cluster's view. In short, the script installs k3s from the baked binary and waits for the API. It then applies the OIDC manifest. It sets `INSTALL_K3S_SKIP_DOWNLOAD`, so the installer script does not download the binary.
+**What `bootstrap-k3s.sh` does at first start.** Terraform user data calls it with three arguments. [cluster-bootstrap.md](cluster-bootstrap.md) describes the steps from the cluster's view. In short, the script installs k3s from the baked binary and waits for the API. It sets `INSTALL_K3S_SKIP_DOWNLOAD`, so the installer script does not download the binary.
 
 **How Terraform selects the `k3s-instance` image.** `cloud/hetzner/management/bootstrap/_data-hetzner.tf` looks up an `hcloud_image`. The selector is `instance=k3s,version=<image_version>`. The value comes from `locals.management_k8s.image_version` in `k8s.tf`. A person copies the build time of the new snapshot into that local. A new snapshot is therefore never used until someone edits the local. The edit affects only a server that Terraform creates after it.
 

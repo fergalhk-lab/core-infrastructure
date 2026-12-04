@@ -13,7 +13,9 @@ sources:
   - security/teleport/role.tf
   - security/teleport/app-service-role.tf
   - security/teleport/locals.tf
-  - images/server/k3s-instance/ansible/files/oidc-anonymous-access.yaml
+  - charts/k3s-config/
+  - charts/k8s-config/templates/oidc-anonymous-access.yaml
+  - deployments/common-k3s/k3s-config/
 ---
 
 # Auth and identity
@@ -37,7 +39,7 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 **Pod to AWS.**
 
 1. The k3s API server signs service account tokens with an issuer hostname. The hostname is `anonymous_issuer_endpoint` in `cloud/hetzner/management/bootstrap/k8s.tf`.
-2. `bootstrap-k3s.sh` sets the issuer and the JWKS URI on the API server and turns on anonymous auth. It applies `oidc-anonymous-access.yaml` from the server image. That manifest lets anonymous users read the two OIDC discovery paths. It also creates a Traefik IngressRoute that forwards those paths on the issuer hostname to the API server. The proxied Cloudflare record in the next step points at this ingress. Evidence: code comment in `cloud/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
+2. `bootstrap-k3s.sh` sets the issuer and the JWKS URI on the API server and turns on anonymous auth. ArgoCD applies two charts after the cluster starts. The `k8s-config` chart has a ClusterRole and a ClusterRoleBinding in `templates/oidc-anonymous-access.yaml`. They let anonymous users read the two OIDC discovery paths. The `k3s-config` chart in `charts/k3s-config/` has a Traefik IngressRoute that forwards those paths on the issuer hostname to the API server. Only clusters with the label `kube-distribution: k3s` get the `k3s-config` chart. Commit 9bc0494 moved both objects out of the server image. The proxied Cloudflare record in the next step points at this ingress. Evidence: code comment in `cloud/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
 3. `k8s-aws-oidc.tf` creates a proxied Cloudflare record for that hostname. It waits a fixed time (`time_sleep` in the file), reads the TLS certificate and creates an IAM OIDC provider with the certificate fingerprint.
 4. The `common/terraform-modules/k8s/cluster` module writes the provider ARN, the issuer URL and the short cluster name to SSM parameters under `/k8s/<cluster name>/`.
 5. `common/terraform-modules/k8s/pod-role` reads those parameters. It creates a role that trusts the provider. The condition names the audience `sts.amazonaws.com` and the subject `system:serviceaccount:<namespace>:<service account>`.

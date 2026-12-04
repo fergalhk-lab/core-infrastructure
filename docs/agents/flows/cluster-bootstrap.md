@@ -23,7 +23,7 @@ This page follows the management cluster from nothing to a cluster that manages 
 2. `k8s.tf` creates the server. The image is a snapshot found by the label `instance=k3s` and the version in `locals.management_k8s.image_version`. [server-images.md](server-images.md) explains how the image is built.
 3. The server has the `cloudflare-ingress` and `teleport-ingress` firewalls. Public inbound traffic is permitted only on TCP 443 from Cloudflare IPs and on TCP 3080 from any IP. Egress is not restricted. See `firewall.tf` and `deployments/management/firewall-sync/values.yaml`.
 4. The `user_data` runs `/root/bootstrap-k3s.sh` with three arguments. They are the API hostname, the issuer hostname and the ARN of the ECR pull role.
-5. The script writes the ECR credential provider config and then installs k3s. It waits for the API. It applies `oidc-anonymous-access.yaml` so that AWS can read the OIDC discovery endpoints. That manifest also creates a Traefik IngressRoute for the issuer hostname.
+5. The script writes the ECR credential provider config and then installs k3s. It waits for the API and does nothing more. ArgoCD later applies the charts that let AWS read the OIDC discovery endpoints. See [auth-and-identity.md](auth-and-identity.md).
 6. `k8s.tf` creates two Cloudflare records. They are the API server record and the Teleport record. `k8s-aws-oidc.tf` creates the issuer record and the IAM OIDC provider. See [auth-and-identity.md](auth-and-identity.md).
 7. `ignore_changes = [image]` on the server means a new image version does not replace the running server.
 
