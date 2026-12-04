@@ -11,6 +11,14 @@ teleport-kube-agent:
   # security/teleport/app-service-role.tf and the provision token name this ServiceAccount.
   serviceAccount:
     name: teleport-kube-agent
+  # The ClusterRole of the chart lets the agent impersonate any user or group for Kubernetes access.
+  # The agent runs only the application service, so it needs only the Role for its state Secret.
+  rbac:
+    create: false
+  # Argo CD runs the post-delete hook Job when the Application is deleted.
+  # The Job deletes the agent state, even when preserveResourcesOnDeletion keeps the agent running.
+  # The Job also needs the RBAC that rbac.create makes.
+  skipHooks: true
   apps:
     - name: aws
       uri: https://console.aws.amazon.com/
