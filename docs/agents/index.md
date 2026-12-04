@@ -12,6 +12,10 @@ After the frontmatter, each page has five sections in this order: Purpose, How i
 
 - [conventions.md](conventions.md): the rules that apply across the repository, and the shared Terraform file names.
 
+## Roadmap
+
+- [roadmap.md](roadmap.md): the deferred work and the trade-off behind each item.
+
 ## Flows
 
 A flow is a process that crosses directories.

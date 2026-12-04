@@ -13,7 +13,9 @@ sources:
   - security/teleport/role.tf
   - security/teleport/app-service-role.tf
   - security/teleport/locals.tf
-  - images/server/k3s-instance/ansible/files/oidc-anonymous-access.yaml
+  - charts/k3s-config/
+  - charts/k8s-config/templates/oidc-anonymous-access.yaml
+  - deployments/common-k3s/k3s-config/
 ---
 
 # Auth and identity
@@ -37,7 +39,7 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 **Pod to AWS.**
 
 1. The k3s API server signs service account tokens with an issuer hostname. The hostname is `anonymous_issuer_endpoint` in `cloud/hetzner/management/bootstrap/k8s.tf`.
-2. `bootstrap-k3s.sh` sets the issuer and the JWKS URI on the API server and turns on anonymous auth. It applies `oidc-anonymous-access.yaml` from the server image. That manifest lets anonymous users read the two OIDC discovery paths. It also creates a Traefik IngressRoute that forwards those paths on the issuer hostname to the API server. The proxied Cloudflare record in the next step points at this ingress. Evidence: code comment in `cloud/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
+2. `bootstrap-k3s.sh` sets the issuer and the JWKS URI on the API server and turns on anonymous auth. ArgoCD applies two charts after the cluster starts. The `k8s-config` chart has a ClusterRole and a ClusterRoleBinding in `templates/oidc-anonymous-access.yaml`. They let anonymous users read the two OIDC discovery paths. The `k3s-config` chart in `charts/k3s-config/` has a Traefik IngressRoute that forwards those paths on the issuer hostname to the API server. Only clusters with the label `kube-distribution: k3s` get the `k3s-config` chart. Commit 9bc0494 moved both objects out of the server image. The proxied Cloudflare record in the next step points at this ingress. Evidence: code comment in `cloud/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
 3. `k8s-aws-oidc.tf` creates a proxied Cloudflare record for that hostname. It waits a fixed time (`time_sleep` in the file), reads the TLS certificate and creates an IAM OIDC provider with the certificate fingerprint.
 4. The `common/terraform-modules/k8s/cluster` module writes the provider ARN, the issuer URL and the short cluster name to SSM parameters under `/k8s/<cluster name>/`.
 5. `common/terraform-modules/k8s/pod-role` reads those parameters. It creates a role that trusts the provider. The condition names the audience `sts.amazonaws.com` and the subject `system:serviceaccount:<namespace>:<service account>`.
@@ -57,7 +59,7 @@ The ACK IAM controller lets the cluster create IAM roles and policies from Kuber
 
 The trust policy of each engineer role names the account root of `platform` as principal. The condition `ArnEquals` on `aws:PrincipalArn` limits it to the role of the application service. With the account root as principal, IAM also needs an identity policy on the caller. The role of the application service has an inline policy that allows `sts:AssumeRole` on the engineer roles. `security/teleport/locals.tf` builds their ARNs from each account in `config/aws.yaml`. See [../components/teleport.md](../components/teleport.md) for the Teleport side.
 
-**Image pulls.** `k8s-roles.tf` creates the role `k8s-management-ecr-pull`. The kubelet credential provider requests tokens for any pod, so the subject condition accepts any service account. `bootstrap-k3s.sh` in the server image receives the role ARN as an argument. See [cluster-bootstrap.md](cluster-bootstrap.md). Before each pull, the kubelet requests a token for the ServiceAccount of the pod, with the audience `sts.amazonaws.com`. The `NodeRestriction` admission plugin rejects that request unless a volume of the pod uses the audience or RBAC grants the node this audience. The [k8s-config chart](../components/k8s-config-chart.md) grants it to all nodes.
+**Image pulls.** `k8s-roles.tf` creates the role `k8s-management-ecr-pull`. The kubelet credential provider requests tokens for any pod, so the subject condition accepts any service account. `bootstrap-k3s.sh` in the server image receives the role ARN as an argument. See [cluster-bootstrap.md](cluster-bootstrap.md). Before each pull, the kubelet requests a token for the ServiceAccount of the pod, with the audience `sts.amazonaws.com`. The `NodeRestriction` admission plugin rejects that request unless a volume of the pod uses the audience or RBAC grants the node this audience. The [k8s-config chart](../components/k8s-config-chart.md) grants it to all nodes. The `capi-node` image holds the provider binary, but a CAPI cluster has no wiring for it yet. See [../roadmap.md](../roadmap.md).
 
 **API tokens.** `common/terraform-modules/authmeta/` reads secrets under `apikeys/` in Secrets Manager. It outputs the Cloudflare token, Hetzner tokens by project and GitHub App values. Each flag or project list switches one secret on. `config/auth.yaml` holds the public SSH keys. `common/terraform-modules/meta/` exposes them. Secrets under `apikeys/` also have a reader in the cluster. ExternalSecrets read `apikeys/hetzner/management`, `apikeys/hetzner/apps-01`, `apikeys/cloudflare/main`, `apikeys/github/org-argocd`, `apikeys/github-oauth/argocd` and `apikeys/github-oauth/grafana` through that store. `apikeys/cloudflare/main` has two readers, `external-dns` and the Teleport Issuer. `apikeys/github-oauth/teleport` has one reader, the ExternalSecret in the `teleport-config` chart.
 
