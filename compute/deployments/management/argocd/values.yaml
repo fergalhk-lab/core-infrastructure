@@ -5,6 +5,7 @@ argo-cd:
   configs:
     params:
       server.insecure: true # TLS terminated at ingress
+      reposerver.parallelism.limit: 1 # one manifest generation at a time, to stay inside the memory limit
     secret:
       githubSecret: "$argocd-github-webhook:secret"
     cm:
