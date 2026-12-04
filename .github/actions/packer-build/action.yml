@@ -3,7 +3,7 @@ description: Build a Packer image targeting Hetzner Cloud
 
 inputs:
   directory:
-    description: Relative path to the packer image directory (e.g. images/server/k3s-instance)
+    description: Relative path to the packer image directory (e.g. compute/images/server/k3s-instance)
     required: true
   save_snapshot:
     description: Pass true to persist the Hetzner snapshot

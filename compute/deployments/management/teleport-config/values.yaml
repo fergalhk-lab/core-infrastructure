@@ -5,7 +5,7 @@ teleport-kube-agent:
   proxyAddr: teleport.fergal.website:3080
   joinParams:
     method: kubernetes
-    # The TeleportProvisionToken in charts/teleport-config/templates/provision-token.yaml.
+    # The TeleportProvisionToken in compute/charts/teleport-config/templates/provision-token.yaml.
     tokenName: app-service
   # Without this name, the chart names the ServiceAccount from the release name.
   # security/teleport/app-service-role.tf and the provision token name this ServiceAccount.

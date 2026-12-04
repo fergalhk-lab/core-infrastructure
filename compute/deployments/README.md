@@ -9,7 +9,7 @@ Apps are organised in groups, and each group binds to clusters through a label s
 ## Source layout
 
 ```
-deployments/
+compute/deployments/
   meta.yaml                    # lists the groups
   {group}/{app}/config.yaml    # the chart and the sync settings of the app
   {group}/{app}/values.yaml    # Helm values. Optional.
@@ -29,7 +29,7 @@ The loader enforces these rules:
 - Each group name is a DNS label of 63 characters or fewer.
 - Group names are unique.
 - Unknown keys in `meta.yaml` are an error.
-- Each directory in `deployments/` is a group in `meta.yaml`.
+- Each directory in `compute/deployments/` is a group in `meta.yaml`.
 
 A group without a directory, or with a directory that has no app directories, is valid.
 It deploys no apps and gets no ApplicationSet.
@@ -60,7 +60,7 @@ The render command stops with an error in that case.
 
 ## Chart config
 
-Each app has one directory, `deployments/{group}/{app}/`.
+Each app has one directory, `compute/deployments/{group}/{app}/`.
 The directory name must equal `name`.
 The directory must hold a `config.yaml` file.
 A directory in `{group}/` without `config.yaml` stops the render with an error.
@@ -83,7 +83,7 @@ The app is deployed to the namespace in `namespace`, which defaults to `name`. T
 It is optional.
 ArgoCD does not process it as a template.
 
-An app that needs extra objects, such as an ExternalSecret, uses a wrapper chart in `charts/{app}/`.
+An app that needs extra objects, such as an ExternalSecret, uses a wrapper chart in `compute/charts/{app}/`.
 The wrapper has the upstream chart as a dependency in `Chart.yaml`, and the extra objects in `templates/`.
 Commit `Chart.lock`.
 The values of the upstream chart go below the name of the dependency in `values.yaml`.
@@ -116,7 +116,7 @@ chart:
 ## Namespaces
 
 The `common/namespaces/values.yaml` file holds the list of namespaces.
-The `namespaces` chart in `charts/namespaces/` creates them.
+The `namespaces` chart in `compute/charts/namespaces/` creates them.
 Every cluster gets every namespace.
 To use a new namespace, add an entry to the list.
 This includes the namespace of a new cluster config in `clusters/`.
@@ -145,5 +145,5 @@ A remote chart needs network access.
 A local chart also needs network access, because the command runs `helm dependency build` for the dependencies of the chart.
 
 ```bash
-go run ./util/render-chart -config deployments/{group}/{app}/config.yaml
+go run ./util/render-chart -config compute/deployments/{group}/{app}/config.yaml
 ```

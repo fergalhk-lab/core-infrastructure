@@ -16,14 +16,14 @@
 set -euo pipefail
 
 all_dirs() {
-  find images/server -mindepth 2 -maxdepth 2 -name '*.pkr.hcl' -printf '%h\n'
+  find compute/images/server -mindepth 2 -maxdepth 2 -name '*.pkr.hcl' -printf '%h\n'
 }
 
 changed_dirs() {
   local dir
   git -c core.quotePath=false diff --no-renames --name-only "$1" |
-    { grep -E '^images/server/[^/]+/' || true; } |
-    cut -d/ -f1-3 |
+    { grep -E '^compute/images/server/[^/]+/' || true; } |
+    cut -d/ -f1-4 |
     sort -u |
     while read -r dir; do
       if [ -d "$dir" ]; then

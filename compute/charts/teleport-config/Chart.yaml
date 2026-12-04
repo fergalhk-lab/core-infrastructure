@@ -4,7 +4,7 @@ description: Holds the runtime configuration of the Teleport cluster
 type: application
 version: 0.1.0
 dependencies:
-  # The version must equal the teleport-cluster version in charts/teleport-cluster/Chart.yaml.
+  # The version must equal the teleport-cluster version in compute/charts/teleport-cluster/Chart.yaml.
   - name: teleport-kube-agent
     repository: https://charts.releases.teleport.dev
     version: 19.0.2

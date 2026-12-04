@@ -5,7 +5,6 @@ import (
 	"flag"
 	"log"
 	"os"
-	"path/filepath"
 
 	"github.com/fergalhk-lab/core-infrastructure/util/render-deployments/meta"
 	"github.com/fergalhk-lab/core-infrastructure/util/render-deployments/render"
@@ -21,25 +20,35 @@ func main() {
 		os.Exit(1)
 	}
 
-	absDeployments, err := filepath.Abs(*deploymentsDir)
-	if err != nil {
+	if err := run(*deploymentsDir, *outputDir); err != nil {
 		log.Fatalf("Error: %s", err)
+	}
+}
+
+// run writes one ApplicationSet for each app below deploymentsDir into outputDir.
+// The working directory is the repository root. `go run ./util/render-deployments` works only from there.
+// Paths in the ApplicationSets are relative to the repository root.
+func run(deploymentsDir, outputDir string) error {
+	repoRoot, err := os.Getwd()
+	if err != nil {
+		return err
 	}
 	opts := render.Options{
-		RepoRoot:       filepath.Dir(absDeployments),
-		DeploymentsDir: *deploymentsDir,
-		OutputDir:      *outputDir,
+		RepoRoot:       repoRoot,
+		DeploymentsDir: deploymentsDir,
+		OutputDir:      outputDir,
 	}
 
-	m, err := meta.Load(*deploymentsDir)
+	m, err := meta.Load(deploymentsDir)
 	if err != nil {
-		log.Fatalf("Error: %s", err)
+		return err
 	}
 
 	seen := map[string]string{}
 	for _, g := range m.Groups {
 		if err := render.Group(opts, g, seen); err != nil {
-			log.Fatalf("Error: %s", err)
+			return err
 		}
 	}
+	return nil
 }
