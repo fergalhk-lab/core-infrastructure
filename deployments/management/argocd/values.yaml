@@ -87,9 +87,9 @@ argo-cd:
     resources:
       requests:
         cpu: 50m
-        memory: 128Mi
+        memory: 192Mi
       limits:
-        memory: 128Mi
+        memory: 192Mi
 
   applicationSet:
     resources:
