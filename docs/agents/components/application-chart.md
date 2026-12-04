@@ -77,9 +77,8 @@ To write the `expected.yaml` files again, run `util/helm-unittest/run-in-docker.
 
 ## Gotchas
 
-- A pod that starts before the webhook sees a new annotation has no AWS credentials. Restart the pod.
-- Do not add a volume named `aws-iam-token` to a workload. The webhook adds the same volume, and the API server rejects a pod that has two.
-
+- A pod that starts before the webhook sees a new annotation has no AWS credentials. Delete the pod, or run `kubectl rollout restart` on its workload. A container restart does not help.
+- The chart has no volume input. If a person adds one, it must not mount a volume at `/var/run/secrets/eks.amazonaws.com/serviceaccount`.
 - A person must add the namespace of an application to `compute/deployments/common/namespaces/values.yaml`. The chart renders no Namespace, so an unlisted namespace fails at sync time.
 - A snapshot passes by definition after a person regenerates it. A change to a template needs a read of the diff of each `expected.yaml`.
 - `deployer` matches keys without regard to case, and the chart does not. A config with `healthCheck` or `iamRoleArn` works in `deployer` and needs an edit for the chart.

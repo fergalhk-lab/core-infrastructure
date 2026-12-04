@@ -26,7 +26,7 @@ The chart creates its own proxy Service. The chart template fixes that Service a
 
 **Storage.** Teleport keeps no state in a PersistentVolume. `security/teleport/` creates two DynamoDB tables and one S3 bucket. One table holds the cluster state. The other holds the audit events. The bucket holds the session recordings. The same module creates the IAM role for the service account `teleport-cluster` in the namespace `teleport`, with the `pod-role` module. See [common-terraform-modules.md](common-terraform-modules.md). `app-service-role.tf` creates a second role, for the service account `teleport-kube-agent` of the application service. Its inline policy allows `sts:AssumeRole` on the engineer roles. See [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
 
-Only the auth pod uses AWS. The config puts the annotation `eks.amazonaws.com/role-arn` on the auth ServiceAccount, below `auth.annotations.serviceAccount`. The proxy ServiceAccount has no annotation. The pod identity webhook adds the credentials to the auth pod. The pattern is the same as in [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
+Only the auth pod uses AWS. The config puts the annotation `eks.amazonaws.com/role-arn` on the auth ServiceAccount, below `auth.annotations.serviceAccount`. The proxy ServiceAccount has no annotation. The pod identity webhook adds the credentials and the AWS region variables to the auth pod, because the values file sets no region. The pattern is the same as in [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
 
 **Certificate.** cert-manager issues the certificate. The Issuer `letsencrypt` in `compute/charts/teleport-cluster/templates/` uses the ACME DNS-01 solver with Cloudflare. An ExternalSecret reads the Cloudflare token from `apikeys/cloudflare/main`. The chart asks for the cluster name and the wildcard name below it. A wildcard name needs DNS-01.
 
@@ -41,7 +41,7 @@ Only the auth pod uses AWS. The config puts the annotation `eks.amazonaws.com/ro
 
 - The agent joins with the `kubernetes` join method, type `in_cluster`. The `TeleportProvisionToken` `app-service` in `compute/charts/teleport-config/templates/provision-token.yaml` allows the service account `teleport:teleport-kube-agent`. The auth service checks the token with the Kubernetes API. The `teleport-cluster` chart gives the auth service account `system:auth-delegator` for this.
 - The agent serves the app `aws` with the label `cloud: aws`.
-- The agent gets its AWS role through the annotation on its ServiceAccount, as the auth pod does. It assumes `engineer-admin` or `engineer-readonly`. See [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
+- The agent gets its AWS role through the annotation on its ServiceAccount, as the auth pod does. The webhook also sets its AWS region variables. It assumes `engineer-admin` or `engineer-readonly`. See [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
 - The `TeleportRoleV7` `aws-access` allows apps with `cloud: aws` and lists the two engineer role ARNs. The connector gives it to the team `admins`.
 
 **Manual steps.** Two steps are not in code.
