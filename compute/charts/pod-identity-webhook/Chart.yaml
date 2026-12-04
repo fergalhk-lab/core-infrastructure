@@ -1,0 +1,5 @@
+apiVersion: v2
+name: pod-identity-webhook
+description: Mutating webhook that injects AWS credentials into pods
+type: application
+version: 0.1.0

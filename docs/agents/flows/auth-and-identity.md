@@ -46,6 +46,8 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 6. A `*` for the namespace or the service account switches the subject test to `StringLike`. A `*` namespace requires `role_name`.
 7. Callers: `cloud/hetzner/management/config/roles.tf`, `cloud/hetzner/management/config/ack-iam.tf`, `security/teleport/role.tf`, `security/teleport/app-service-role.tf` and `apps/billsplit/main.tf`.
 
+The [pod-identity-webhook chart](../components/pod-identity-webhook.md) now runs on every cluster. It adds the environment variables and the token volume to a pod whose ServiceAccount has the annotation `eks.amazonaws.com/role-arn`. The consumers below still use the hand-written pattern.
+
 The main consumer is the External Secrets Operator. `cloud/hetzner/management/config/roles.tf` creates its role. `compute/deployments/management/external-secrets/values.yaml` names that role by a literal ARN in `AWS_ROLE_ARN` and mounts a projected service account token. The `aws-secrets-manager` ClusterSecretStore in `compute/charts/external-secrets/templates/` uses it. Every ExternalSecret in the cluster depends on this role.
 
 The Teleport auth pod is a second user of the projected token pattern. `compute/deployments/management/teleport-cluster/values.yaml` names the role of `security/teleport/role.tf` by a literal ARN and mounts a projected token in the auth pod only. See [../components/teleport.md](../components/teleport.md).
@@ -72,6 +74,7 @@ The trust policy of each engineer role names the account root of `platform` as p
 - [cluster-bootstrap.md](cluster-bootstrap.md) starts the cluster that issues the pod tokens.
 - [server-images.md](server-images.md) builds the image that holds the issuer ingress and `bootstrap-k3s.sh`.
 - [../components/common-terraform-modules.md](../components/common-terraform-modules.md) describes `authmeta`, `k8s/cluster`, `k8s/pod-role` and `aws/account-bootstrap`.
+- [../components/pod-identity-webhook.md](../components/pod-identity-webhook.md) adds the token wiring to pods that have the role annotation.
 - [../components/teleport.md](../components/teleport.md) uses a pod role and two secrets under `apikeys/`.
 - [../components/config.md](../components/config.md) describes `config/auth.yaml` and `config/aws.yaml`.
 - [../components/terraform-modules.md](../components/terraform-modules.md) gives the apply order of the root modules.

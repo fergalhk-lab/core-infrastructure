@@ -1,0 +1,52 @@
+# A CA certificate signs the serving certificate.
+# The CA stays stable when the serving certificate renews, so caBundle stays valid.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: pod-identity-webhook-selfsigned
+  namespace: pod-identity-webhook
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: pod-identity-webhook-ca
+  namespace: pod-identity-webhook
+spec:
+  isCA: true
+  commonName: pod-identity-webhook-ca
+  secretName: pod-identity-webhook-ca
+  duration: 87600h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: pod-identity-webhook-selfsigned
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: pod-identity-webhook-ca
+  namespace: pod-identity-webhook
+spec:
+  ca:
+    secretName: pod-identity-webhook-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: pod-identity-webhook
+  namespace: pod-identity-webhook
+spec:
+  secretName: pod-identity-webhook-cert
+  dnsNames:
+    - pod-identity-webhook.pod-identity-webhook.svc
+    - pod-identity-webhook.pod-identity-webhook.svc.cluster.local
+  duration: 2160h
+  renewBefore: 360h
+  issuerRef:
+    name: pod-identity-webhook-ca
+    kind: Issuer

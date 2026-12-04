@@ -1,0 +1,35 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: pod-identity-webhook
+  annotations:
+    cert-manager.io/inject-ca-from: pod-identity-webhook/pod-identity-webhook-ca
+webhooks:
+  - name: pod-identity-webhook.amazonaws.com
+    clientConfig:
+      service:
+        name: pod-identity-webhook
+        namespace: pod-identity-webhook
+        path: /mutate
+        port: 443
+    failurePolicy: Ignore
+    # Limit the delay on each pod create while the webhook is down.
+    timeoutSeconds: 3
+    sideEffects: None
+    admissionReviewVersions: ["v1"]
+    rules:
+      - operations: ["CREATE"]
+        apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["pods"]
+    objectSelector:
+      matchExpressions:
+        - key: eks.amazonaws.com/skip-pod-identity-webhook
+          operator: DoesNotExist
+    # Do not let the webhook call itself while it starts or rolls out.
+    # Each of its own pod creates would wait for the timeout.
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: ["pod-identity-webhook"]

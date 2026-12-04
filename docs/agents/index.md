@@ -39,6 +39,7 @@ A component is a part that has one home in the tree.
 - [components/kyverno-policies.md](components/kyverno-policies.md): the Helm chart in `compute/charts/kyverno-policies/` that holds all Kyverno policies, and the Kyverno deployment in `compute/deployments/common/kyverno/`.
 - [components/k8s-config-chart.md](components/k8s-config-chart.md): the Helm chart in `compute/charts/k8s-config/` that holds cluster-wide config, such as the RBAC that lets kubelets request ECR pull tokens, and its config in `compute/deployments/common/k8s-config/config.yaml`.
 - [components/namespaces-chart.md](components/namespaces-chart.md): the Helm chart in `compute/charts/namespaces/` that creates every Namespace, and the list in `compute/deployments/common/namespaces/values.yaml`.
+- [components/pod-identity-webhook.md](components/pod-identity-webhook.md): the Helm chart in `compute/charts/pod-identity-webhook/` that installs the AWS pod identity webhook on every cluster, and its config in `compute/deployments/common/pod-identity-webhook/config.yaml`.
 - [components/application-chart.md](components/application-chart.md): the Helm chart in `compute/charts/application/` that renders the output of the `deployer` tool from a `deployer` config, and its tests.
 - [components/helm-unittest.md](components/helm-unittest.md): the generic BATS harness in `util/helm-unittest/` that tests each chart with a `unittest/` directory, and its workflow.
 - [components/render-chart.md](components/render-chart.md): the chart config syntax in `util/render-chart/config/` and the renderer library.

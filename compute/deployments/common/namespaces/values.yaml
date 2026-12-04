@@ -11,4 +11,5 @@ namespaces:
   - name: flannel
   - name: kube-prometheus-stack
   - name: kyverno
+  - name: pod-identity-webhook
   - name: teleport
