@@ -1,0 +1,396 @@
+- name: Provision CAPI node image
+  hosts: default
+  become: true
+
+  vars:
+    kubernetes_minor: "{{ kubernetes_version.split('.')[0:2] | join('.') }}"
+    download_dir: /tmp/capi-node-downloads
+    credential_provider_dir: /usr/local/lib/kubelet-credential-provider/bin
+    credential_provider_path: "{{ credential_provider_dir }}/ecr-credential-provider"
+    k8s_keyring: /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+    k8s_apt_source: /etc/apt/sources.list.d/kubernetes.list
+    # Units that must not change packages after the node starts.
+    auto_update_units:
+      - unattended-upgrades.service
+      - apt-daily.timer
+      - apt-daily-upgrade.timer
+
+  tasks:
+    # 1. Operating system packages.
+    - name: Upgrade apt packages
+      ansible.builtin.apt:
+        upgrade: true
+        update_cache: true
+    - name: Install base packages
+      ansible.builtin.apt:
+        name:
+          - at
+          - jq
+          - unzip
+          - wget
+          - socat
+          - mtr
+          - logrotate
+          - apt-transport-https
+          - bash-completion
+          - fail2ban
+          - locales
+        state: present
+
+    # 2. Locale.
+    - name: Generate the locale
+      ansible.builtin.command: locale-gen en_US.UTF-8
+    - name: Set the default locale
+      ansible.builtin.command: update-locale LANG=en_US.UTF-8 LANGUAGE=en_US.UTF-8
+
+    # 3. Swap.
+    - name: Remove swap from fstab
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        regexp: '\sswap\s'
+        state: absent
+
+    # 4. Kernel modules and sysctl.
+    - name: Copy the kernel module file
+      ansible.builtin.copy:
+        src: files/modules-load/crio.conf
+        dest: /etc/modules-load.d/crio.conf
+        mode: "0644"
+    - name: Copy the sysctl files
+      ansible.builtin.copy:
+        src: "files/sysctl/{{ item }}"
+        dest: "/etc/sysctl.d/{{ item }}"
+        mode: "0644"
+      loop:
+        - 99-cilium.conf
+        - 99-kubernetes-cri.conf
+        - 99-kubelet.conf
+    - name: Load the kernel modules
+      ansible.builtin.command: "modprobe {{ item }}"
+      loop:
+        - overlay
+        - br_netfilter
+    - name: Apply the sysctl settings
+      ansible.builtin.command: sysctl --system
+
+    # 5. runc.
+    - name: Create the download directory
+      ansible.builtin.file:
+        path: "{{ download_dir }}"
+        state: directory
+        mode: "0755"
+    - name: Download runc and its checksum file
+      ansible.builtin.get_url:
+        url: "https://github.com/opencontainers/runc/releases/download/v{{ runc_version }}/{{ item }}"
+        dest: "{{ download_dir }}/{{ item }}"
+        mode: "0644"
+      loop:
+        - runc.amd64
+        - runc.sha256sum
+    - name: Check the runc checksum
+      ansible.builtin.command:
+        cmd: sha256sum --check --ignore-missing runc.sha256sum
+        chdir: "{{ download_dir }}"
+      changed_when: false
+    - name: Install runc
+      ansible.builtin.copy:
+        src: "{{ download_dir }}/runc.amd64"
+        dest: /usr/local/sbin/runc
+        remote_src: true
+        mode: "0755"
+        owner: root
+        group: root
+
+    # 6. containerd.
+    - name: Download containerd and its checksum file
+      ansible.builtin.get_url:
+        url: "https://github.com/containerd/containerd/releases/download/v{{ containerd_version }}/{{ item }}"
+        dest: "{{ download_dir }}/{{ item }}"
+        mode: "0644"
+      loop:
+        - "containerd-{{ containerd_version }}-linux-amd64.tar.gz"
+        - "containerd-{{ containerd_version }}-linux-amd64.tar.gz.sha256sum"
+    - name: Check the containerd checksum
+      ansible.builtin.command:
+        cmd: "sha256sum --check containerd-{{ containerd_version }}-linux-amd64.tar.gz.sha256sum"
+        chdir: "{{ download_dir }}"
+      changed_when: false
+    - name: Extract containerd
+      ansible.builtin.unarchive:
+        src: "{{ download_dir }}/containerd-{{ containerd_version }}-linux-amd64.tar.gz"
+        dest: /usr/local
+        remote_src: true
+    - name: Copy the containerd unit file
+      ansible.builtin.copy:
+        src: files/containerd.service
+        dest: /etc/systemd/system/containerd.service
+        mode: "0644"
+    - name: Remove the downloads
+      ansible.builtin.file:
+        path: "{{ download_dir }}"
+        state: absent
+
+    # 7. Kubernetes packages.
+    - name: Create the apt keyring directory
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+    - name: Add the Kubernetes apt key
+      ansible.builtin.shell: >-
+        set -o pipefail &&
+        curl -fsSL https://pkgs.k8s.io/core:/stable:/v{{ kubernetes_minor }}/deb/Release.key
+        | gpg --dearmor -o {{ k8s_keyring }}
+      args:
+        executable: /bin/bash
+        creates: "{{ k8s_keyring }}"
+    - name: Add the Kubernetes apt source
+      ansible.builtin.copy:
+        content: "deb [signed-by={{ k8s_keyring }}] https://pkgs.k8s.io/core:/stable:/v{{ kubernetes_minor }}/deb/ /\n"
+        dest: "{{ k8s_apt_source }}"
+        mode: "0644"
+    - name: Install the Kubernetes packages
+      ansible.builtin.apt:
+        name:
+          - "kubelet={{ kubernetes_version }}-*"
+          - "kubeadm={{ kubernetes_version }}-*"
+          - "kubectl={{ kubernetes_version }}-*"
+        state: present
+        update_cache: true
+    - name: Hold the Kubernetes packages
+      ansible.builtin.dpkg_selections:
+        name: "{{ item }}"
+        selection: hold
+      loop:
+        - kubelet
+        - kubeadm
+        - kubectl
+    - name: Enable kubelet
+      ansible.builtin.systemd_service:
+        name: kubelet
+        enabled: true
+        daemon_reload: true
+
+    # 8. containerd configuration.
+    # This task runs after kubeadm is installed. It reads the pause image from kubeadm.
+    - name: List the images that kubeadm needs
+      ansible.builtin.command: "kubeadm config images list --kubernetes-version {{ kubernetes_version }}"
+      register: kubeadm_images
+      changed_when: false
+    - name: Set the pause image fact
+      ansible.builtin.set_fact:
+        pause_image: "{{ kubeadm_images.stdout_lines | select('search', '/pause:') | first }}"
+    - name: Create the containerd config directory
+      ansible.builtin.file:
+        path: /etc/containerd
+        state: directory
+        mode: "0755"
+    - name: Generate the default containerd config
+      ansible.builtin.command: containerd config default
+      register: containerd_default_config
+      changed_when: false
+    - name: Write the containerd config
+      ansible.builtin.copy:
+        content: "{{ containerd_default_config.stdout }}\n"
+        dest: /etc/containerd/config.toml
+        mode: "0644"
+    - name: Use the systemd cgroup driver
+      ansible.builtin.replace:
+        path: /etc/containerd/config.toml
+        regexp: 'SystemdCgroup = false'
+        replace: 'SystemdCgroup = true'
+    - name: Set the sandbox image
+      ansible.builtin.lineinfile:
+        path: /etc/containerd/config.toml
+        regexp: '^(\s*)sandbox_image = '
+        line: '\1sandbox_image = "{{ pause_image }}"'
+        backrefs: true
+    - name: Enable and start containerd
+      ansible.builtin.systemd_service:
+        name: containerd
+        enabled: true
+        state: restarted
+        daemon_reload: true
+
+    # 9. Pull the Kubernetes images into containerd.
+    - name: Pull the kubeadm images
+      ansible.builtin.command: "kubeadm config images pull --kubernetes-version {{ kubernetes_version }}"
+
+    # 10. Node configuration.
+    - name: Create the Kubernetes config directory
+      ansible.builtin.file:
+        path: /etc/kubernetes
+        state: directory
+        mode: "0755"
+    - name: Copy the kubelet resolv.conf
+      ansible.builtin.copy:
+        src: files/resolv.conf
+        dest: /etc/kubernetes/resolv.conf
+        mode: "0644"
+    - name: Add the root shell lines
+      ansible.builtin.lineinfile:
+        path: /root/.bashrc
+        line: "{{ item }}"
+      loop:
+        - "source <(kubectl completion bash)"
+        - "export KUBECONFIG=/etc/kubernetes/admin.conf"
+
+    # 11. Hardening.
+    - name: Configure fail2ban for SSH
+      ansible.builtin.copy:
+        src: files/fail2ban/sshd.conf
+        dest: /etc/fail2ban/jail.d/sshd.conf
+        mode: "0644"
+    - name: Restart fail2ban
+      ansible.builtin.systemd_service:
+        name: fail2ban
+        state: restarted
+    - name: Configure sshd auth
+      ansible.builtin.copy:
+        src: files/sshd/auth.conf
+        dest: /etc/ssh/sshd_config.d/auth.conf
+        mode: "0644"
+    - name: Disable ufw
+      ansible.builtin.command: ufw disable
+
+    # 12. ecr-credential-provider.
+    - name: Create the credential provider bin directory
+      ansible.builtin.file:
+        path: "{{ credential_provider_dir }}"
+        state: directory
+        mode: "0755"
+        owner: root
+        group: root
+    - name: Install Go for the ecr-credential-provider build
+      ansible.builtin.unarchive:
+        src: "https://go.dev/dl/go{{ go_version }}.linux-amd64.tar.gz"
+        dest: /usr/local
+        remote_src: true
+    - name: Clone cloud-provider-aws
+      ansible.builtin.git:
+        repo: https://github.com/kubernetes/cloud-provider-aws.git
+        dest: /tmp/cloud-provider-aws
+        version: "{{ ecr_credential_provider_version }}"
+        depth: 1
+    - name: Build ecr-credential-provider
+      ansible.builtin.command:
+        cmd: "/usr/local/go/bin/go build -o {{ credential_provider_path }} ./cmd/ecr-credential-provider"
+        chdir: /tmp/cloud-provider-aws
+      environment:
+        CGO_ENABLED: "0"
+        GOOS: linux
+        GOARCH: amd64
+        GOPATH: /tmp/gobuild
+        HOME: /root
+    - name: Set ecr-credential-provider permissions
+      ansible.builtin.file:
+        path: "{{ credential_provider_path }}"
+        mode: "0755"
+        owner: root
+        group: root
+    - name: Remove Go, the clone and the Go cache
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /usr/local/go
+        - /tmp/cloud-provider-aws
+        - /tmp/gobuild
+        - /root/.cache/go-build
+
+    # 13. Immutability. A node does not change its packages after it starts.
+    - name: Disable and mask the automatic update units
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: false
+        masked: true
+        state: stopped
+      loop: "{{ auto_update_units }}"
+    - name: Remove the Kubernetes apt source and key
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ k8s_apt_source }}"
+        - "{{ k8s_keyring }}"
+    - name: Update the apt lists to drop the Kubernetes source lists
+      ansible.builtin.apt:
+        update_cache: true
+
+    # 14. Cleanup.
+    - name: Remove unused packages
+      ansible.builtin.apt:
+        autoremove: true
+    - name: Clean the apt cache
+      ansible.builtin.apt:
+        clean: true
+
+    # 15. Assertions. The build fails if one of them does not hold.
+    - name: Read the kubeadm version
+      ansible.builtin.command: kubeadm version -o short
+      register: kubeadm_version
+      changed_when: false
+    - name: Read the kubelet version
+      ansible.builtin.command: kubelet --version
+      register: kubelet_version
+      changed_when: false
+    - name: Read the containerd version
+      ansible.builtin.command: containerd --version
+      register: containerd_version_out
+      changed_when: false
+    - name: Read the runc version
+      ansible.builtin.command: runc --version
+      register: runc_version_out
+      changed_when: false
+    - name: Read the images in containerd
+      ansible.builtin.command: ctr -n k8s.io images ls -q
+      register: containerd_images
+      changed_when: false
+    - name: Read the sandbox image from the containerd config
+      ansible.builtin.command: grep -E '^\s*sandbox_image = ' /etc/containerd/config.toml
+      register: sandbox_image_line
+      changed_when: false
+    - name: Check for files that a node must not have
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/kubernetes/kubelet.conf
+        - /etc/kubernetes/pki
+      register: node_state_files
+    - name: Search the apt config for the Kubernetes repository
+      ansible.builtin.command: grep -rl pkgs.k8s.io /etc/apt/
+      register: k8s_apt_references
+      changed_when: false
+      failed_when: k8s_apt_references.rc != 1
+    - name: Read the state of the automatic update units
+      ansible.builtin.command: "systemctl is-enabled {{ item }}"
+      loop: "{{ auto_update_units }}"
+      register: auto_update_state
+      changed_when: false
+      failed_when: false
+    - name: Check the ecr-credential-provider file
+      ansible.builtin.stat:
+        path: "{{ credential_provider_path }}"
+      register: credential_provider_stat
+    - name: Assert that the image holds the pinned versions and no node state
+      ansible.builtin.assert:
+        that:
+          - kubeadm_version.stdout == 'v' ~ kubernetes_version
+          - kubelet_version.stdout == 'Kubernetes v' ~ kubernetes_version
+          - (' v' ~ containerd_version ~ ' ') in containerd_version_out.stdout
+          - runc_version_out.stdout_lines[0] == 'runc version ' ~ runc_version
+          - kubeadm_images.stdout_lines | difference(containerd_images.stdout_lines) | length == 0
+          - sandbox_image_line.stdout is search('"' ~ pause_image ~ '"')
+          - node_state_files.results | selectattr('stat.exists') | list | length == 0
+          - auto_update_state.results | map(attribute='stdout') | select('in', ['enabled', 'static']) | list | length == 0
+          - credential_provider_stat.stat.exists
+          - credential_provider_stat.stat.executable
+        fail_msg: The image does not hold the expected state.
+
+    # 16. Prepare the snapshot. Each new server gets its own machine ID and runs cloud-init.
+    - name: Stop kubelet
+      ansible.builtin.systemd_service:
+        name: kubelet
+        state: stopped
+    - name: Reset cloud-init and the machine ID
+      ansible.builtin.command: cloud-init clean --logs --machine-id
