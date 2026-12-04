@@ -18,7 +18,7 @@ The template calls `fail` when an entry has no `name`. It also calls `fail` for 
 
 The template merges the entry annotations with `argocd.argoproj.io/sync-options: Prune=false,Delete=false`. The chart value wins over an entry value for that key.
 
-The config is in the `common` group, so every cluster gets the Application. The config sets `namespace: default` because the objects are cluster-scoped and `default` always exists. The output is in `groups/common/default/namespaces/`.
+The config is in the `common` group, so every cluster gets the Application. The config sets `namespace: default` because the objects are cluster-scoped and `default` always exists. The generated ApplicationSet is `appsets/common-namespaces.yaml`.
 
 The config also sets `syncOptions.prune: false`. The `namespaces` Application therefore has `automated.prune: false`.
 

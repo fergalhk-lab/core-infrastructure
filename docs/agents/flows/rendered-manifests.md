@@ -85,7 +85,7 @@ ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart c
 - Helm renders each file in `templates/` of a wrapper chart as a template. An ExternalSecret template holds `{{ }}` text for External Secrets. Escape that text, for example `"{{ "{{ .password }}" }}"`. Helm then writes the literal `{{ .password }}`. The wrappers `argocd`, `cluster-api-operator` and `kube-prometheus-stack` have examples.
 - ArgoCD runs `helm dependency build` for a local wrapper chart. It must reach each dependency repository in `Chart.yaml`. If a repository is down, the Application fails to render. Running resources stay.
 - The job removes only `appsets/` and `groups/`. Any other path in `k8s-deployments` stays until a person removes it.
-- The job renders every chart on every run. One failing chart stops the whole push.
+- The job renders no charts. A bad `config.yaml` or `meta.yaml` stops the push. A chart that fails to render fails only its own Application in ArgoCD.
 - The workflow triggers on its own files, `charts/**`, `deployments/**`, `util/render-chart/**` and `util/render-deployments/**`. Other paths do not render.
 - The Kubernetes namespace is `namespace` in the chart config, or `name` if `namespace` is absent. The chart config `name` must match the name of the app directory. See [../components/render-chart.md](../components/render-chart.md).
 - Application names are `{group}-{cluster}-{app}`. ApplicationSet names are `{group}-{app}`. A rename of a group or an app creates a new ApplicationSet and new Applications.

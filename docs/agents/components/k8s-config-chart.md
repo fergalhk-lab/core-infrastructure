@@ -26,7 +26,7 @@ serviceaccounts "sync-apps-01" is forbidden: audience "sts.amazonaws.com" not fo
 system:node:management-k8s is not authorized to request tokens for this audience
 ```
 
-**Deployment.** `deployments/common/k8s-config/config.yaml` deploys the chart. The config is in the `common` group, so every cluster gets the Application. The config sets `namespace: default` because the objects are cluster-scoped and `default` always exists. The output is in `groups/common/default/k8s-config/`.
+**Deployment.** `deployments/common/k8s-config/config.yaml` deploys the chart. The config is in the `common` group, so every cluster gets the Application. The config sets `namespace: default` because the objects are cluster-scoped and `default` always exists. The generated ApplicationSet is `appsets/common-k8s-config.yaml`.
 
 ## Relationships
 
