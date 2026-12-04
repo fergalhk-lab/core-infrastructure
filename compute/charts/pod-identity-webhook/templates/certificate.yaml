@@ -1,0 +1,21 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: pod-identity-webhook
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: pod-identity-webhook
+spec:
+  secretName: pod-identity-webhook-cert
+  dnsNames:
+    - pod-identity-webhook.pod-identity-webhook.svc
+    - pod-identity-webhook.pod-identity-webhook.svc.cluster.local
+  duration: 2160h
+  renewBefore: 360h
+  issuerRef:
+    name: pod-identity-webhook
+    kind: Issuer

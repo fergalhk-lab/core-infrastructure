@@ -1,0 +1,4 @@
+name: pod-identity-webhook
+namespace: pod-identity-webhook
+chart:
+  source: ../../../charts/pod-identity-webhook

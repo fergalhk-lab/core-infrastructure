@@ -1,0 +1,33 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: pod-identity-webhook
+  annotations:
+    cert-manager.io/inject-ca-from: pod-identity-webhook/pod-identity-webhook
+webhooks:
+  - name: pod-identity-webhook.amazonaws.com
+    clientConfig:
+      service:
+        name: pod-identity-webhook
+        namespace: pod-identity-webhook
+        path: /mutate
+        port: 443
+    failurePolicy: Ignore
+    sideEffects: None
+    admissionReviewVersions: ["v1"]
+    rules:
+      - operations: ["CREATE"]
+        apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["pods"]
+    objectSelector:
+      matchExpressions:
+        - key: eks.amazonaws.com/skip-pod-identity-webhook
+          operator: DoesNotExist
+    # The webhook must not intercept its own pods.
+    # Its pods would wait for a webhook that is not yet running.
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: ["pod-identity-webhook"]

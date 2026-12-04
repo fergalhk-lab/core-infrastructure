@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pod-identity-webhook
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pod-identity-webhook
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pod-identity-webhook
+    spec:
+      serviceAccountName: pod-identity-webhook
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pod-identity-webhook
+          image: public.ecr.aws/eks/amazon-eks-pod-identity-webhook:v0.6.19
+          args:
+            - --in-cluster=false
+            - --namespace=pod-identity-webhook
+            - --service-name=pod-identity-webhook
+            - --aws-default-region=eu-west-1
+            - --sts-regional-endpoint=true
+            - --port=8443
+            - --metrics-port=9999
+            - --tls-cert=/etc/webhook/certs/tls.crt
+            - --tls-key=/etc/webhook/certs/tls.key
+          ports:
+            - name: https
+              containerPort: 8443
+            - name: metrics
+              containerPort: 9999
+          readinessProbe:
+            httpGet:
+              scheme: HTTPS
+              path: /healthz
+              port: https
+          livenessProbe:
+            httpGet:
+              scheme: HTTPS
+              path: /healthz
+              port: https
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: certs
+              mountPath: /etc/webhook/certs
+              readOnly: true
+      volumes:
+        - name: certs
+          secret:
+            secretName: pod-identity-webhook-cert
