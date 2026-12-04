@@ -32,9 +32,9 @@ A component is a part that has one home in the tree.
 - [components/common-tfmodules.md](components/common-tfmodules.md): the shared Terraform modules in `common/tfmodules/`.
 - [components/cluster-chart.md](components/cluster-chart.md): the Helm chart in `charts/cluster/hetzner/` that describes a cluster.
 - [components/capi-bootstrapper.md](components/capi-bootstrapper.md): the Helm chart in `charts/capi-bootstrapper/` that watches CAPI kubeconfig secrets and creates ArgoCD cluster secrets.
-- [components/kyverno-policies.md](components/kyverno-policies.md): the Helm chart in `charts/kyverno-policies/` that holds all Kyverno policies, and the Kyverno deployment in `deployments/common/kyverno/config.yaml`.
+- [components/kyverno-policies.md](components/kyverno-policies.md): the Helm chart in `charts/kyverno-policies/` that holds all Kyverno policies, and the Kyverno deployment in `deployments/common/kyverno/`.
 - [components/k8s-config-chart.md](components/k8s-config-chart.md): the Helm chart in `charts/k8s-config/` that holds cluster-wide config, such as the RBAC that lets kubelets request ECR pull tokens, and its config in `deployments/common/k8s-config/config.yaml`.
-- [components/namespaces-chart.md](components/namespaces-chart.md): the Helm chart in `charts/namespaces/` that creates every Namespace, and the list in `deployments/common/namespaces/config.yaml`.
+- [components/namespaces-chart.md](components/namespaces-chart.md): the Helm chart in `charts/namespaces/` that creates every Namespace, and the list in `deployments/common/namespaces/values.yaml`.
 - [components/application-chart.md](components/application-chart.md): the Helm chart in `charts/application/` that renders the output of the `deployer` tool from a `deployer` config, and its tests.
 - [components/helm-unittest.md](components/helm-unittest.md): the generic BATS harness in `util/helm-unittest/` that tests each chart with a `unittest/` directory, and its workflow.
 - [components/render-chart.md](components/render-chart.md): the chart config syntax in `util/render-chart/config/` and the renderer library.

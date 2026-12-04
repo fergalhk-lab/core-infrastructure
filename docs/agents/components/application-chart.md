@@ -73,7 +73,7 @@ To write the `expected.yaml` files again, run `util/helm-unittest/run-in-docker.
 
 ## Gotchas
 
-- A person must add the namespace of an application to `deployments/common/namespaces/config.yaml`. The chart renders no Namespace, so an unlisted namespace fails at sync time.
+- A person must add the namespace of an application to `deployments/common/namespaces/values.yaml`. The chart renders no Namespace, so an unlisted namespace fails at sync time.
 - A snapshot passes by definition after a person regenerates it. A change to a template needs a read of the diff of each `expected.yaml`.
 - `deployer` matches keys without regard to case, and the chart does not. A config with `healthCheck` or `iamRoleArn` works in `deployer` and needs an edit for the chart.
 - The release name sets the `part-of` label. The renderer makes the release name equal to the `name` of the [render-chart](render-chart.md) config and to its file name.

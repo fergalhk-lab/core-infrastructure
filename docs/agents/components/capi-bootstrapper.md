@@ -21,7 +21,7 @@ The chart creates one Deployment with one replica, a ServiceAccount, a ClusterRo
 
 **Deployment.** The container receives `--argocd-namespace`. Probes use `/healthz` and `/readyz` on the port in `templates/deployment.yaml`. The memory limit equals the memory request. The container has no CPU limit. The image comes from ECR in the platform account. The cluster pulls it with the credential provider from [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
 
-**Where it deploys.** `deployments/management/capi-bootstrapper/config.yaml` names this chart as a local source. It sets the image tag to a commit SHA. The chart default for the tag is empty.
+**Where it deploys.** `deployments/management/capi-bootstrapper/config.yaml` names this chart as a local source. `deployments/management/capi-bootstrapper/values.yaml` sets the image tag to a commit SHA. The chart default for the tag is empty.
 
 ## Relationships
 

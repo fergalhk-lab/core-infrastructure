@@ -29,7 +29,7 @@ The CRDs come from the CAPI providers that the `cluster-api-operator` chart inst
 ## Relationships
 
 - [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md) installs the CAPI providers that this chart needs.
-- [../flows/rendered-manifests.md](../flows/rendered-manifests.md) renders this chart for each config in `deployments/clusters/charts/`.
+- [../flows/rendered-manifests.md](../flows/rendered-manifests.md) renders this chart for each directory `deployments/clusters/{cluster}/`.
 - [render-chart.md](render-chart.md) explains the local source syntax that such a config uses.
 - [capi-bootstrapper.md](capi-bootstrapper.md) watches the kubeconfig secrets that CAPI creates for clusters like this one.
 

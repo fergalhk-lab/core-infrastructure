@@ -25,7 +25,7 @@ The `sync` mode makes the program the owner of all inbound rules of the firewall
 - [k8s-config-chart.md](k8s-config-chart.md) lets the CronJobs pull their image from ECR. The CronJobs have no AWS token volume, so the kubelet needs that RBAC to get a pull token.
 - [terraform-modules.md](terraform-modules.md) describes the two root modules that create the firewalls.
 - [../flows/rendered-manifests.md](../flows/rendered-manifests.md) explains how the config reaches the cluster.
-- [namespaces-chart.md](namespaces-chart.md) creates the namespace `firewall-sync`. The list is in `deployments/common/namespaces/config.yaml`.
+- [namespaces-chart.md](namespaces-chart.md) creates the namespace `firewall-sync`. The list is in `deployments/common/namespaces/values.yaml`.
 
 ## Intent
 
