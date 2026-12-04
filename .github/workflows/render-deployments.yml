@@ -36,8 +36,6 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4.3.1
-
       - name: Get GitHub App token
         id: token
         uses: ./.github/actions/github-app-token
@@ -52,10 +50,12 @@ jobs:
           path: k8s-deployments
 
       - name: Render deployments
+        env:
+          REVISION: ${{ github.sha }}
         run: |
           set -euo pipefail
           rm -rf k8s-deployments/appsets k8s-deployments/groups
-          go run ./util/render-deployments -deployments deployments -output k8s-deployments
+          go run ./util/render-deployments -deployments deployments -output k8s-deployments -revision "$REVISION"
 
       - name: Commit and push
         working-directory: k8s-deployments
@@ -102,16 +102,19 @@ jobs:
           go-version-file: after/go.mod
           cache-dependency-path: after/go.sum
 
-      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4.3.1
-
       - name: Render before and after
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/out/before" "$RUNNER_TEMP/out/after"
+          # A fixed revision keeps the commit SHA out of the diff.
           if [ -d before/util/render-deployments ]; then
-            (cd before && go run ./util/render-deployments -deployments deployments -output "$RUNNER_TEMP/out/before")
+            before_flags=()
+            if grep -q '"revision"' before/util/render-deployments/main.go; then
+              before_flags=(-revision pr-diff)
+            fi
+            (cd before && go run ./util/render-deployments -deployments deployments -output "$RUNNER_TEMP/out/before" "${before_flags[@]}")
           fi
-          (cd after && go run ./util/render-deployments -deployments deployments -output "$RUNNER_TEMP/out/after")
+          (cd after && go run ./util/render-deployments -deployments deployments -output "$RUNNER_TEMP/out/after" -revision pr-diff)
 
       - name: Generate diff comment
         run: |

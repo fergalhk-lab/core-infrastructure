@@ -13,30 +13,30 @@ sources:
 
 ## Purpose
 
-Charts in `deployments/` become Kubernetes manifests in a second repository, `fergalhk-lab/k8s-deployments`. ArgoCD syncs that repository to the clusters. This flow is the only path from a chart file in this repository to a running workload. [../../../deployments/README.md](../../../deployments/README.md) documents the source layout and the output layout.
+Each app in `deployments/` becomes one ApplicationSet in a second repository, `fergalhk-lab/k8s-deployments`. ArgoCD syncs that repository to the clusters. Each Application then renders its Helm chart from this repository. This flow is the only path from a config in this repository to a running workload. [../../../deployments/README.md](../../../deployments/README.md) documents the source layout and the output layout.
 
 ## How it works
 
 **Path of a change.**
 
-1. Edit or add `deployments/{group}/charts/{app}.yaml`. The syntax is in [../components/render-chart.md](../components/render-chart.md).
-2. Open a pull request. The `pr-diff` job posts the difference in the rendered output as a comment.
-3. Merge to `main`. The `render-and-push` job renders everything and pushes the result to `k8s-deployments`.
-4. ArgoCD finds the new or changed files and syncs them to the matching clusters. `foundation/github/org/org.tf` creates a push webhook on `k8s-deployments` and the secret `argocd/webhook-secret`. An ExternalSecret in `charts/argocd/templates/` reads that secret. See [../components/terraform-modules.md](../components/terraform-modules.md).
+1. Edit or add `deployments/{group}/{app}/config.yaml` or `values.yaml`, or edit a chart in `charts/`. The syntax is in [../components/render-chart.md](../components/render-chart.md).
+2. Open a pull request. The `pr-diff` job posts the difference in the ApplicationSets as a comment. The comment does not show a change of values. The diff of the pull request shows that.
+3. Merge to `main`. The `render-and-push` job renders the ApplicationSets and pushes them to `k8s-deployments`.
+4. ArgoCD finds the new or changed ApplicationSets. Each Application reads the chart and `values.yaml` from `core-infrastructure` at the commit that the job rendered from. ArgoCD syncs the result to the matching clusters. `foundation/github/org/org.tf` creates a push webhook on `k8s-deployments` and the secret `argocd/webhook-secret`. An ExternalSecret in `charts/argocd/templates/` reads that secret. See [../components/terraform-modules.md](../components/terraform-modules.md).
 
 **Render and push.** The `render-and-push` job runs on `push` to the default branch and on `workflow_dispatch`.
 
 - It gets a GitHub App token from `.github/actions/github-app-token/`. The token covers only `k8s-deployments`. It checks out `k8s-deployments` into a subdirectory.
-- It deletes `appsets/` and `groups/` in that checkout. It then runs `go run ./util/render-deployments` with the checkout as the output. See [../components/render-deployments.md](../components/render-deployments.md).
-- The output is `appsets/{group}-{app}.yaml` and `groups/{group}/{namespace}/{app}/manifest.yaml`.
+- It deletes `appsets/` and `groups/` in that checkout. It then runs `go run ./util/render-deployments` with the checkout as the output and the commit SHA as `-revision`. The job needs no Helm. See [../components/render-deployments.md](../components/render-deployments.md).
+- The output is `appsets/{group}-{app}.yaml`. `k8s-deployments` holds nothing else.
 - It stages all changes with `git add -A` and skips the commit when nothing changed. It commits as `github-actions[bot]`. The message names the SHA of this repository.
 - The push retries up to five times. After a failed push it runs `git pull --rebase`.
 
 **Pull request comment.** The `pr-diff` job runs on `pull_request`.
 
 1. It checks out the merge commit into `after/` and the base commit into `before/`.
-2. It runs the render program of each tree into its own output directory. It skips the "before" render when the base has no `util/render-deployments/`.
-3. `.github/scripts/generate-deployments-diff.sh` compares the two trees file by file. It writes one collapsible block for each changed file. It stops adding blocks before the comment limit and lists the files it left out.
+2. It runs the render program of each tree into its own output directory with `-revision pr-diff`, so that the SHA stays out of the diff. It passes the flag to the "before" tree only when that tree supports it. It skips the "before" render when the base has no `util/render-deployments/`.
+3. `.github/scripts/generate-deployments-diff.sh` compares the two trees file by file. The trees hold only ApplicationSets. It writes one collapsible block for each changed file. It stops adding blocks before the comment limit and lists the files it left out.
 4. A sticky comment with the header `deployments-diff` holds the result.
 
 There is no rebase step. If the branch conflicts with `main`, GitHub does not start the job.
@@ -63,8 +63,9 @@ ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart c
 
 ## Intent
 
+- The pipeline no longer renders charts. It pushes only the ApplicationSets, and ArgoCD renders the charts. Evidence: statement from the user, 2026-12-04.
 - `deployments/` replaced the one-cluster-per-directory layout, so that a group of apps can deploy to many clusters. Evidence: commits 486dea2 and d8635f1, and the selector-based deployments design specification of 2026-11-28 (not in git).
-- The pipeline deletes `appsets/` and `groups/` before it renders, so that a removed app or group disappears from the output. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
+- The pipeline deletes `appsets/` and `groups/` before it renders, so that a removed app or group disappears from the output. The deletion of `groups/` removes the old tree on the first run after the move to Helm sources (design specification of 2026-12-04, not in git). Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
 - The workflow has its own concurrency group, because a shared group can cancel a pending run of another workflow. Evidence: selector-based deployments design specification of 2026-11-28 (not in git).
 - The push retry exists because two workflows could push at almost the same time. The selector-based deployments design specification of 2026-11-28 (not in git) marks the retry as a call by the designer, not a decision by the owner. Commit d8635f1 removed the other workflow and did not edit this one.
 - Unknown. Whether the retry is kept on purpose.
@@ -80,10 +81,11 @@ ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart c
 ## Gotchas
 
 - The push job deletes the output of removed charts, including the ApplicationSet of the app. The step `rm -rf` on `appsets` and `groups` and the `git add -A` stage the deletions. ArgoCD then deletes the ApplicationSet and its Applications, and `preserveResourcesOnDeletion` keeps the workloads.
-- `charts/external-dns/` and `charts/kube-prometheus-stack/` are wrapper charts. The upstream chart version is in the `Chart.yaml` of each wrapper. The values are below the dependency key in `values.yaml` of the app directory. The key is the chart name, `external-dns` or `kube-prometheus-stack`.
+- `charts/external-dns/` and `charts/kube-prometheus-stack/` are examples of wrapper charts. The upstream chart version is in the `Chart.yaml` of each wrapper. The values are below the dependency key in `values.yaml` of the app directory. The key is the chart name, `external-dns` or `kube-prometheus-stack`.
 - Helm renders each file in `templates/` of a wrapper chart as a template. An ExternalSecret template holds `{{ }}` text for External Secrets. Escape that text, for example `"{{ "{{ .password }}" }}"`. Helm then writes the literal `{{ .password }}`. The wrappers `argocd`, `cluster-api-operator` and `kube-prometheus-stack` have examples.
+- ArgoCD runs `helm dependency build` for a local wrapper chart. It must reach each dependency repository in `Chart.yaml`. If a repository is down, the Application fails to render. Running resources stay.
 - The job removes only `appsets/` and `groups/`. Any other path in `k8s-deployments` stays until a person removes it.
 - The job renders every chart on every run. One failing chart stops the whole push.
 - The workflow triggers on its own files, `charts/**`, `deployments/**`, `util/render-chart/**` and `util/render-deployments/**`. Other paths do not render.
-- The parent directory of the app directory is the Kubernetes namespace. It is `namespace` in the chart config, or `name` if `namespace` is absent. The chart config `name` must match the file name. See [../components/render-chart.md](../components/render-chart.md).
+- The Kubernetes namespace is `namespace` in the chart config, or `name` if `namespace` is absent. The chart config `name` must match the name of the app directory. See [../components/render-chart.md](../components/render-chart.md).
 - Application names are `{group}-{cluster}-{app}`. ApplicationSet names are `{group}-{app}`. A rename of a group or an app creates a new ApplicationSet and new Applications.

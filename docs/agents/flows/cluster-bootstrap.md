@@ -33,11 +33,11 @@ This page follows the management cluster from nothing to a cluster that manages 
 2. Create the `argocd` namespace with `kubectl create namespace argocd`.
 3. Apply the output with `kubectl apply`.
 4. Apply the files in `cluster-bootstrap/` with `kubectl apply`.
-5. ArgoCD then syncs all charts, which includes its own chart.
+5. ArgoCD then syncs all apps, which includes its own chart.
 
 Evidence: statement from the user, 2026-11-28.
 
-The render command for step 1 is the "Render locally" command in [../../../deployments/README.md](../../../deployments/README.md). It renders every group into a temporary directory. The ArgoCD manifest is `groups/management/argocd/argocd/manifest.yaml` in that output. That manifest does not hold the Namespace. Before the first `kubectl apply`, the person runs `kubectl create namespace argocd`. See [../components/render-deployments.md](../components/render-deployments.md). Evidence for this command: statement from the user, 2026-11-28. Evidence for the namespace step: shared namespaces design specification of 2026-11-28 (not in git).
+The render command for step 1 is `go run ./util/render-chart -config deployments/management/argocd/config.yaml`. It renders the `argocd` wrapper chart with `deployments/management/argocd/values.yaml` to standard output. It needs `helm` and network access, because it runs `helm dependency build`. The output includes the `cluster-local` and `repo-creds` Secrets from the wrapper chart. The output does not hold the Namespace. Before the first `kubectl apply`, the person runs `kubectl create namespace argocd`. See [../components/render-chart.md](../components/render-chart.md). Evidence that a person renders the chart by hand: statement from the user, 2026-11-28. The command changed on 2026-12-04, because ArgoCD now renders the charts (design specification of 2026-12-04, not in git). Evidence for the namespace step: shared namespaces design specification of 2026-11-28 (not in git).
 
 **Stage 3: ArgoCD takes over.**
 
