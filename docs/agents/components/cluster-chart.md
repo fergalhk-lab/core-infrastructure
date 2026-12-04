@@ -44,7 +44,7 @@ The CRDs come from the CAPI providers that the `cluster-api-operator` chart inst
 - Commit 969ddf4 created the chart and `cluster-test.yaml` together. Its subject is "deploy hetzner cluster via cluster api (#56)".
 - The CAPI objects moved from `v1beta1` to `v1beta2` to remove a persistent Argo CD diff. The `v1beta1` form and the values that the server normalizes caused the diff. Evidence: statement from the user, 2026-12-03.
 - The nodes use a pinned Packer image. Node start is then fast, deterministic and independent of external repositories. Evidence: statement from the user, 2026-12-04.
-- Unknown. Why the kubeadm templates repeat the same files and kubelet arguments.
+- Unknown. Why the kubeadm templates repeat the same kubelet arguments.
 
 ## Gotchas
 
@@ -54,8 +54,8 @@ The CRDs come from the CAPI providers that the `cluster-api-operator` chart inst
 - The cluster Applications use `RespectIgnoreDifferences=true`. Thus a change to `spec.data` of the `hetzner` ExternalSecret possibly does not reach an existing cluster. A new `hetznerProject` is such a change. To apply it, delete the ExternalSecret and let Argo CD create it again. This effect is inferred from the Argo CD source and was not tested on a cluster.
 - Write each value in the form that the API server returns, or Argo CD shows a diff. Durations take the normalized form, for example `3m0s` and not `180s`. The `MachineHealthCheck` timeouts are integer seconds. The `timeout` of a remediation template is a duration. `extraArgs` and `kubeletExtraArgs` are lists of `name` and `value`.
 - When a machine gets no node, read `/var/log/cloud-init-output.log` on the machine to find the failed step.
-- A change to `image.buildTime` or to `kubernetes.version` creates new machine templates. It replaces all control plane machines and all worker machines.
-- A change of the Kubernetes version needs a new `capi-node` build first. Change `kubernetes.version` and `image.buildTime` together. Otherwise the snapshot name does not exist.
+- A change to `image.buildTime` creates new machine templates. It replaces all control plane machines and all worker machines. A change to `kubernetes.version` also replaces the machines, because the `version` fields change.
+- A change of the Kubernetes version needs a new `capi-node` build first. That build has a new build time. Change `kubernetes.version` and `image.buildTime` together. Otherwise the snapshot name does not exist.
 - Machine templates are immutable. For this reason their names carry the build time.
 - `kubernetes.version` in `values.yaml` has no `v` prefix. The templates add the prefix to the `version` fields. The helper removes a leading `v` from the value.
 - A change to the `KubeadmControlPlane` spec or to the `MachineDeployment` template replaces machines. Before you merge such a change, run a server-side `kubectl diff` of the rendered chart against the management cluster. Give the namespace with `-n`, because the rendered objects have no namespace.
