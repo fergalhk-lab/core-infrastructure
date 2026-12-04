@@ -15,12 +15,22 @@ groups:
         cluster-type: management
   - name: cni-flannel
     clusterSelector:
-      matchLabels:
-        deploy-cni: flannel
+      matchExpressions:
+        # k3s comes with a bundled CNI
+        - key: kube-distribution
+          operator: NotIn
+          values: [k3s]
   - name: hetzner
     clusterSelector:
       matchLabels:
         cloud-provider: hetzner
+  - name: teleport-member
+    clusterSelector:
+      matchExpressions:
+        # management runs control plane
+        - key: cluster-type
+          operator: NotIn
+          values: [management]
   - name: apps
     clusterSelector:
       matchLabels:
