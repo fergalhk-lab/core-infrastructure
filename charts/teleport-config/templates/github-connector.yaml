@@ -39,3 +39,4 @@ spec:
         - editor
         - auditor
         - kube-admin
+        - aws-access

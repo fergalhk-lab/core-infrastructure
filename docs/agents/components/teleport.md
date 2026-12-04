@@ -11,7 +11,7 @@ sources:
 
 ## Purpose
 
-Teleport gives the owner access to the management cluster. The owner logs in with GitHub and runs `kubectl` through Teleport. This page covers the chart config that deploys Teleport, the chart `teleport-config` that holds its runtime configuration, and the Terraform module that creates its AWS resources.
+Teleport gives the owner access to the management cluster and to AWS. The owner logs in with GitHub and runs `kubectl` through Teleport. The owner also opens the AWS console and the AWS CLI through Teleport. This page covers the chart config that deploys Teleport, the chart `teleport-config` that holds its runtime configuration, and the Terraform module that creates its AWS resources.
 
 ## How it works
 
@@ -32,10 +32,17 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 
 **Login.** The chart operator is on. It reads the custom resources that the `teleport-config` chart deploys to the same namespace. It writes them to Teleport.
 
-- `TeleportGithubConnector` `github` sends the user to the GitHub OAuth app. The connector maps the GitHub team `admins` of the organization to four roles. Terraform creates the team in `cicd/scm/github/org/teams.tf`.
+- `TeleportGithubConnector` `github` sends the user to the GitHub OAuth app. The connector maps the GitHub team `admins` of the organization to five roles. Terraform creates the team in `cicd/scm/github/org/teams.tf`.
 - `TeleportRoleV7` `kube-admin` gives the Kubernetes group `system:masters` on all clusters that Teleport knows.
 - An ExternalSecret reads the OAuth client secret from `apikeys/github-oauth/teleport`. The annotation `resources.teleport.dev/allow-lookup-from-cr` lets the connector read the Secret.
 - The chart sets `localAuth: false`, so GitHub is the only way to log in.
+
+**AWS access.** The `teleport-config` chart has the upstream chart `teleport-kube-agent` as a subchart. Its values are below the key `teleport-kube-agent` in `deployments/management/teleport-config/values.yaml`. The agent runs only the application service.
+
+- The agent joins with the `kubernetes` join method, type `in_cluster`. The `TeleportProvisionToken` `app-service` in `charts/teleport-config/templates/provision-token.yaml` allows the service account `teleport:teleport-kube-agent`. The auth service checks the token with the Kubernetes API. The `teleport-cluster` chart gives the auth service account `system:auth-delegator` for this.
+- The agent serves the app `aws` with the label `cloud: aws`.
+- The agent gets its AWS role through a projected token, as the auth pod does. It assumes `engineer-admin` or `engineer-readonly`. See [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
+- The `TeleportRoleV7` `aws-access` allows apps with `cloud: aws` and lists the two engineer role ARNs. The connector gives it to the team `admins`.
 
 **Manual steps.** Two steps are not in code.
 
@@ -58,7 +65,9 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 - Teleport has a dedicated port, because the `cloudflare-ingress` firewall limits port 443 to Cloudflare and a Hetzner Load Balancer costs too much. Evidence: statement from the user, 2026-12-03.
 - Teleport uses DynamoDB and S3 and no PersistentVolume. Evidence: statement from the user, 2026-12-03.
 - Terraform owns the AWS resources. Evidence: statement from the user, 2026-12-03.
-- The runtime configuration is in a separate chart with literal templates and no values, to keep it simple. Evidence: statement from the user, 2026-12-03.
+- The runtime configuration is in a separate chart with literal templates, to keep it simple. Evidence: statement from the user, 2026-12-03. The chart has values only for the `teleport-kube-agent` subchart. Evidence: statement from the user, 2026-12-04.
+- One agent serves all apps. A release for each agent was too much work at this stage. Evidence: statement from the user, 2026-12-04.
+- The agent joins with the `kubernetes` join method, so no static join token exists. Evidence: design specification of 2026-12-04 (not in git).
 - GitHub login is limited to the team `admins`. Evidence: statement from the user, 2026-12-03.
 - cert-manager issues the certificate, because the built-in ACME client keeps the certificate in the data directory, and the chart gives the proxy pod an `emptyDir` for that directory. Evidence: design specification of 2026-12-03 (not in git), a call by the designer.
 - The validation Jobs are off, because ArgoCD runs them as hooks before each sync and a failed hook stops the sync. Evidence: final review of 2026-12-03, a call by the designer, not a decision by the owner.
@@ -75,3 +84,8 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 - The config sets `validateConfigOnDeploy` to false, so no Job validates the Teleport configuration before a rollout. A bad configuration shows as a failed rollout of the auth or proxy Deployment.
 - `charts/teleport-cluster/` is a wrapper chart. The upstream chart version is in `charts/teleport-cluster/Chart.yaml`. The values are below the key `teleport-cluster` in `deployments/management/teleport-cluster/values.yaml`.
 - The cluster state table has deletion protection. A delete needs a first apply that turns the protection off.
+- The `teleport-kube-agent` chart names its objects from the release name, such as the StatefulSet `teleport-config` and its pod label `app`. Thus one release runs only one agent. Add a new app to the `apps` list in `deployments/management/teleport-config/values.yaml`. All apps share a pod that can assume `engineer-admin`.
+- The `teleport-kube-agent` version in `charts/teleport-config/Chart.yaml` must equal the `teleport-cluster` version in `charts/teleport-cluster/Chart.yaml`.
+- Role chaining limits each AWS session to 1 hour. After 1 hour, open the app again from Teleport.
+- The role ARNs in `charts/teleport-config/templates/roles.yaml` and the agent role ARN in `deployments/management/teleport-config/values.yaml` are literals. Change them with the Terraform that creates the roles.
+- The agent chart has a `helm.sh/hook: post-delete` Job that removes the agent state. The Argo CD documentation lists Helm delete hooks as not supported, so the Job possibly never runs when the Application is deleted. This is not checked on the cluster.

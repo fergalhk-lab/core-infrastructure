@@ -1,0 +1,43 @@
+# The chart of one release runs only one agent, because it names its objects from the release name.
+# Add a new app to the apps list of this agent.
+teleport-kube-agent:
+  roles: app
+  proxyAddr: teleport.fergal.website:3080
+  joinParams:
+    method: kubernetes
+    # The TeleportProvisionToken in charts/teleport-config/templates/provision-token.yaml.
+    tokenName: app-service
+  # Without this name, the chart names the ServiceAccount from the release name.
+  # security/teleport/app-service-role.tf and the provision token name this ServiceAccount.
+  serviceAccount:
+    name: teleport-kube-agent
+  apps:
+    - name: aws
+      uri: https://console.aws.amazon.com/
+      labels:
+        cloud: aws
+  resources:
+    requests:
+      cpu: 25m
+      memory: 256Mi
+    limits:
+      memory: 256Mi
+  extraEnv:
+    - name: AWS_ROLE_ARN
+      value: arn:aws:iam::740994137039:role/k8s-mgmt-teleport-teleport-kube-agent
+    - name: AWS_WEB_IDENTITY_TOKEN_FILE
+      value: /var/run/secrets/eks.amazonaws.com/serviceaccount/token
+    - name: AWS_REGION
+      value: eu-west-1
+  extraVolumes:
+    - name: aws-iam-token
+      projected:
+        sources:
+          - serviceAccountToken:
+              audience: sts.amazonaws.com
+              expirationSeconds: 86400
+              path: token
+  extraVolumeMounts:
+    - name: aws-iam-token
+      mountPath: /var/run/secrets/eks.amazonaws.com/serviceaccount
+      readOnly: true
