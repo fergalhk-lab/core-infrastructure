@@ -54,6 +54,7 @@ A root module then writes `module.meta.aws_deploy_role_arns["platform"]` in its 
 ## Gotchas
 
 - Do not copy values from these files into a page or into code. Refer to the file.
+- `config/hetzner.yaml` lists the projects `management` and `apps-01`. Each server image builds in each project.
 - `config/hetzner.yaml` has no Terraform reader. `authmeta` takes Hetzner project names as its own variable.
 - A new AWS account needs the `terraform` role. `common/terraform-modules/aws/account-bootstrap/` creates it. The role in `cloud/aws/platform/bootstrap/github-actions.tf` may assume the `terraform` role in each account of `config/aws.yaml`.
 - A new root module needs a line in `config/terraform.yaml`. See [../flows/terraform-pipeline.md](../flows/terraform-pipeline.md).
