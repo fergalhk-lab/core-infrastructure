@@ -10,7 +10,7 @@ import (
 )
 
 func main() {
-	configPath := flag.String("config", "", "path to chart config YAML file (required)")
+	configPath := flag.String("config", "", "path to config.yaml of an app (required)")
 	flag.Parse()
 
 	if *configPath == "" {
