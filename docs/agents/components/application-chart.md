@@ -54,7 +54,7 @@ To write the `expected.yaml` files again, run `util/helm-unittest/run-in-docker.
 
 - [helm-unittest.md](helm-unittest.md) is the harness that runs the tests.
 - [render-chart.md](render-chart.md) renders a config that names this chart as a local source. The config `deployments/apps/billsplit/config.yaml` uses the chart.
-- [firewall-sync.md](firewall-sync.md) is a second config that uses the chart. The config is `deployments/management/charts/firewall-sync.yaml`.
+- [firewall-sync.md](firewall-sync.md) is a second config that uses the chart. The config is in `deployments/management/firewall-sync/`. The wrapper chart `charts/firewall-sync/` has this chart as its dependency.
 - [namespaces-chart.md](namespaces-chart.md) creates the namespace of an application.
 - [../flows/rendered-manifests.md](../flows/rendered-manifests.md) explains how the output reaches the clusters.
 

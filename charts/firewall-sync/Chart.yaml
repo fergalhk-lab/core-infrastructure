@@ -1,0 +1,7 @@
+apiVersion: v2
+name: firewall-sync
+version: 0.1.0
+dependencies:
+  - name: application
+    repository: file://../application
+    version: 0.1.0

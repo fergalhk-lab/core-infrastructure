@@ -7,7 +7,8 @@ sources:
   - foundation/hetzner/management/bootstrap/k8s-aws-oidc.tf
   - foundation/hetzner/management/bootstrap/k8s-roles.tf
   - foundation/hetzner/management/config/
-  - deployments/management/charts/external-secrets.yaml
+  - deployments/management/external-secrets/
+  - charts/external-secrets/
   - deployments/management/ack-iam-controller/
   - foundation/teleport/role.tf
   - images/server/k3s-instance/ansible/files/oidc-anonymous-access.yaml
@@ -41,9 +42,9 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 6. A `*` for the namespace or the service account switches the subject test to `StringLike`. A `*` namespace requires `role_name`.
 7. Callers: `foundation/hetzner/management/config/roles.tf`, `foundation/hetzner/management/config/ack-iam.tf`, `foundation/teleport/role.tf` and `apps/billsplit/main.tf`.
 
-The main consumer is the External Secrets Operator. `foundation/hetzner/management/config/roles.tf` creates its role. `deployments/management/charts/external-secrets.yaml` names that role by a literal ARN in `AWS_ROLE_ARN` and mounts a projected service account token. The `aws-secrets-manager` ClusterSecretStore in the same manifest uses it. Every ExternalSecret in the cluster depends on this role.
+The main consumer is the External Secrets Operator. `foundation/hetzner/management/config/roles.tf` creates its role. `deployments/management/external-secrets/values.yaml` names that role by a literal ARN in `AWS_ROLE_ARN` and mounts a projected service account token. The `aws-secrets-manager` ClusterSecretStore in `charts/external-secrets/templates/` uses it. Every ExternalSecret in the cluster depends on this role.
 
-The Teleport auth pod is a second user of the projected token pattern. `deployments/management/charts/teleport-cluster.yaml` names the role of `foundation/teleport/role.tf` by a literal ARN and mounts a projected token in the auth pod only. See [../components/teleport.md](../components/teleport.md).
+The Teleport auth pod is a second user of the projected token pattern. `deployments/management/teleport-cluster/values.yaml` names the role of `foundation/teleport/role.tf` by a literal ARN and mounts a projected token in the auth pod only. See [../components/teleport.md](../components/teleport.md).
 
 The ACK IAM controller lets the cluster create IAM roles and policies from Kubernetes objects. `foundation/hetzner/management/config/ack-iam.tf` creates its role and the boundary policy `k8s-workload-boundary`. `deployments/management/ack-iam-controller/values.yaml` names the role by a literal ARN and mounts a projected token, as the External Secrets chart does. IAM enforces the limit on the controller. The role may create and change roles and policies only below the path `/k8s/`. It may create or re-bound a role only when the role has the boundary as its permissions boundary. The boundary has three statements. One allows every action. One denies IAM, Organizations, Account and IAM Identity Center actions. One denies `sts:AssumeRole` on every resource. A role that trusts the account root could give administrator rights, so a role with the boundary cannot assume any role. A workload still gets its own role through `sts:AssumeRoleWithWebIdentity`, which the boundary does not deny. A role that the controller creates can therefore not change IAM or assume another role. The Kyverno policies in [../components/kyverno-policies.md](../components/kyverno-policies.md) are a convenience. They reject bad objects early. They are not the security control. See `ack-iam.tf` for the action lists.
 
@@ -80,14 +81,15 @@ The ACK IAM controller lets the cluster create IAM roles and policies from Kuber
 - The `gh-ecr-<org>-<repo>` roles need `ecr:BatchGetImage`, although they only push. The push client sends a HEAD request for the manifest before it sends the manifest. Without the action, ECR accepts the layers and then returns `403 Forbidden` on that request.
 - The trust policy of `github-core-infrastructure` accepts every ref of the repository, including pull requests. A plan on a pull request from this repository can read secrets under `apikeys/` and assume `terraform`. A pull request from a fork gets no OIDC token.
 - The workflows give the OIDC token only to the jobs that assume the role. The trust policy still accepts every ref of the repository. See [../conventions.md](../conventions.md) for the rule.
-- The role ARN in `external-secrets.yaml` is a literal. It follows the default name of `pod-role`, which uses `cluster_name_short` from `k8s-aws-oidc.tf`. If you change the short name, the namespace or the service account, you must change the ARN in the chart manifest too.
+- The role ARN in `deployments/management/external-secrets/values.yaml` is a literal. It follows the default name of `pod-role`, which uses `cluster_name_short` from `k8s-aws-oidc.tf`. If you change the short name, the namespace or the service account, you must change the ARN in that file too.
+- `charts/external-secrets/` is a wrapper chart. The upstream chart version is in `charts/external-secrets/Chart.yaml`. The values are below the key `external-secrets` in `deployments/management/external-secrets/values.yaml`.
 - The pod-role module fails to plan until the bootstrap root module has applied. The SSM parameters do not exist before that.
 - `cluster_name` in a `pod-role` call must match the name in the `k8s/cluster` call. Today it is `management`.
 - The role name is `terraform` in three places: `common/tfmodules/meta/aws.tf`, `account-bootstrap` and the policy in `github-actions.tf`. Change all three together.
 - The secrets under `apikeys/` are not created by any Terraform in this repository. They are created outside this repository. Make sure they exist before you apply a module that needs them.
 - `.github/actions/github-app-token/` reads a different secret from `authmeta`. The action reads `apikeys/github/org-argocd`. `authmeta` reads `apikeys/github/terraform-core-infrastructure`.
-- The role ARN in `teleport-cluster.yaml` is a literal. It follows the default name of `pod-role`, as in `external-secrets.yaml`.
-- The role ARN in `ack-iam-controller.yaml` and the boundary ARN in `charts/kyverno-policies/` are literals. Change them with the Terraform that they name.
+- The role ARN in `deployments/management/teleport-cluster/values.yaml` is a literal. It follows the default name of `pod-role`, as in the External Secrets values.
+- The role ARN in `deployments/management/ack-iam-controller/values.yaml` and the boundary ARN in `charts/kyverno-policies/` are literals. Change them with the Terraform that they name.
 - The boundary policy must not move below `/k8s/`. The controller could then change the boundary.
 - The boundary stops IAM escalation only. A `/k8s/` role can still use other services. The External Secrets role can read every secret.
 - The controller policy has no list action on `*`. If the controller log shows a denied action, add only that action.

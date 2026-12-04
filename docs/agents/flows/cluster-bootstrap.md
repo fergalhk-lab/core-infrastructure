@@ -2,8 +2,10 @@
 sources:
   - foundation/hetzner/management/bootstrap/
   - cluster-bootstrap/
-  - deployments/management/charts/argocd.yaml
-  - deployments/management/charts/cluster-api-operator.yaml
+  - deployments/management/argocd/
+  - deployments/management/cluster-api-operator/
+  - charts/argocd/
+  - charts/cluster-api-operator/
   - deployments/management/capi-bootstrapper/
 ---
 
@@ -19,7 +21,7 @@ This page follows the management cluster from nothing to a cluster that manages 
 
 1. `network.tf` and `ssh.tf` create the Hetzner network and the SSH keys.
 2. `k8s.tf` creates the server. The image is a snapshot found by the label `instance=k3s` and the version in `locals.management_k8s.image_version`. [server-images.md](server-images.md) explains how the image is built.
-3. The server has the `cloudflare-ingress` and `teleport-ingress` firewalls. Public inbound traffic is permitted only on TCP 443 from Cloudflare IPs and on TCP 3080 from any IP. Egress is not restricted. See `firewall.tf` and `deployments/management/charts/firewall-sync.yaml`.
+3. The server has the `cloudflare-ingress` and `teleport-ingress` firewalls. Public inbound traffic is permitted only on TCP 443 from Cloudflare IPs and on TCP 3080 from any IP. Egress is not restricted. See `firewall.tf` and `deployments/management/firewall-sync/values.yaml`.
 4. The `user_data` runs `/root/bootstrap-k3s.sh` with three arguments. They are the API hostname, the issuer hostname and the ARN of the ECR pull role.
 5. The script writes the ECR credential provider config and then installs k3s. It waits for the API. It applies `oidc-anonymous-access.yaml` so that AWS can read the OIDC discovery endpoints. That manifest also creates a Traefik IngressRoute for the issuer hostname.
 6. `k8s.tf` creates two Cloudflare records. They are the API server record and the Teleport record. `k8s-aws-oidc.tf` creates the issuer record and the IAM OIDC provider. See [auth-and-identity.md](auth-and-identity.md).
@@ -42,12 +44,12 @@ The render command for step 1 is the "Render locally" command in [../../../deplo
 - `cluster-bootstrap/application.yaml` is an Application named `cluster-bootstrap`. It syncs the `cluster-bootstrap/` directory of this repository into the `argocd` namespace. It therefore manages itself and `application-deployments.yaml`. A comment in the file says a person applies it by hand on the first build.
 - `application-deployments.yaml` syncs the ApplicationSets in `k8s-deployments`. Each one is the ApplicationSet of one app. It creates one Application for each matching cluster. See [rendered-manifests.md](rendered-manifests.md).
 - The `argocd` chart is one of those charts. Once synced, ArgoCD manages its own install.
-- The `cluster-api-operator` chart installs the CAPI core, kubeadm and Hetzner providers. It also creates the `hetzner-token` ExternalSecret.
+- The `cluster-api-operator` chart installs the CAPI core, kubeadm and Hetzner providers. It also creates the `hetzner-token` ExternalSecret. Its template is in `charts/cluster-api-operator/templates/`.
 - The `capi-bootstrapper` chart runs the workload in [../components/capi-bootstrapper.md](../components/capi-bootstrapper.md).
 
-**The `cluster-local` Secret.** The `argocd` chart adds a Secret named `cluster-local` through `extraObjects`. It has the ArgoCD label `argocd.argoproj.io/secret-type: cluster`. It registers the local cluster under the name `management`, with the server `https://kubernetes.default.svc`. It also has the label `cluster-type: management`. The `management` group in `deployments/meta.yaml` selects clusters by that label. The generated ApplicationSets of the `management` group therefore deploy the group to this Secret's cluster. See [../components/render-deployments.md](../components/render-deployments.md). Another cluster joins the group when its ArgoCD cluster Secret has the same label.
+**The `cluster-local` Secret.** The `argocd` chart adds a Secret named `cluster-local`. Its template is in `charts/argocd/templates/`. It has the ArgoCD label `argocd.argoproj.io/secret-type: cluster`. It registers the local cluster under the name `management`, with the server `https://kubernetes.default.svc`. It also has the label `cluster-type: management`. The `management` group in `deployments/meta.yaml` selects clusters by that label. The generated ApplicationSets of the `management` group therefore deploy the group to this Secret's cluster. See [../components/render-deployments.md](../components/render-deployments.md). Another cluster joins the group when its ArgoCD cluster Secret has the same label.
 
-**Secrets for ArgoCD.** The chart creates ExternalSecrets for the repo credentials, the webhook secret and the GitHub login. They read from AWS Secrets Manager through the `aws-secrets-manager` ClusterSecretStore. That store comes from the `external-secrets` chart.
+**Secrets for ArgoCD.** The chart creates ExternalSecrets for the repo credentials, the webhook secret and the GitHub login. Their templates are in `charts/argocd/templates/`. They read from AWS Secrets Manager through the `aws-secrets-manager` ClusterSecretStore. That store comes from the `external-secrets` chart.
 
 ## Relationships
 
@@ -81,7 +83,8 @@ The render command for step 1 is the "Render locally" command in [../../../deplo
 - The `cluster-bootstrap/` directory holds only two files. Any new file there is synced into the `argocd` namespace.
 - The server name and the issuer name are in `locals.management_k8s`. Changing them changes the user data, the DNS records and the OIDC provider.
 - `deployments/` is the only path that the pipeline renders on `main`. See [rendered-manifests.md](rendered-manifests.md).
-- The operator creates the provider Deployments at run time. The rendered output of the chart does not contain them. The `deployment.containers` block of each provider entry in `cluster-api-operator.yaml` sets their resources. The operator replaces the whole `resources` block of the container `manager` with the override. It does not merge the override with the provider defaults. Evidence: `customizeContainer` in `internal/controller/component_customizer.go` of `cluster-api-operator` v0.26.0.
+- The operator creates the provider Deployments at run time. The rendered output of the chart does not contain them. The `deployment.containers` block of each provider entry in `deployments/management/cluster-api-operator/values.yaml` sets their resources. The operator replaces the whole `resources` block of the container `manager` with the override. It does not merge the override with the provider defaults. Evidence: `customizeContainer` in `internal/controller/component_customizer.go` of `cluster-api-operator` v0.26.0.
+- `charts/argocd/` and `charts/cluster-api-operator/` are wrapper charts. The upstream chart version is in the `Chart.yaml` of each wrapper. The values are below the dependency key in `values.yaml`: `argo-cd` for ArgoCD and `cluster-api-operator` for the operator. The key `global` of ArgoCD stays at the top level, because Helm passes `global` to each dependency.
 - The ApplicationSets of a group use the label on the `cluster-local` Secret. Removing or renaming the label stops the `management` group from deploying.
 - SSH and the API server record (`apiserver_endpoint` in `k8s.tf`) do not answer from the internet. If Teleport fails, use the Hetzner console or remove `firewall_ids` through the pipeline. The server has SSH keys only and no root password. The Hetzner web console therefore needs a root password reset or rescue mode first.
 - `firewall-sync` fills `cloudflare-ingress`. It needs its ECR image and its `HCLOUD_TOKEN` from External Secrets. Both need AWS to read the OIDC issuer through Cloudflare on port 443. If `cloudflare-ingress` has no inbound rules while attached, port 443 is closed. AWS cannot read the issuer. `firewall-sync` cannot run to open it. Before an apply that attaches `cloudflare-ingress`, for example a rebuild, check in the Hetzner console that the firewall has the Cloudflare rules. To recover, remove `firewall_ids` through the pipeline.

@@ -1,0 +1,24 @@
+external-dns:
+  provider:
+    name: cloudflare
+  extraArgs:
+    - --cloudflare-proxied
+  env:
+    - name: CF_API_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: external-dns-cloudflare-token
+          key: token
+  policy: sync
+  domainFilters:
+    - fergal.website
+  txtOwnerId: management
+  sources:
+    - service
+    - ingress
+  resources:
+    requests:
+      cpu: 10m
+      memory: 48Mi
+    limits:
+      memory: 48Mi

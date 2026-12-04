@@ -1,0 +1,108 @@
+global:
+  domain: argocd.management.fergal.website
+
+argo-cd:
+  configs:
+    params:
+      server.insecure: true # TLS terminated at ingress
+    secret:
+      githubSecret: "$argocd-github-webhook:secret"
+    cm:
+      url: "https://argocd.fergal.website"
+      admin.enabled: "false"
+      resource.customizations.ignoreDifferences.external-secrets.io_ExternalSecret:
+        |
+        jqPathExpressions:
+          - '.spec.data[].remoteRef.conversionStrategy'
+          - '.spec.data[].remoteRef.decodingStrategy'
+          - '.spec.data[].remoteRef.metadataPolicy'
+      resource.customizations.ignoreDifferences.infrastructure.cluster.x-k8s.io_HetznerCluster:
+        |
+        jsonPointers:
+          - /spec/controlPlaneEndpoint/host
+      dex.config: |
+        connectors:
+          - type: github
+            id: github
+            name: GitHub
+            config:
+              clientID: $sso:clientID
+              clientSecret: $sso:clientSecret
+              redirectURI: https://argocd.fergal.website/api/dex/callback
+              orgs:
+                - name: fergalhk-lab
+    rbac:
+      policy.default: role:admin
+
+  controller:
+    resources:
+      requests:
+        cpu: 135m
+        memory: 2Gi
+      limits:
+        memory: 2Gi
+    # Prevent excessive memory usage during big syncs
+    extraArgs:
+      - --status-processors=2
+      - --operation-processors=1
+
+  dex:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 64Mi
+      limits:
+        memory: 64Mi
+
+  redisSecretInit:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 64Mi
+
+  redis:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        memory: 64Mi
+
+  server:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 256Mi
+      limits:
+        memory: 256Mi
+    ingress:
+      enabled: true
+      ingressClassName: traefik
+      hostname: argocd.fergal.website
+      tls: true
+
+  repoServer:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 128Mi
+
+  applicationSet:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 64Mi
+
+  notifications:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 48Mi
+      limits:
+        memory: 48Mi

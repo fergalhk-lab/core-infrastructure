@@ -1,0 +1,18 @@
+# The chart Service has a fixed port 443. Traefik owns port 443 on the server.
+# A firewall limits port 443 to Cloudflare. This Service exposes port 3080 instead.
+apiVersion: v1
+kind: Service
+metadata:
+  name: teleport-cluster-public
+  namespace: teleport
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: teleport-cluster
+    app.kubernetes.io/instance: teleport-cluster
+    app.kubernetes.io/component: proxy
+  ports:
+    - name: tls
+      port: 3080
+      targetPort: 3080
+      protocol: TCP

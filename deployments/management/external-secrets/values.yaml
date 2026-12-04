@@ -1,9 +1,4 @@
-name: external-secrets
-chart:
-  source: https://charts.external-secrets.io
-  name: external-secrets
-  version: 2.2.0
-values:
+external-secrets:
   installCRDs: true
   resources:
     requests:
@@ -44,13 +39,3 @@ values:
     - name: aws-iam-token
       mountPath: /var/run/secrets/eks.amazonaws.com/serviceaccount
       readOnly: true
-extraObjects:
-  - apiVersion: external-secrets.io/v1
-    kind: ClusterSecretStore
-    metadata:
-      name: aws-secrets-manager
-    spec:
-      provider:
-        aws:
-          service: SecretsManager
-          region: eu-west-1

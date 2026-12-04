@@ -1,0 +1,3 @@
+name: cluster-api-operator
+chart:
+  source: ../../../charts/cluster-api-operator

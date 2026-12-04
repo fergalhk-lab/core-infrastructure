@@ -1,0 +1,6 @@
+dependencies:
+- name: cluster-api-operator
+  repository: https://kubernetes-sigs.github.io/cluster-api-operator/
+  version: 0.26.0
+digest: sha256:cdf240088875194e5db7003a8b9353ae5002faf9cbb6227f7e1082f98c227f3c
+generated: "2026-12-04T11:33:10.000947803Z"

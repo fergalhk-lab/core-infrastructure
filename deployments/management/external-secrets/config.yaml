@@ -1,0 +1,3 @@
+name: external-secrets
+chart:
+  source: ../../../charts/external-secrets

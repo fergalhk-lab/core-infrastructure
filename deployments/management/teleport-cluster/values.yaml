@@ -1,10 +1,4 @@
-name: teleport-cluster
-namespace: teleport
-chart:
-  source: https://charts.releases.teleport.dev
-  name: teleport-cluster
-  version: 19.0.2
-values:
+teleport-cluster:
   # The cluster name cannot change after the first start.
   clusterName: teleport.fergal.website
   kubeClusterName: management
@@ -19,7 +13,7 @@ values:
   publicAddr:
     - teleport.fergal.website:3080
   service:
-    # The chart fixes this Service at port 443. The public Service is in extraObjects.
+    # The chart fixes this Service at port 443. The public Service is in charts/teleport-cluster/templates/.
     type: ClusterIP
   authentication:
     type: github
@@ -77,54 +71,3 @@ values:
         memory: 256Mi
       limits:
         memory: 256Mi
-extraObjects:
-  # The chart Service has a fixed port 443. Traefik owns port 443 on the server.
-  # A firewall limits port 443 to Cloudflare. This Service exposes port 3080 instead.
-  - apiVersion: v1
-    kind: Service
-    metadata:
-      name: teleport-cluster-public
-      namespace: teleport
-    spec:
-      type: LoadBalancer
-      selector:
-        app.kubernetes.io/name: teleport-cluster
-        app.kubernetes.io/instance: teleport-cluster
-        app.kubernetes.io/component: proxy
-      ports:
-        - name: tls
-          port: 3080
-          targetPort: 3080
-          protocol: TCP
-  - apiVersion: external-secrets.io/v1
-    kind: ExternalSecret
-    metadata:
-      name: cloudflare-api-token
-      namespace: teleport
-    spec:
-      refreshInterval: 1h
-      secretStoreRef:
-        name: aws-secrets-manager
-        kind: ClusterSecretStore
-      target:
-        name: cloudflare-api-token
-      data:
-        - secretKey: token
-          remoteRef:
-            key: apikeys/cloudflare/main
-  - apiVersion: cert-manager.io/v1
-    kind: Issuer
-    metadata:
-      name: letsencrypt
-      namespace: teleport
-    spec:
-      acme:
-        server: https://acme-v02.api.letsencrypt.org/directory
-        privateKeySecretRef:
-          name: letsencrypt-account-key
-        solvers:
-          - dns01:
-              cloudflare:
-                apiTokenSecretRef:
-                  name: cloudflare-api-token
-                  key: token

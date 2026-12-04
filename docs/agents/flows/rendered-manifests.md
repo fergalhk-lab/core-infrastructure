@@ -1,6 +1,8 @@
 ---
 sources:
   - deployments/
+  - charts/external-dns/
+  - charts/kube-prometheus-stack/
   - .github/workflows/render-deployments.yml
   - .github/scripts/generate-deployments-diff.sh
   - .github/actions/github-app-token/
@@ -20,7 +22,7 @@ Charts in `deployments/` become Kubernetes manifests in a second repository, `fe
 1. Edit or add `deployments/{group}/charts/{app}.yaml`. The syntax is in [../components/render-chart.md](../components/render-chart.md).
 2. Open a pull request. The `pr-diff` job posts the difference in the rendered output as a comment.
 3. Merge to `main`. The `render-and-push` job renders everything and pushes the result to `k8s-deployments`.
-4. ArgoCD finds the new or changed files and syncs them to the matching clusters. `foundation/github/org/org.tf` creates a push webhook on `k8s-deployments` and the secret `argocd/webhook-secret`. `deployments/management/charts/argocd.yaml` reads that secret. See [../components/terraform-modules.md](../components/terraform-modules.md).
+4. ArgoCD finds the new or changed files and syncs them to the matching clusters. `foundation/github/org/org.tf` creates a push webhook on `k8s-deployments` and the secret `argocd/webhook-secret`. An ExternalSecret in `charts/argocd/templates/` reads that secret. See [../components/terraform-modules.md](../components/terraform-modules.md).
 
 **Render and push.** The `render-and-push` job runs on `push` to the default branch and on `workflow_dispatch`.
 
@@ -78,6 +80,8 @@ ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart c
 ## Gotchas
 
 - The push job deletes the output of removed charts, including the ApplicationSet of the app. The step `rm -rf` on `appsets` and `groups` and the `git add -A` stage the deletions. ArgoCD then deletes the ApplicationSet and its Applications, and `preserveResourcesOnDeletion` keeps the workloads.
+- `charts/external-dns/` and `charts/kube-prometheus-stack/` are wrapper charts. The upstream chart version is in the `Chart.yaml` of each wrapper. The values are below the dependency key in `values.yaml` of the app directory. The key is the chart name, `external-dns` or `kube-prometheus-stack`.
+- Helm renders each file in `templates/` of a wrapper chart as a template. An ExternalSecret template holds `{{ }}` text for External Secrets. Escape that text, for example `"{{ "{{ .password }}" }}"`. Helm then writes the literal `{{ .password }}`. The wrappers `argocd`, `cluster-api-operator` and `kube-prometheus-stack` have examples.
 - The job removes only `appsets/` and `groups/`. Any other path in `k8s-deployments` stays until a person removes it.
 - The job renders every chart on every run. One failing chart stops the whole push.
 - The workflow triggers on its own files, `charts/**`, `deployments/**`, `util/render-chart/**` and `util/render-deployments/**`. Other paths do not render.
