@@ -3,12 +3,12 @@ name: Build server images
 on:
   pull_request:
     paths:
-      - "images/server/**"
+      - "compute/images/server/**"
   push:
     branches:
       - main
     paths:
-      - "images/server/**"
+      - "compute/images/server/**"
   workflow_dispatch:
 
 permissions:

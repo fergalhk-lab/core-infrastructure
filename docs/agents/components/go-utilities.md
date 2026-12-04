@@ -24,7 +24,7 @@ The repository has one Go module. It holds four small programs under `util/`. Pi
 | `util/reap-orphaned-servers/` | Deletes Hetzner servers that match a label selector and are older than a limit. | `.github/workflows/reap-orphaned-build-servers.yml` |
 | `util/terraform-plan-summary/` | Reads `terraform show -json` output on standard input. Writes a Markdown table of changes. | `.github/actions/terraform-run/action.yml` |
 | `util/render-chart/` | Renders one app to Kubernetes YAML with `helm`. Its `config` package is the parser for `config.yaml`. | None in the workflow. People run it. `util/render-deployments/` uses the `config` package. |
-| `util/render-deployments/` | Writes one ArgoCD ApplicationSet for each app in `deployments/`. It runs no `helm`. | `.github/workflows/render-deployments.yml` |
+| `util/render-deployments/` | Writes one ArgoCD ApplicationSet for each app in `compute/deployments/`. It runs no `helm`. | `.github/workflows/render-deployments.yml` |
 
 **reap-orphaned-servers.** Flags are `-label-selector` and `-max-age`. The token comes from the `HCLOUD_TOKEN` environment variable. `main.go` wires the Hetzner client into `reaper.New`. The logic is in `reaper/reaper.go`. It lists servers page by page. It deletes each server whose age exceeds the limit. It keeps going after a failed delete and then returns `ErrDeleteFailed`. See [../flows/server-images.md](../flows/server-images.md).
 

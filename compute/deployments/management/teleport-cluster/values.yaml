@@ -13,7 +13,7 @@ teleport-cluster:
   publicAddr:
     - teleport.fergal.website:3080
   service:
-    # The chart fixes this Service at port 443. The public Service is in charts/teleport-cluster/templates/.
+    # The chart fixes this Service at port 443. The public Service is in compute/charts/teleport-cluster/templates/.
     type: ClusterIP
   authentication:
     type: github

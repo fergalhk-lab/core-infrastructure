@@ -7,15 +7,15 @@ sources:
   - cloud/hetzner/management/bootstrap/k8s-aws-oidc.tf
   - cloud/hetzner/management/bootstrap/k8s-roles.tf
   - cloud/hetzner/management/config/
-  - deployments/management/external-secrets/
-  - charts/external-secrets/
-  - deployments/management/ack-iam-controller/
+  - compute/deployments/management/external-secrets/
+  - compute/charts/external-secrets/
+  - compute/deployments/management/ack-iam-controller/
   - security/teleport/role.tf
   - security/teleport/app-service-role.tf
   - security/teleport/locals.tf
-  - charts/k3s-config/
-  - charts/k8s-config/templates/oidc-anonymous-access.yaml
-  - deployments/common-k3s/k3s-config/
+  - compute/charts/k3s-config/
+  - compute/charts/k8s-config/templates/oidc-anonymous-access.yaml
+  - compute/deployments/common-k3s/k3s-config/
 ---
 
 # Auth and identity
@@ -39,18 +39,18 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 **Pod to AWS.**
 
 1. The k3s API server signs service account tokens with an issuer hostname. The hostname is `anonymous_issuer_endpoint` in `cloud/hetzner/management/bootstrap/k8s.tf`.
-2. `bootstrap-k3s.sh` sets the issuer and the JWKS URI on the API server and turns on anonymous auth. ArgoCD applies two charts after the cluster starts. The `k8s-config` chart has a ClusterRole and a ClusterRoleBinding in `templates/oidc-anonymous-access.yaml`. They let anonymous users read the two OIDC discovery paths. The `k3s-config` chart in `charts/k3s-config/` has a Traefik IngressRoute that forwards those paths on the issuer hostname to the API server. Only clusters with the label `kube-distribution: k3s` get the `k3s-config` chart. Commit 9bc0494 moved both objects out of the server image. The proxied Cloudflare record in the next step points at this ingress. Evidence: code comment in `cloud/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
+2. `bootstrap-k3s.sh` sets the issuer and the JWKS URI on the API server and turns on anonymous auth. ArgoCD applies two charts after the cluster starts. The `k8s-config` chart has a ClusterRole and a ClusterRoleBinding in `templates/oidc-anonymous-access.yaml`. They let anonymous users read the two OIDC discovery paths. The `k3s-config` chart in `compute/charts/k3s-config/` has a Traefik IngressRoute that forwards those paths on the issuer hostname to the API server. Only clusters with the label `kube-distribution: k3s` get the `k3s-config` chart. Commit 9bc0494 moved both objects out of the server image. The proxied Cloudflare record in the next step points at this ingress. Evidence: code comment in `cloud/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
 3. `k8s-aws-oidc.tf` creates a proxied Cloudflare record for that hostname. It waits a fixed time (`time_sleep` in the file), reads the TLS certificate and creates an IAM OIDC provider with the certificate fingerprint.
 4. The `common/terraform-modules/k8s/cluster` module writes the provider ARN, the issuer URL and the short cluster name to SSM parameters under `/k8s/<cluster name>/`.
 5. `common/terraform-modules/k8s/pod-role` reads those parameters. It creates a role that trusts the provider. The condition names the audience `sts.amazonaws.com` and the subject `system:serviceaccount:<namespace>:<service account>`.
 6. A `*` for the namespace or the service account switches the subject test to `StringLike`. A `*` namespace requires `role_name`.
 7. Callers: `cloud/hetzner/management/config/roles.tf`, `cloud/hetzner/management/config/ack-iam.tf`, `security/teleport/role.tf`, `security/teleport/app-service-role.tf` and `apps/billsplit/main.tf`.
 
-The main consumer is the External Secrets Operator. `cloud/hetzner/management/config/roles.tf` creates its role. `deployments/management/external-secrets/values.yaml` names that role by a literal ARN in `AWS_ROLE_ARN` and mounts a projected service account token. The `aws-secrets-manager` ClusterSecretStore in `charts/external-secrets/templates/` uses it. Every ExternalSecret in the cluster depends on this role.
+The main consumer is the External Secrets Operator. `cloud/hetzner/management/config/roles.tf` creates its role. `compute/deployments/management/external-secrets/values.yaml` names that role by a literal ARN in `AWS_ROLE_ARN` and mounts a projected service account token. The `aws-secrets-manager` ClusterSecretStore in `compute/charts/external-secrets/templates/` uses it. Every ExternalSecret in the cluster depends on this role.
 
-The Teleport auth pod is a second user of the projected token pattern. `deployments/management/teleport-cluster/values.yaml` names the role of `security/teleport/role.tf` by a literal ARN and mounts a projected token in the auth pod only. See [../components/teleport.md](../components/teleport.md).
+The Teleport auth pod is a second user of the projected token pattern. `compute/deployments/management/teleport-cluster/values.yaml` names the role of `security/teleport/role.tf` by a literal ARN and mounts a projected token in the auth pod only. See [../components/teleport.md](../components/teleport.md).
 
-The ACK IAM controller lets the cluster create IAM roles and policies from Kubernetes objects. `cloud/hetzner/management/config/ack-iam.tf` creates its role and the boundary policy `k8s-workload-boundary`. `deployments/management/ack-iam-controller/values.yaml` names the role by a literal ARN and mounts a projected token, as the External Secrets chart does. IAM enforces the limit on the controller. The role may create and change roles and policies only below the path `/k8s/`. It may create or re-bound a role only when the role has the boundary as its permissions boundary. The boundary has three statements. One allows every action. One denies IAM, Organizations, Account and IAM Identity Center actions. One denies `sts:AssumeRole` on every resource. A role that trusts the account root could give administrator rights, so a role with the boundary cannot assume any role. A workload still gets its own role through `sts:AssumeRoleWithWebIdentity`, which the boundary does not deny. A role that the controller creates can therefore not change IAM or assume another role. The Kyverno policies in [../components/kyverno-policies.md](../components/kyverno-policies.md) are a convenience. They reject bad objects early. They are not the security control. See `ack-iam.tf` for the action lists.
+The ACK IAM controller lets the cluster create IAM roles and policies from Kubernetes objects. `cloud/hetzner/management/config/ack-iam.tf` creates its role and the boundary policy `k8s-workload-boundary`. `compute/deployments/management/ack-iam-controller/values.yaml` names the role by a literal ARN and mounts a projected token, as the External Secrets chart does. IAM enforces the limit on the controller. The role may create and change roles and policies only below the path `/k8s/`. It may create or re-bound a role only when the role has the boundary as its permissions boundary. The boundary has three statements. One allows every action. One denies IAM, Organizations, Account and IAM Identity Center actions. One denies `sts:AssumeRole` on every resource. A role that trusts the account root could give administrator rights, so a role with the boundary cannot assume any role. A workload still gets its own role through `sts:AssumeRoleWithWebIdentity`, which the boundary does not deny. A role that the controller creates can therefore not change IAM or assume another role. The Kyverno policies in [../components/kyverno-policies.md](../components/kyverno-policies.md) are a convenience. They reject bad objects early. They are not the security control. See `ack-iam.tf` for the action lists.
 
 **Teleport to AWS.** Engineers open the AWS console and the AWS CLI through Teleport. The chain has two steps.
 
@@ -96,15 +96,15 @@ The trust policy of each engineer role names the account root of `platform` as p
 - The `gh-ecr-<org>-<repo>` roles need `ecr:BatchGetImage`, although they only push. The push client sends a HEAD request for the manifest before it sends the manifest. Without the action, ECR accepts the layers and then returns `403 Forbidden` on that request.
 - The trust policy of `github-core-infrastructure` accepts every ref of the repository, including pull requests. A plan on a pull request from this repository can read secrets under `apikeys/` and assume `terraform`. A pull request from a fork gets no OIDC token.
 - The workflows give the OIDC token only to the jobs that assume the role. The trust policy still accepts every ref of the repository. See [../conventions.md](../conventions.md) for the rule.
-- The role ARN in `deployments/management/external-secrets/values.yaml` is a literal. It follows the default name of `pod-role`, which uses `cluster_name_short` from `k8s-aws-oidc.tf`. If you change the short name, the namespace or the service account, you must change the ARN in that file too.
-- `charts/external-secrets/` is a wrapper chart. The upstream chart version is in `charts/external-secrets/Chart.yaml`. The values are below the key `external-secrets` in `deployments/management/external-secrets/values.yaml`.
+- The role ARN in `compute/deployments/management/external-secrets/values.yaml` is a literal. It follows the default name of `pod-role`, which uses `cluster_name_short` from `k8s-aws-oidc.tf`. If you change the short name, the namespace or the service account, you must change the ARN in that file too.
+- `compute/charts/external-secrets/` is a wrapper chart. The upstream chart version is in `compute/charts/external-secrets/Chart.yaml`. The values are below the key `external-secrets` in `compute/deployments/management/external-secrets/values.yaml`.
 - The pod-role module fails to plan until the bootstrap root module has applied. The SSM parameters do not exist before that.
 - `cluster_name` in a `pod-role` call must match the name in the `k8s/cluster` call. Today it is `management`.
 - The role name is `terraform` in three places: `common/terraform-modules/meta/aws.tf`, `account-bootstrap` and the policy in `github-actions.tf`. Change all three together.
 - The secrets under `apikeys/` are not created by any Terraform in this repository. They are created outside this repository. Make sure they exist before you apply a module that needs them.
 - `.github/actions/github-app-token/` reads a different secret from `authmeta`. The action reads `apikeys/github/org-argocd`. `authmeta` reads `apikeys/github/terraform-core-infrastructure`.
-- The role ARN in `deployments/management/teleport-cluster/values.yaml` is a literal. It follows the default name of `pod-role`, as in the External Secrets values.
-- The role ARN in `deployments/management/ack-iam-controller/values.yaml` and the boundary ARN in `charts/kyverno-policies/` are literals. Change them with the Terraform that they name.
+- The role ARN in `compute/deployments/management/teleport-cluster/values.yaml` is a literal. It follows the default name of `pod-role`, as in the External Secrets values.
+- The role ARN in `compute/deployments/management/ack-iam-controller/values.yaml` and the boundary ARN in `compute/charts/kyverno-policies/` are literals. Change them with the Terraform that they name.
 - The boundary policy must not move below `/k8s/`. The controller could then change the boundary.
 - The boundary stops IAM escalation only. A `/k8s/` role can still use other services. The External Secrets role can read every secret.
 - The controller policy has no list action on `*`. If the controller log shows a denied action, add only that action.

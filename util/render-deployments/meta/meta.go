@@ -1,4 +1,4 @@
-// Package meta parses and checks deployments/meta.yaml.
+// Package meta parses and checks compute/deployments/meta.yaml.
 package meta
 
 import (

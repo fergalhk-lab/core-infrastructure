@@ -1,8 +1,8 @@
 ---
 sources:
-  - charts/kyverno-policies/
-  - deployments/common/kyverno-policies/
-  - deployments/common/kyverno/
+  - compute/charts/kyverno-policies/
+  - compute/deployments/common/kyverno-policies/
+  - compute/deployments/common/kyverno/
 ---
 
 # kyverno-policies chart
@@ -13,11 +13,11 @@ Kyverno runs on all clusters. The `kyverno-policies` chart holds all Kyverno pol
 
 ## How it works
 
-`deployments/common/kyverno/config.yaml` deploys Kyverno from its upstream chart. The file sets the chart version. Of the controllers, only the admission controller runs. `deployments/common/kyverno/values.yaml` disables the background controller, the cleanup controller and the reports controller.
+`compute/deployments/common/kyverno/config.yaml` deploys Kyverno from its upstream chart. The file sets the chart version. Of the controllers, only the admission controller runs. `compute/deployments/common/kyverno/values.yaml` disables the background controller, the cleanup controller and the reports controller.
 
-`deployments/common/kyverno-policies/config.yaml` deploys the local chart in `charts/kyverno-policies/`. The chart has no values. The config sets `namespace: kyverno` because the objects are cluster-scoped and the app needs an output directory. Both configs are in the `common` group, so every cluster gets both Applications.
+`compute/deployments/common/kyverno-policies/config.yaml` deploys the local chart in `compute/charts/kyverno-policies/`. The chart has no values. The config sets `namespace: kyverno` because the objects are cluster-scoped and the app needs an output directory. Both configs are in the `common` group, so every cluster gets both Applications.
 
-`charts/kyverno-policies/templates/ack-iam.yaml` holds two policies for the ACK IAM controller. Each policy matches the `roles` and `policies` resources of the API group `iam.services.k8s.aws`, version `v1alpha1`, on `CREATE` and `UPDATE`. The match uses the API group, so the RBAC `Role` kind and the Kyverno `Policy` kind do not match.
+`compute/charts/kyverno-policies/templates/ack-iam.yaml` holds two policies for the ACK IAM controller. Each policy matches the `roles` and `policies` resources of the API group `iam.services.k8s.aws`, version `v1alpha1`, on `CREATE` and `UPDATE`. The match uses the API group, so the RBAC `Role` kind and the Kyverno `Policy` kind do not match.
 
 - `MutatingPolicy/ack-iam-defaults` adds `spec.path` to a `Role` or a `Policy` when the field is absent. It adds `spec.permissionsBoundary` to a `Role` when the field is absent. It does not change a value that is present.
 - `ValidatingPolicy/ack-iam-restrictions` denies a `Role` or a `Policy` whose `spec.path` is not the IAM path. It denies a `Role` whose `spec.permissionsBoundary` is not the boundary ARN. It denies a `Role` that has `spec.permissionsBoundaryRef`.

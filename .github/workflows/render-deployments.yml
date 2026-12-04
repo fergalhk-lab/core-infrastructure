@@ -7,8 +7,8 @@ on:
     paths: &filterPaths
       - ".github/workflows/render-deployments.yml"
       - ".github/scripts/generate-deployments-diff.sh"
-      - "charts/**"
-      - "deployments/**"
+      - "compute/charts/**"
+      - "compute/deployments/**"
       - "util/render-chart/**"
       - "util/render-deployments/**"
   pull_request:
@@ -53,7 +53,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf k8s-deployments/appsets k8s-deployments/groups
-          go run ./util/render-deployments -deployments deployments -output k8s-deployments
+          go run ./util/render-deployments -deployments compute/deployments -output k8s-deployments
 
       - name: Commit and push
         working-directory: k8s-deployments
@@ -112,9 +112,14 @@ jobs:
             if grep -q '"revision"' before/util/render-deployments/main.go; then
               before_flags=(-revision pr-diff)
             fi
-            (cd before && go run ./util/render-deployments -deployments deployments -output "$RUNNER_TEMP/out/before" "${before_flags[@]}")
+            # A base tree from before the move to compute/ has deployments/ at the root.
+            before_dir=deployments
+            if [ -d before/compute/deployments ]; then
+              before_dir=compute/deployments
+            fi
+            (cd before && go run ./util/render-deployments -deployments "$before_dir" -output "$RUNNER_TEMP/out/before" "${before_flags[@]}")
           fi
-          (cd after && go run ./util/render-deployments -deployments deployments -output "$RUNNER_TEMP/out/after")
+          (cd after && go run ./util/render-deployments -deployments compute/deployments -output "$RUNNER_TEMP/out/after")
 
       - name: Generate diff comment
         run: |

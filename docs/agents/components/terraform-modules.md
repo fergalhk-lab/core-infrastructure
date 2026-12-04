@@ -109,7 +109,7 @@ This is the order of dependency, not an enforced order. The state backend and `c
 - Terraform owns the Teleport tables and the bucket, in a module of their own. Evidence: statement from the user, 2026-12-03.
 - The root modules are grouped by domain: `cloud/`, `security/`, `edge/` and `cicd/`. The user found the old name `foundation/` unclear, and the old tree had no logical order. Evidence: statement from the user, 2026-12-04.
 - `apps/billsplit` stays at `apps/`, because it holds resources for one workload, not cloud infrastructure. Evidence: statement from the user, 2026-12-04.
-- The layout by domain is for Terraform only. Charts and other files move later. Evidence: statement from the user, 2026-12-04.
+- The Kubernetes parts and the server images are in the `compute/` domain. `compute/` holds `deployments/`, `charts/`, `images/` and `cluster-bootstrap/`. `util/` stays at the repository root. Evidence: statements from the user, 2026-12-04.
 - Unknown. Why `bootstrap` and `config` are separate modules for the management cluster. The code shows only that `config` needs the SSM parameters from `bootstrap`.
 
 ## Gotchas

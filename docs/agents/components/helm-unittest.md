@@ -39,7 +39,7 @@ The versions and the checksums are at the top of `util/helm-unittest/run.sh`. Th
 
 **Docker.** `util/helm-unittest/Dockerfile` starts from an Ubuntu image that a digest pins. It copies `run.sh` and runs `run.sh --install-only`, so Docker caches the tools until `run.sh` changes. `run-in-docker.sh [--update-snapshots] [<root>]` builds the image as `helm-unittest:local`. It mounts the harness directory read-only. It mounts the root read-only, and runs the mounted `run.sh` on the root. Only `--update-snapshots` mounts the root read-write. The container runs as the calling user, so the files that it writes belong to that user. The default root is the git top level of the current directory.
 
-**Workflow.** `.github/workflows/chart-tests.yml` runs on each pull request that changes `charts/`, `util/helm-unittest/` or the workflow file. It checks out the repository and uses the action in `util/helm-unittest/`. It does not use `azure/setup-helm`, so CI and Docker have the same Helm version.
+**Workflow.** `.github/workflows/chart-tests.yml` runs on each pull request that changes `compute/charts/`, `util/helm-unittest/` or the workflow file. It checks out the repository and uses the action in `util/helm-unittest/`. It does not use `azure/setup-helm`, so CI and Docker have the same Helm version.
 
 **Add tests to a chart.**
 
@@ -47,7 +47,7 @@ The versions and the checksums are at the top of `util/helm-unittest/run.sh`. Th
 2. Add a file with the extension `.bats`. Start it with `load "$HELM_UNITTEST_LIB/helpers"`.
 3. Add `unittest/` to the `.helmignore` of the chart, so that the tests stay out of the packaged chart.
 
-`charts/application/unittest/` is the example. See [application-chart.md](application-chart.md).
+`compute/charts/application/unittest/` is the example. See [application-chart.md](application-chart.md).
 
 **Run the tests.**
 
@@ -80,7 +80,7 @@ If this repository is private, an organisation setting must allow other reposito
 - One reusable script installs the tools and runs the tests, in CI and in Docker, so that a local run equals a CI run. A second script runs it in a Docker image. Evidence: statement from the user, 2026-12-01.
 - Other repositories get the harness as a composite action. A published image is a possible later step that needs no change to the tests. Evidence: statement from the user, 2026-12-01, and the application chart design specification of 2026-12-01 (not in git).
 - The harness supports snapshot tests, because the owner chose them for the application chart. Evidence: statement from the user, 2026-12-01.
-- The harness has no tests of its own. The tests of `charts/application` exercise it. Evidence: the application chart design specification of 2026-12-01 (not in git).
+- The harness has no tests of its own. The tests of `compute/charts/application` exercise it. Evidence: the application chart design specification of 2026-12-01 (not in git).
 
 ## Gotchas
 

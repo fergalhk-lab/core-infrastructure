@@ -9,7 +9,7 @@ spec:
   source:
     repoURL: https://github.com/fergalhk-lab/core-infrastructure
     targetRevision: HEAD
-    path: cluster-bootstrap
+    path: compute/cluster-bootstrap
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

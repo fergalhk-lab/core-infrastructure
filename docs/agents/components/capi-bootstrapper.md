@@ -1,6 +1,6 @@
 ---
 sources:
-  - charts/capi-bootstrapper/
+  - compute/charts/capi-bootstrapper/
 ---
 
 # capi-bootstrapper
@@ -21,7 +21,7 @@ The chart creates one Deployment with one replica, a ServiceAccount, a ClusterRo
 
 **Deployment.** The container receives `--argocd-namespace`. Probes use `/healthz` and `/readyz` on the port in `templates/deployment.yaml`. The memory limit equals the memory request. The container has no CPU limit. The image comes from ECR in the platform account. The cluster pulls it with the credential provider from [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
 
-**Where it deploys.** `deployments/management/capi-bootstrapper/config.yaml` names this chart as a local source. `deployments/management/capi-bootstrapper/values.yaml` sets the image tag to a commit SHA. The chart default for the tag is empty.
+**Where it deploys.** `compute/deployments/management/capi-bootstrapper/config.yaml` names this chart as a local source. `compute/deployments/management/capi-bootstrapper/values.yaml` sets the image tag to a commit SHA. The chart default for the tag is empty.
 
 ## Relationships
 
@@ -41,7 +41,7 @@ The chart creates one Deployment with one replica, a ServiceAccount, a ClusterRo
 
 ## Gotchas
 
-- To ship a new controller version, update `image.tag` in `deployments/management/capi-bootstrapper/values.yaml`. A chart change alone does nothing.
+- To ship a new controller version, update `image.tag` in `compute/deployments/management/capi-bootstrapper/values.yaml`. A chart change alone does nothing.
 - The chart uses `.Release.Name` for the names of all objects. The manifest name `capi-bootstrapper` sets them.
 - The Role for ArgoCD secrets lives in the ArgoCD namespace, not the release namespace.
 - The rename does not remove the old resources. After the rename syncs, delete the namespace `capi-argocd-bootstrapper`, the ClusterRole and ClusterRoleBinding `capi-argocd-bootstrapper`, and the Role and RoleBinding `capi-argocd-bootstrapper` in `argocd`. After the old pod is gone, delete each secret in `argocd` with the label `capi-argocd-bootstrapper/managed=true`. Then restart the `capi-bootstrapper` Deployment. The new controller does not see the deletion of a secret without its own label, so only a restart or the next resync creates the secrets again.

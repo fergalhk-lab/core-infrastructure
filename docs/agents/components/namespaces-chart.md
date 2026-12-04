@@ -1,7 +1,7 @@
 ---
 sources:
-  - charts/namespaces/
-  - deployments/common/namespaces/
+  - compute/charts/namespaces/
+  - compute/deployments/common/namespaces/
 ---
 
 # namespaces chart
@@ -12,7 +12,7 @@ The `namespaces` chart creates every Namespace that the other Applications use. 
 
 ## How it works
 
-The list is the `namespaces` value in `deployments/common/namespaces/values.yaml`. Each entry has a `name` and can have `labels` and `annotations`. The template in `charts/namespaces/templates/namespaces.yaml` writes one Namespace for each entry.
+The list is the `namespaces` value in `compute/deployments/common/namespaces/values.yaml`. Each entry has a `name` and can have `labels` and `annotations`. The template in `compute/charts/namespaces/templates/namespaces.yaml` writes one Namespace for each entry.
 
 The template calls `fail` when an entry has no `name`. It also calls `fail` for `kube-system` and `default`, because those namespaces always exist.
 

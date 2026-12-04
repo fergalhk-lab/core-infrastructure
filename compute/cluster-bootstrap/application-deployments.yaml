@@ -1,5 +1,5 @@
 # Syncs the ApplicationSets that the "Render deployments" workflow writes to k8s-deployments.
-# Each ApplicationSet deploys one app from deployments/ to the clusters that its group selector matches.
+# Each ApplicationSet deploys one app from compute/deployments/ to the clusters that its group selector matches.
 # Each Application renders its Helm chart from core-infrastructure at the revision in the ApplicationSet.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
