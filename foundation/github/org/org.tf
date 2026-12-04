@@ -1,8 +1,8 @@
 locals {
   repos = {
     "core-infrastructure" = {
-      private      = false
-      description  = "foundational infrastructure"
+      private     = false
+      description = "foundational infrastructure"
       environments = {
         "terraform-apply" = { reviewer_usernames = ["fergalhk"] }
       }
@@ -86,7 +86,7 @@ resource "github_repository_webhook" "argocd_k8s_deployments" {
 
   configuration {
     url          = "https://argocd.fergal.website/api/webhook"
-    content_type = "application/json"
+    content_type = "json"
     secret       = random_password.argocd_webhook_secret.result
     insecure_ssl = false
   }
