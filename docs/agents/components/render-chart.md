@@ -38,6 +38,8 @@ A source is a repository when it starts with `http://` or `https://`. It is an O
 
 **What the renderer does.** `renderer.Render` writes the values to a temporary file. It runs `helm template <name>` with `--namespace <namespace>`, `--include-crds` and `--values`. The namespace value is the `namespace` field of the config or, by default, `name`. A repository chart adds `--repo` and `--version`. An OCI chart uses the reference `<source>/<chart name>` (one trailing slash of the source is dropped) with `--version` and without `--repo`. `helmArgs` builds the argument list. It then prints each `extraObjects` entry as an extra YAML document after a `---` line. It writes to the `io.Writer` that the caller passes.
 
+**Dependencies of a local chart.** Before `helm template`, the renderer reads the `dependencies` in the `Chart.yaml` of a local chart. `dependencyRepositories` returns each `http://` and `https://` repository. It skips `file://` and `oci://` repositories. The renderer makes a temporary directory and sets `HELM_REPOSITORY_CONFIG` and `HELM_REPOSITORY_CACHE` to it. It adds each repository with the name `dep-0`, `dep-1` and so on. It then runs `helm dependency build` and `helm template` with the same environment. It removes the directory at the end. The Helm config of the user does not change.
+
 The renderer does not create a Namespace. `render-deployments` does not create one either. The [namespaces chart](namespaces-chart.md) owns all Namespaces.
 
 **Callers.** `util/render-deployments/` calls `renderer.Render` and `config.ParseConfig`. See [render-deployments.md](render-deployments.md). The shell wrapper that once added the Namespace no longer exists. `util/render-chart/main.go` is a small command that renders one config to standard output with `-config <file>`. Nothing in the repository calls it. The workflow triggers on its path, but no step runs it.
@@ -66,6 +68,7 @@ The renderer does not create a Namespace. `render-deployments` does not create o
 ## Gotchas
 
 - `deployments/README.md` documents the same syntax. If the two differ, `config.go` is the authority.
+- `render-chart` is the render path for the first ArgoCD install, on a machine that can have no Helm repositories. It must render each wrapper chart without a `helm repo add` by the user. Evidence: statement from the coordinator, 2026-12-04.
 - `chart.version` is not read for a local chart. Helm sees only the files in the directory.
 - Object order in the output is helm output first, then each `extraObjects` entry.
 - The namespace defaults to the release name. Two configs can share one `namespace`. Two configs with the same `name` and the same namespace in one cluster collide.

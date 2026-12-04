@@ -89,3 +89,61 @@ func TestHelmArgsMakesValuesPathAbsolute(t *testing.T) {
 	require.Equal(t, "--values", got[len(got)-2])
 	assert.True(t, filepath.IsAbs(got[len(got)-1]), "got %q", got[len(got)-1])
 }
+
+func TestDependencyRepositories(t *testing.T) {
+	tests := []struct {
+		name      string
+		chartYAML string
+		want      []string
+	}{
+		{
+			name: "https and http kept, file and oci skipped",
+			chartYAML: `apiVersion: v2
+name: wrapper
+version: 0.1.0
+dependencies:
+  - name: a
+    repository: https://charts.example.com
+    version: 1.0.0
+  - name: b
+    repository: file://../application
+    version: 0.1.0
+  - name: c
+    repository: oci://registry.example.com/charts
+    version: 1.0.0
+  - name: d
+    repository: http://charts.example.org
+    version: 1.0.0
+`,
+			want: []string{"https://charts.example.com", "http://charts.example.org"},
+		},
+		{
+			name: "same repository once",
+			chartYAML: `dependencies:
+  - name: a
+    repository: https://charts.example.com
+  - name: b
+    repository: https://charts.example.com
+`,
+			want: []string{"https://charts.example.com"},
+		},
+		{
+			name:      "no dependencies",
+			chartYAML: "apiVersion: v2\nname: plain\nversion: 0.1.0\n",
+			want:      nil,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := dependencyRepositories([]byte(tt.chartYAML))
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestDependencyRepositoriesInvalidYAML(t *testing.T) {
+	_, err := dependencyRepositories([]byte("dependencies: ["))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "parse Chart.yaml")
+}
