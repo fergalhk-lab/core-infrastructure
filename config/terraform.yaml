@@ -1,11 +1,11 @@
 modules:
-  - foundation/terraform-state-backend
-  - foundation/aws/platform
+  - cicd/terraform-state-backend
+  - cloud/aws/platform/bootstrap
   - edge/zones
-  - foundation/hetzner/management/bootstrap
-  - foundation/hetzner/management/config
-  - foundation/hetzner/apps-01/network
-  - foundation/teleport
-  - foundation/build/container-images
-  - foundation/github/org
+  - cloud/hetzner/management/bootstrap
+  - cloud/hetzner/management/config
+  - cloud/hetzner/apps-01/network
+  - security/teleport
+  - cicd/build/container-images
+  - cicd/scm/github/org
   - apps/billsplit

@@ -2,8 +2,8 @@
 sources:
   - deployments/management/firewall-sync/
   - charts/firewall-sync/
-  - foundation/hetzner/management/bootstrap/firewall.tf
-  - foundation/hetzner/apps-01/network/
+  - cloud/hetzner/management/bootstrap/firewall.tf
+  - cloud/hetzner/apps-01/network/
 ---
 
 # firewall-sync
@@ -14,7 +14,7 @@ Two CronJobs run in the management cluster. They keep the inbound rules of one H
 
 ## How it works
 
-Terraform creates each firewall with no rules. It ignores later changes to the rules. The `management` project has its firewall in `foundation/hetzner/management/bootstrap/firewall.tf`. The `apps-01` project has its firewall in `foundation/hetzner/apps-01/network/`.
+Terraform creates each firewall with no rules. It ignores later changes to the rules. The `management` project has its firewall in `cloud/hetzner/management/bootstrap/firewall.tf`. The `apps-01` project has its firewall in `cloud/hetzner/apps-01/network/`.
 
 The config uses the [application chart](application-chart.md) and its `fromSecret` source. Each CronJob has one project. Each CronJob gets `HCLOUD_TOKEN` from its own Secret. An ExternalSecret in `charts/firewall-sync/templates/` creates each Secret. The ExternalSecret reads `apikeys/hetzner/<project>` from AWS Secrets Manager.
 
@@ -31,7 +31,7 @@ The `sync` mode makes the program the owner of all inbound rules of the firewall
 ## Intent
 
 - Terraform creates the firewalls. Evidence: statement from the user, 2026-12-03.
-- The `management` firewall is attached to the `management-k8s` server through `firewall_ids` in `foundation/hetzner/management/bootstrap/k8s.tf`. Evidence: statement from the user, 2026-12-03.
+- The `management` firewall is attached to the `management-k8s` server through `firewall_ids` in `cloud/hetzner/management/bootstrap/k8s.tf`. Evidence: statement from the user, 2026-12-03.
 - The `apps-01` firewall is attached to no server and has no label selector. Evidence: statement from the user, 2026-12-03.
 - The CronJobs use the `application` chart with the `fromSecret` env source. Evidence: statement from the user, 2026-12-03.
 - Both CronJobs have the same schedule. Evidence: statement from the user, 2026-12-03.
@@ -45,5 +45,5 @@ The `sync` mode makes the program the owner of all inbound rules of the firewall
 - A new image needs a manual edit of the `tag` in `deployments/management/firewall-sync/values.yaml`.
 - `charts/firewall-sync/` is a wrapper chart. Its dependency is `charts/application/` through `file://../application`. The values are below the key `application` in `deployments/management/firewall-sync/values.yaml`. `charts/firewall-sync/Chart.yaml` pins the `file://../application` dependency to the exact version in `charts/application/Chart.yaml`. A version change in `charts/application/Chart.yaml` needs the same change in `charts/firewall-sync/Chart.yaml`. It also needs a new `Chart.lock` from `helm dependency update charts/firewall-sync`. Otherwise the dependency build fails in ArgoCD and in `render-chart`.
 - The CronJobs set no `concurrencyPolicy`, because the `application` chart renders none. A pod can fail to start, for example when the image tag is not in the registry or the token Secret does not exist. The pod then stays Pending and its Job does not end. Each scheduled run then adds one more Pending pod for each CronJob. Check the pods of the namespace after the first deployment and after each change of the image tag.
-- The firewall `teleport-ingress` holds the rule for the Teleport port. It is in `foundation/hetzner/management/bootstrap/firewall.tf`. It is attached to the management server together with `cloudflare-ingress`. A change that removes `teleport-ingress` from `firewall_ids` makes Teleport unreachable.
+- The firewall `teleport-ingress` holds the rule for the Teleport port. It is in `cloud/hetzner/management/bootstrap/firewall.tf`. It is attached to the management server together with `cloudflare-ingress`. A change that removes `teleport-ingress` from `firewall_ids` makes Teleport unreachable.
 - An empty `cloudflare-ingress` firewall that is attached closes port 443. `firewall-sync` then cannot get its image or token. See [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md).

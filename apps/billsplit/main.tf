@@ -1,5 +1,5 @@
 module "billsplit_role" {
-  source = "../../common/tfmodules/k8s/pod-role"
+  source = "../../common/terraform-modules/k8s/pod-role"
 
   cluster_name         = "management"
   namespace            = "billsplit"

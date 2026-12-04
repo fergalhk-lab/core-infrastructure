@@ -1,3 +1,3 @@
 module "meta" {
-  source = "../../common/tfmodules/meta"
+  source = "../../common/terraform-modules/meta"
 }

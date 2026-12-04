@@ -11,7 +11,7 @@ This Helm chart deploys a controller that watches Cluster API kubeconfig secrets
 
 ## How it works
 
-The chart creates one Deployment with one replica, a ServiceAccount, a ClusterRole, two Roles and their bindings. The Go source is not in this repository. `foundation/build/container-images/locals.tf` allows workflows of `fergalhk-lab/apps` to push the image to ECR.
+The chart creates one Deployment with one replica, a ServiceAccount, a ClusterRole, two Roles and their bindings. The Go source is not in this repository. `cicd/build/container-images/locals.tf` allows workflows of `fergalhk-lab/apps` to push the image to ECR.
 
 **Permissions.**
 
