@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -11,7 +12,8 @@ import (
 	"sigs.k8s.io/yaml"
 )
 
-var ErrFilenameMismatch = errors.New("filename does not match release name")
+// ErrNameMismatch means that the directory name of config.yaml is not the name in the file.
+var ErrNameMismatch = errors.New("directory name does not match name")
 
 // ErrInvalidNamespace means that namespace is not a DNS label.
 var ErrInvalidNamespace = errors.New("invalid namespace")
@@ -19,17 +21,17 @@ var ErrInvalidNamespace = errors.New("invalid namespace")
 var dnsLabel = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`)
 
 type Config struct {
-	Name         string           `json:"name"`
-	Chart        ChartConfig      `json:"chart"`
-	Values       map[string]any   `json:"values"`
-	ExtraObjects []map[string]any `json:"extraObjects"`
-	Namespace    string           `json:"namespace"` // defaults to Name. It sets the Helm namespace and the output directory.
+	Name      string      `json:"name"`
+	Chart     ChartConfig `json:"chart"`
+	Namespace string      `json:"namespace"` // defaults to Name. It sets the Helm namespace and the output directory.
 	// SyncOptions sets the sync policy of the Application. Only render-deployments reads it.
 	// SyncOptions.Prune sets syncPolicy.automated.prune of the Application.
 	// SyncOptions.RespectIgnoreDifferences adds the sync option RespectIgnoreDifferences=true.
 	SyncOptions SyncOptions `json:"syncOptions"`
-	// ConfigDir is the directory containing the config file; set by ParseConfig.
+	// ConfigDir is the directory containing the config file. ParseConfig sets it.
 	ConfigDir string `json:"-"`
+	// ValuesPath is the path of values.yaml next to the config file. It is empty when that file does not exist. ParseConfig sets it.
+	ValuesPath string `json:"-"`
 }
 
 type SyncOptions struct {
@@ -96,7 +98,7 @@ func ParseConfig(path string) (*Config, error) {
 	}
 
 	var cfg Config
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
+	if err := yaml.UnmarshalStrict(data, &cfg); err != nil {
 		return nil, fmt.Errorf("parsing config: %w", err)
 	}
 
@@ -111,11 +113,17 @@ func ParseConfig(path string) (*Config, error) {
 		return nil, fmt.Errorf("%w: %q must be a DNS label of 63 characters or fewer", ErrInvalidNamespace, cfg.Namespace)
 	}
 
-	filename := strings.TrimSuffix(filepath.Base(path), ".yaml")
-	if filename != cfg.Name {
-		return nil, fmt.Errorf("%w: got %q, expected %q", ErrFilenameMismatch, filename, cfg.Name)
+	dirName := filepath.Base(filepath.Dir(path))
+	if dirName != cfg.Name {
+		return nil, fmt.Errorf("%w: got %q, expected %q", ErrNameMismatch, dirName, cfg.Name)
 	}
 
 	cfg.ConfigDir = filepath.Dir(path)
+	valuesPath := filepath.Join(cfg.ConfigDir, "values.yaml")
+	if _, err := os.Stat(valuesPath); err == nil {
+		cfg.ValuesPath = valuesPath
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("checking values file: %w", err)
+	}
 	return &cfg, nil
 }

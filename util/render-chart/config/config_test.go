@@ -11,24 +11,23 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func writeConfig(t *testing.T, name, content string) string {
+// writeConfig writes content to {tmp}/{app}/config.yaml and returns that path.
+func writeConfig(t *testing.T, app, content string) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), name)
+	dir := filepath.Join(t.TempDir(), app)
+	require.NoError(t, os.MkdirAll(dir, 0o755))
+	path := filepath.Join(dir, "config.yaml")
 	require.NoError(t, os.WriteFile(path, []byte(content), 0o644))
 	return path
 }
 
 func TestParseConfig_Valid(t *testing.T) {
-	path := writeConfig(t, "my-release.yaml", `
+	path := writeConfig(t, "my-release", `
 name: my-release
 chart:
   source: https://charts.example.com
   version: 1.2.3
   name: example-chart
-values:
-  replicaCount: 2
-  image:
-    tag: latest
 `)
 	cfg, err := config.ParseConfig(path)
 	require.NoError(t, err)
@@ -38,21 +37,16 @@ values:
 	assert.Equal(t, "1.2.3", cfg.Chart.Version)
 	assert.Equal(t, "example-chart", cfg.Chart.Name)
 	assert.False(t, cfg.Chart.IsOCI())
-	assert.Equal(t, map[string]any{"replicaCount": float64(2), "image": map[string]any{"tag": "latest"}}, cfg.Values)
 }
 
 func TestParseConfig_CustomNamespace(t *testing.T) {
-	path := writeConfig(t, "my-release.yaml", `
+	path := writeConfig(t, "my-release", `
 name: my-release
 namespace: custom-namespace
 chart:
   source: https://charts.example.com
   version: 1.2.3
   name: example-chart
-values:
-  replicaCount: 2
-  image:
-    tag: latest
 `)
 	cfg, err := config.ParseConfig(path)
 	require.NoError(t, err)
@@ -61,7 +55,7 @@ values:
 }
 
 func TestParseConfig_ChartNameFallback(t *testing.T) {
-	path := writeConfig(t, "my-release.yaml", `
+	path := writeConfig(t, "my-release", `
 name: my-release
 chart:
   source: https://charts.example.com
@@ -73,21 +67,37 @@ chart:
 	assert.Empty(t, cfg.Chart.Name)
 }
 
-func TestParseConfig_NoValues(t *testing.T) {
-	path := writeConfig(t, "my-release.yaml", `
-name: my-release
-chart:
-  source: https://charts.example.com
-  version: 1.2.3
-  name: example-chart
-`)
+func TestParseConfig_ValuesFile(t *testing.T) {
+	path := writeConfig(t, "podinfo", "name: podinfo\nchart:\n  source: ./local\n")
+	dir := filepath.Dir(path)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "values.yaml"), []byte("a: 1\n"), 0o644))
 	cfg, err := config.ParseConfig(path)
 	require.NoError(t, err)
-	assert.Nil(t, cfg.Values)
+	assert.Equal(t, filepath.Join(dir, "values.yaml"), cfg.ValuesPath)
 }
 
-func TestParseConfig_FilenameMismatch(t *testing.T) {
-	path := writeConfig(t, "wrong-name.yaml", `
+func TestParseConfig_NoValuesFile(t *testing.T) {
+	path := writeConfig(t, "podinfo", "name: podinfo\nchart:\n  source: ./local\n")
+	cfg, err := config.ParseConfig(path)
+	require.NoError(t, err)
+	assert.Equal(t, "", cfg.ValuesPath)
+}
+
+func TestParseConfig_RejectsUnknownFields(t *testing.T) {
+	cases := map[string]string{
+		"values":       "values:\n  a: 1\n",
+		"extraObjects": "extraObjects: []\n",
+	}
+	for key, extra := range cases {
+		path := writeConfig(t, "my-release", "name: my-release\nchart:\n  source: ./local\n"+extra)
+		_, err := config.ParseConfig(path)
+		require.Error(t, err, key)
+		assert.Contains(t, err.Error(), key)
+	}
+}
+
+func TestParseConfig_NameMismatch(t *testing.T) {
+	path := writeConfig(t, "wrong-name", `
 name: my-release
 chart:
   source: https://charts.example.com
@@ -96,16 +106,16 @@ chart:
 `)
 	_, err := config.ParseConfig(path)
 	require.Error(t, err)
-	assert.ErrorIs(t, err, config.ErrFilenameMismatch)
+	assert.ErrorIs(t, err, config.ErrNameMismatch)
 }
 
 func TestParseConfig_MissingFile(t *testing.T) {
-	_, err := config.ParseConfig("/nonexistent/path/foo.yaml")
+	_, err := config.ParseConfig("/nonexistent/path/config.yaml")
 	require.Error(t, err)
 }
 
 func TestParseConfig_MissingRequiredFields(t *testing.T) {
-	path := writeConfig(t, "my-release.yaml", `
+	path := writeConfig(t, "my-release", `
 name: my-release
 chart:
   source: https://charts.example.com
@@ -115,48 +125,11 @@ chart:
 	assert.Contains(t, err.Error(), "missing required fields")
 }
 
-func TestParseConfig_ExtraObjects(t *testing.T) {
-	path := writeConfig(t, "my-release.yaml", `
-name: my-release
-chart:
-  source: https://charts.example.com
-  version: 1.2.3
-  name: example-chart
-extraObjects:
-  - apiVersion: v1
-    kind: ConfigMap
-    metadata:
-      name: my-config
-    data:
-      key: value
-`)
-	cfg, err := config.ParseConfig(path)
-	require.NoError(t, err)
-	require.Len(t, cfg.ExtraObjects, 1)
-	assert.Equal(t, "v1", cfg.ExtraObjects[0]["apiVersion"])
-	assert.Equal(t, "ConfigMap", cfg.ExtraObjects[0]["kind"])
-}
-
-func TestParseConfig_NoExtraObjects(t *testing.T) {
-	path := writeConfig(t, "my-release.yaml", `
-name: my-release
-chart:
-  source: https://charts.example.com
-  version: 1.2.3
-  name: example-chart
-`)
-	cfg, err := config.ParseConfig(path)
-	require.NoError(t, err)
-	assert.Nil(t, cfg.ExtraObjects)
-}
-
 func TestParseConfig_LocalChart(t *testing.T) {
-	path := writeConfig(t, "my-release.yaml", `
+	path := writeConfig(t, "my-release", `
 name: my-release
 chart:
   source: ../../charts/my-chart
-values:
-  key: value
 `)
 	cfg, err := config.ParseConfig(path)
 	require.NoError(t, err)
@@ -168,7 +141,7 @@ values:
 }
 
 func TestParseConfig_LocalChartMissingSource(t *testing.T) {
-	path := writeConfig(t, "my-release.yaml", `
+	path := writeConfig(t, "my-release", `
 name: my-release
 chart:
   version: 1.2.3
@@ -179,7 +152,7 @@ chart:
 }
 
 func TestParseConfig_ConfigDir(t *testing.T) {
-	path := writeConfig(t, "my-release.yaml", `
+	path := writeConfig(t, "my-release", `
 name: my-release
 chart:
   source: https://charts.example.com
@@ -192,7 +165,7 @@ chart:
 
 func TestParseConfig_InvalidNamespace(t *testing.T) {
 	for _, ns := range []string{"a/b", "..", "Upper", "-x", "x-", strings.Repeat("a", 64)} {
-		path := writeConfig(t, "my-release.yaml", "name: my-release\nnamespace: \""+ns+"\"\nchart:\n  source: ./local\n")
+		path := writeConfig(t, "my-release", "name: my-release\nnamespace: \""+ns+"\"\nchart:\n  source: ./local\n")
 		_, err := config.ParseConfig(path)
 		require.ErrorIs(t, err, config.ErrInvalidNamespace, ns)
 	}
@@ -207,7 +180,7 @@ func TestGetPrune(t *testing.T) {
 		"syncOptions:\n  prune: false\n": false,
 	}
 	for extra, want := range cases {
-		cfg, err := config.ParseConfig(writeConfig(t, "my-release.yaml", base+extra))
+		cfg, err := config.ParseConfig(writeConfig(t, "my-release", base+extra))
 		require.NoError(t, err)
 		assert.Equal(t, want, cfg.GetPrune(), "config: %q", extra)
 	}
@@ -222,14 +195,14 @@ func TestGetRespectIgnoreDifferences(t *testing.T) {
 		"syncOptions:\n  respectIgnoreDifferences: false\n": false,
 	}
 	for extra, want := range cases {
-		cfg, err := config.ParseConfig(writeConfig(t, "my-release.yaml", base+extra))
+		cfg, err := config.ParseConfig(writeConfig(t, "my-release", base+extra))
 		require.NoError(t, err)
 		assert.Equal(t, want, cfg.GetRespectIgnoreDifferences(), "config: %q", extra)
 	}
 }
 
 func TestParseConfig_OCIChart(t *testing.T) {
-	path := writeConfig(t, "my-release.yaml", `
+	path := writeConfig(t, "my-release", `
 name: my-release
 chart:
   source: oci://registry.example.com/charts
@@ -243,7 +216,7 @@ chart:
 }
 
 func TestParseConfig_OCIChartMissingVersion(t *testing.T) {
-	path := writeConfig(t, "my-release.yaml", `
+	path := writeConfig(t, "my-release", `
 name: my-release
 chart:
   source: oci://registry.example.com/charts
