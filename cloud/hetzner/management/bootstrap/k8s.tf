@@ -39,8 +39,11 @@ EOD
     hcloud_firewall.teleport_ingress.id,
   ]
 
+  // Set ip and alias_ips to the values in the state. Without them, the provider shows a diff on each plan.
   network {
     network_id = hcloud_network.management.id
+    ip         = "10.0.0.2"
+    alias_ips  = []
   }
 
   depends_on = [hcloud_network_subnet.management]
