@@ -1,7 +1,7 @@
 apiVersion: bootstrap.cluster.x-k8s.io/v1beta2
 kind: KubeadmConfigTemplate
 metadata:
-  name: {{ .Release.Name }}-md-0
+  name: {{ .Release.Name }}-md-0-{{ .Values.image.buildTime }}
 spec:
   template:
     spec:

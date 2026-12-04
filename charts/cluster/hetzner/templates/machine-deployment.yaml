@@ -16,7 +16,7 @@ spec:
         configRef:
           apiGroup: bootstrap.cluster.x-k8s.io
           kind: KubeadmConfigTemplate
-          name: {{ .Release.Name }}-md-0
+          name: {{ .Release.Name }}-md-0-{{ .Values.image.buildTime }}
       clusterName: {{ .Release.Name }}
       failureDomain: {{ .Values.hetzner.region }}
       infrastructureRef:
