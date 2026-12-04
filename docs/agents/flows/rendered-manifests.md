@@ -22,7 +22,7 @@ Each app in `deployments/` becomes one ApplicationSet in a second repository, `f
 1. Edit or add `deployments/{group}/{app}/config.yaml` or `values.yaml`, or edit a chart in `charts/`. The syntax is in [../components/render-chart.md](../components/render-chart.md).
 2. Open a pull request. The `pr-diff` job posts the difference in the ApplicationSets as a comment. The comment does not show a change of values. The diff of the pull request shows that.
 3. Merge to `main`. The `render-and-push` job renders the ApplicationSets and pushes them to `k8s-deployments`.
-4. ArgoCD finds the new or changed ApplicationSets. Each Application reads the chart and `values.yaml` from `core-infrastructure` at the commit that the job rendered from. ArgoCD syncs the result to the matching clusters. `foundation/github/org/org.tf` creates a push webhook on `k8s-deployments` and the secret `argocd/webhook-secret`. An ExternalSecret in `charts/argocd/templates/` reads that secret. See [../components/terraform-modules.md](../components/terraform-modules.md).
+4. ArgoCD finds the new or changed ApplicationSets. Each Application reads the chart and `values.yaml` from `core-infrastructure` at the commit that the job rendered from. ArgoCD syncs the result to the matching clusters. `cicd/scm/github/org/org.tf` creates a push webhook on `k8s-deployments` and the secret `argocd/webhook-secret`. An ExternalSecret in `charts/argocd/templates/` reads that secret. See [../components/terraform-modules.md](../components/terraform-modules.md).
 
 **Render and push.** The `render-and-push` job runs on `push` to the default branch and on `workflow_dispatch`.
 
@@ -58,7 +58,7 @@ ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart c
 - [cluster-bootstrap.md](cluster-bootstrap.md) explains how the first ArgoCD install loads `application-deployments.yaml`.
 - [../components/capi-bootstrapper.md](../components/capi-bootstrapper.md), [../components/cluster-chart.md](../components/cluster-chart.md), [../components/application-chart.md](../components/application-chart.md), [../components/kyverno-policies.md](../components/kyverno-policies.md) and [../components/teleport.md](../components/teleport.md) are local charts that a config in `deployments/` can name as its source.
 - [../components/go-utilities.md](../components/go-utilities.md) covers the Go module that holds the render programs.
-- [../components/terraform-modules.md](../components/terraform-modules.md) describes `foundation/github/org`, which creates the webhook.
+- [../components/terraform-modules.md](../components/terraform-modules.md) describes `cicd/scm/github/org`, which creates the webhook.
 - [auth-and-identity.md](auth-and-identity.md) covers the AWS role that the GitHub App token action assumes.
 
 ## Intent

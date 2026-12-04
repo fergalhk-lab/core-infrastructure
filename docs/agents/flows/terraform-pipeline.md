@@ -5,7 +5,7 @@ sources:
   - .github/workflows/terraform.yml
   - .github/actions/terraform-run/
   - util/terraform-plan-summary/
-  - foundation/terraform-state-backend/
+  - cicd/terraform-state-backend/
 ---
 
 # Terraform pipeline
@@ -36,15 +36,15 @@ The pipeline is the only place where Terraform runs. It plans each changed root 
 2. On `push` and `workflow_dispatch` the job copies `plan.tfplan` to `plans/<run id>/<module>/` in the state bucket.
 3. The `apply` job needs all `plan` jobs. It runs only on `push` or `workflow_dispatch` on the default branch.
 4. The `apply` job downloads the same file and runs `apply plan.tfplan`. It deletes the file when the apply succeeds.
-5. The bucket lifecycle rule in `foundation/terraform-state-backend/main.tf` expires objects under `plans/`. The rule is in that file.
+5. The bucket lifecycle rule in `cicd/terraform-state-backend/main.tf` expires objects under `plans/`. The rule is in that file.
 
-**Approval gate.** The `apply` job uses the `terraform-apply` environment. The environment requires a reviewer. Each matrix entry waits for its own approval. `foundation/github/org/org.tf` defines the environment and its reviewers.
+**Approval gate.** The `apply` job uses the `terraform-apply` environment. The environment requires a reviewer. Each matrix entry waits for its own approval. `cicd/scm/github/org/org.tf` defines the environment and its reviewers.
 
 **Concurrency.** Each module has a concurrency group named `terraform-<module>`. Runs of one module queue and do not cancel each other.
 
 **Plan summary.** After a plan, the `terraform-run` action appends to the GitHub step summary of the run. It writes the heading, a table from `util/terraform-plan-summary/`, and the full plan text. The table has the columns Action and Resource. It lists create, update, delete and replace. It skips no-op and read changes. It prints `_No changes._` for an empty plan. The tool reads `terraform show -json` on standard input.
 
-**Credentials.** The action assumes the AWS role `github-core-infrastructure` through GitHub OIDC. Only the `plan` and `apply` jobs can request the OIDC token. The `generate-matrix` job cannot. See [auth-and-identity.md](auth-and-identity.md). Each root module then assumes the `terraform` role in its AWS account. Cloudflare, Hetzner and GitHub tokens come from Secrets Manager through `common/tfmodules/authmeta`.
+**Credentials.** The action assumes the AWS role `github-core-infrastructure` through GitHub OIDC. Only the `plan` and `apply` jobs can request the OIDC token. The `generate-matrix` job cannot. See [auth-and-identity.md](auth-and-identity.md). Each root module then assumes the `terraform` role in its AWS account. Cloudflare, Hetzner and GitHub tokens come from Secrets Manager through `common/terraform-modules/authmeta`.
 
 ## Relationships
 
@@ -66,8 +66,8 @@ The pipeline is the only place where Terraform runs. It plans each changed root 
 
 ## Gotchas
 
-- A change outside a module directory selects no module. Edits to `common/tfmodules/`, `config/` and `.github/` do not trigger a plan. Run the workflow with `workflow_dispatch` to plan every module.
-- Moving or renaming a module directory changes the state key. Terraform then sees an empty state and plans to create everything again. The old state stays in the bucket. Update `config/terraform.yaml` too.
+- A change outside a module directory selects no module. Edits to `common/terraform-modules/`, `config/` and `.github/` do not trigger a plan. Run the workflow with `workflow_dispatch` to plan every module.
+- Moving or renaming a module directory changes the state key. Terraform then sees an empty state and plans to create everything again. The old state stays in the bucket. Before the merge, copy the state to the new key. Update `config/terraform.yaml` too. A one-off script did the copy for the move out of `foundation/`.
 - The order of `config/terraform.yaml` is not an apply order. Matrix jobs run in parallel. See [../components/terraform-modules.md](../components/terraform-modules.md) for the dependencies.
 - Plans on a pull request use the same AWS role as applies. The `terraform` role has administrator rights. See [auth-and-identity.md](auth-and-identity.md).
 - The `terraform-run` action sets `CLOUDFLARE_API_TOKEN` and `HCLOUD_TOKEN` from inputs that the action does not declare. Both values are empty. No module needs them, because providers read tokens through `authmeta`.

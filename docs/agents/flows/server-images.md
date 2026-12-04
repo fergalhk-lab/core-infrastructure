@@ -58,7 +58,7 @@ Pull requests build the image but do not keep it. Only a build on `main` saves t
 
 **What `bootstrap-k3s.sh` does at first start.** Terraform user data calls it with three arguments. [cluster-bootstrap.md](cluster-bootstrap.md) describes the steps from the cluster's view. In short, the script installs k3s from the baked binary and waits for the API. It then applies the OIDC manifest. It sets `INSTALL_K3S_SKIP_DOWNLOAD`, so the installer script does not download the binary.
 
-**How Terraform selects the image.** `foundation/hetzner/management/bootstrap/_data-hetzner.tf` looks up an `hcloud_image`. The selector is `instance=k3s,version=<image_version>`. The value comes from `locals.management_k8s.image_version` in `k8s.tf`. A person copies the build time of the new snapshot into that local. A new snapshot is therefore never used until someone edits the local. The edit affects only a server that Terraform creates after it.
+**How Terraform selects the image.** `cloud/hetzner/management/bootstrap/_data-hetzner.tf` looks up an `hcloud_image`. The selector is `instance=k3s,version=<image_version>`. The value comes from `locals.management_k8s.image_version` in `k8s.tf`. A person copies the build time of the new snapshot into that local. A new snapshot is therefore never used until someone edits the local. The edit affects only a server that Terraform creates after it.
 
 Only the `build` job and the `reap` job can request the OIDC token. The other jobs in both workflows cannot.
 

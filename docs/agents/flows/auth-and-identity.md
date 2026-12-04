@@ -1,16 +1,16 @@
 ---
 sources:
   - config/auth.yaml
-  - common/tfmodules/authmeta/
-  - common/tfmodules/k8s/pod-role/
-  - foundation/aws/platform/
-  - foundation/hetzner/management/bootstrap/k8s-aws-oidc.tf
-  - foundation/hetzner/management/bootstrap/k8s-roles.tf
-  - foundation/hetzner/management/config/
+  - common/terraform-modules/authmeta/
+  - common/terraform-modules/k8s/pod-role/
+  - cloud/aws/platform/bootstrap/
+  - cloud/hetzner/management/bootstrap/k8s-aws-oidc.tf
+  - cloud/hetzner/management/bootstrap/k8s-roles.tf
+  - cloud/hetzner/management/config/
   - deployments/management/external-secrets/
   - charts/external-secrets/
   - deployments/management/ack-iam-controller/
-  - foundation/teleport/role.tf
+  - security/teleport/role.tf
   - images/server/k3s-instance/ansible/files/oidc-anonymous-access.yaml
 ---
 
@@ -24,33 +24,33 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 
 **GitHub Actions to AWS.**
 
-1. `foundation/aws/platform/github-actions.tf` creates the IAM OIDC provider for GitHub.
+1. `cloud/aws/platform/bootstrap/github-actions.tf` creates the IAM OIDC provider for GitHub.
 2. The same file creates the role `github-core-infrastructure`. Its trust policy accepts web identity tokens whose subject is any ref of the `core-infrastructure` repository. The audience must be `sts.amazonaws.com`.
 3. The role may assume the `terraform` role in each account of `config/aws.yaml`. It may read and write the state bucket. It may read secrets under `apikeys/`.
-4. `common/tfmodules/aws/account-bootstrap/` creates the `terraform` role. It trusts the `github-core-infrastructure` role by ARN and has administrator rights. `foundation/aws/platform/bootstrap.tf` calls it for the platform account.
-5. Each root module sets its AWS provider to assume the `terraform` role. The ARN comes from `module.meta.aws_deploy_role_arns` in `common/tfmodules/meta/`.
+4. `common/terraform-modules/aws/account-bootstrap/` creates the `terraform` role. It trusts the `github-core-infrastructure` role by ARN and has administrator rights. `cloud/aws/platform/bootstrap/bootstrap.tf` calls it for the platform account.
+5. Each root module sets its AWS provider to assume the `terraform` role. The ARN comes from `module.meta.aws_deploy_role_arns` in `common/terraform-modules/meta/`.
 
-**GitHub Actions in other repositories.** `foundation/build/container-images/` creates one role for each GitHub repository named in its `locals.tf`. The role name is `gh-ecr-<org>-<repo>`. It trusts the GitHub OIDC provider for that repository. It may push only to the ECR repositories that the map lists for it. It may also read image manifests in those repositories. The reason is in Gotchas.
+**GitHub Actions in other repositories.** `cicd/build/container-images/` creates one role for each GitHub repository named in its `locals.tf`. The role name is `gh-ecr-<org>-<repo>`. It trusts the GitHub OIDC provider for that repository. It may push only to the ECR repositories that the map lists for it. It may also read image manifests in those repositories. The reason is in Gotchas.
 
 **Pod to AWS.**
 
-1. The k3s API server signs service account tokens with an issuer hostname. The hostname is `anonymous_issuer_endpoint` in `foundation/hetzner/management/bootstrap/k8s.tf`.
-2. `bootstrap-k3s.sh` sets the issuer and the JWKS URI on the API server and turns on anonymous auth. It applies `oidc-anonymous-access.yaml` from the server image. That manifest lets anonymous users read the two OIDC discovery paths. It also creates a Traefik IngressRoute that forwards those paths on the issuer hostname to the API server. The proxied Cloudflare record in the next step points at this ingress. Evidence: code comment in `foundation/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
+1. The k3s API server signs service account tokens with an issuer hostname. The hostname is `anonymous_issuer_endpoint` in `cloud/hetzner/management/bootstrap/k8s.tf`.
+2. `bootstrap-k3s.sh` sets the issuer and the JWKS URI on the API server and turns on anonymous auth. It applies `oidc-anonymous-access.yaml` from the server image. That manifest lets anonymous users read the two OIDC discovery paths. It also creates a Traefik IngressRoute that forwards those paths on the issuer hostname to the API server. The proxied Cloudflare record in the next step points at this ingress. Evidence: code comment in `cloud/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
 3. `k8s-aws-oidc.tf` creates a proxied Cloudflare record for that hostname. It waits a fixed time (`time_sleep` in the file), reads the TLS certificate and creates an IAM OIDC provider with the certificate fingerprint.
-4. The `common/tfmodules/k8s/cluster` module writes the provider ARN, the issuer URL and the short cluster name to SSM parameters under `/k8s/<cluster name>/`.
-5. `common/tfmodules/k8s/pod-role` reads those parameters. It creates a role that trusts the provider. The condition names the audience `sts.amazonaws.com` and the subject `system:serviceaccount:<namespace>:<service account>`.
+4. The `common/terraform-modules/k8s/cluster` module writes the provider ARN, the issuer URL and the short cluster name to SSM parameters under `/k8s/<cluster name>/`.
+5. `common/terraform-modules/k8s/pod-role` reads those parameters. It creates a role that trusts the provider. The condition names the audience `sts.amazonaws.com` and the subject `system:serviceaccount:<namespace>:<service account>`.
 6. A `*` for the namespace or the service account switches the subject test to `StringLike`. A `*` namespace requires `role_name`.
-7. Callers: `foundation/hetzner/management/config/roles.tf`, `foundation/hetzner/management/config/ack-iam.tf`, `foundation/teleport/role.tf` and `apps/billsplit/main.tf`.
+7. Callers: `cloud/hetzner/management/config/roles.tf`, `cloud/hetzner/management/config/ack-iam.tf`, `security/teleport/role.tf` and `apps/billsplit/main.tf`.
 
-The main consumer is the External Secrets Operator. `foundation/hetzner/management/config/roles.tf` creates its role. `deployments/management/external-secrets/values.yaml` names that role by a literal ARN in `AWS_ROLE_ARN` and mounts a projected service account token. The `aws-secrets-manager` ClusterSecretStore in `charts/external-secrets/templates/` uses it. Every ExternalSecret in the cluster depends on this role.
+The main consumer is the External Secrets Operator. `cloud/hetzner/management/config/roles.tf` creates its role. `deployments/management/external-secrets/values.yaml` names that role by a literal ARN in `AWS_ROLE_ARN` and mounts a projected service account token. The `aws-secrets-manager` ClusterSecretStore in `charts/external-secrets/templates/` uses it. Every ExternalSecret in the cluster depends on this role.
 
-The Teleport auth pod is a second user of the projected token pattern. `deployments/management/teleport-cluster/values.yaml` names the role of `foundation/teleport/role.tf` by a literal ARN and mounts a projected token in the auth pod only. See [../components/teleport.md](../components/teleport.md).
+The Teleport auth pod is a second user of the projected token pattern. `deployments/management/teleport-cluster/values.yaml` names the role of `security/teleport/role.tf` by a literal ARN and mounts a projected token in the auth pod only. See [../components/teleport.md](../components/teleport.md).
 
-The ACK IAM controller lets the cluster create IAM roles and policies from Kubernetes objects. `foundation/hetzner/management/config/ack-iam.tf` creates its role and the boundary policy `k8s-workload-boundary`. `deployments/management/ack-iam-controller/values.yaml` names the role by a literal ARN and mounts a projected token, as the External Secrets chart does. IAM enforces the limit on the controller. The role may create and change roles and policies only below the path `/k8s/`. It may create or re-bound a role only when the role has the boundary as its permissions boundary. The boundary has three statements. One allows every action. One denies IAM, Organizations, Account and IAM Identity Center actions. One denies `sts:AssumeRole` on every resource. A role that trusts the account root could give administrator rights, so a role with the boundary cannot assume any role. A workload still gets its own role through `sts:AssumeRoleWithWebIdentity`, which the boundary does not deny. A role that the controller creates can therefore not change IAM or assume another role. The Kyverno policies in [../components/kyverno-policies.md](../components/kyverno-policies.md) are a convenience. They reject bad objects early. They are not the security control. See `ack-iam.tf` for the action lists.
+The ACK IAM controller lets the cluster create IAM roles and policies from Kubernetes objects. `cloud/hetzner/management/config/ack-iam.tf` creates its role and the boundary policy `k8s-workload-boundary`. `deployments/management/ack-iam-controller/values.yaml` names the role by a literal ARN and mounts a projected token, as the External Secrets chart does. IAM enforces the limit on the controller. The role may create and change roles and policies only below the path `/k8s/`. It may create or re-bound a role only when the role has the boundary as its permissions boundary. The boundary has three statements. One allows every action. One denies IAM, Organizations, Account and IAM Identity Center actions. One denies `sts:AssumeRole` on every resource. A role that trusts the account root could give administrator rights, so a role with the boundary cannot assume any role. A workload still gets its own role through `sts:AssumeRoleWithWebIdentity`, which the boundary does not deny. A role that the controller creates can therefore not change IAM or assume another role. The Kyverno policies in [../components/kyverno-policies.md](../components/kyverno-policies.md) are a convenience. They reject bad objects early. They are not the security control. See `ack-iam.tf` for the action lists.
 
 **Image pulls.** `k8s-roles.tf` creates the role `k8s-management-ecr-pull`. The kubelet credential provider requests tokens for any pod, so the subject condition accepts any service account. `bootstrap-k3s.sh` in the server image receives the role ARN as an argument. See [cluster-bootstrap.md](cluster-bootstrap.md). Before each pull, the kubelet requests a token for the ServiceAccount of the pod, with the audience `sts.amazonaws.com`. The `NodeRestriction` admission plugin rejects that request unless a volume of the pod uses the audience or RBAC grants the node this audience. The [k8s-config chart](../components/k8s-config-chart.md) grants it to all nodes.
 
-**API tokens.** `common/tfmodules/authmeta/` reads secrets under `apikeys/` in Secrets Manager. It outputs the Cloudflare token, Hetzner tokens by project and GitHub App values. Each flag or project list switches one secret on. `config/auth.yaml` holds the public SSH keys. `common/tfmodules/meta/` exposes them. Secrets under `apikeys/` also have a reader in the cluster. ExternalSecrets read `apikeys/hetzner/management`, `apikeys/hetzner/apps-01`, `apikeys/cloudflare/main`, `apikeys/github/org-argocd`, `apikeys/github-oauth/argocd` and `apikeys/github-oauth/grafana` through that store. `apikeys/cloudflare/main` has two readers, `external-dns` and the Teleport Issuer. `apikeys/github-oauth/teleport` has one reader, the ExternalSecret in the `teleport-config` chart.
+**API tokens.** `common/terraform-modules/authmeta/` reads secrets under `apikeys/` in Secrets Manager. It outputs the Cloudflare token, Hetzner tokens by project and GitHub App values. Each flag or project list switches one secret on. `config/auth.yaml` holds the public SSH keys. `common/terraform-modules/meta/` exposes them. Secrets under `apikeys/` also have a reader in the cluster. ExternalSecrets read `apikeys/hetzner/management`, `apikeys/hetzner/apps-01`, `apikeys/cloudflare/main`, `apikeys/github/org-argocd`, `apikeys/github-oauth/argocd` and `apikeys/github-oauth/grafana` through that store. `apikeys/cloudflare/main` has two readers, `external-dns` and the Teleport Issuer. `apikeys/github-oauth/teleport` has one reader, the ExternalSecret in the `teleport-config` chart.
 
 ## Relationships
 
@@ -60,15 +60,15 @@ The ACK IAM controller lets the cluster create IAM roles and policies from Kuber
 - [../components/capi-bootstrapper.md](../components/capi-bootstrapper.md) pulls its image with the ECR pull role.
 - [cluster-bootstrap.md](cluster-bootstrap.md) starts the cluster that issues the pod tokens.
 - [server-images.md](server-images.md) builds the image that holds the issuer ingress and `bootstrap-k3s.sh`.
-- [../components/common-tfmodules.md](../components/common-tfmodules.md) describes `authmeta`, `k8s/cluster`, `k8s/pod-role` and `aws/account-bootstrap`.
+- [../components/common-terraform-modules.md](../components/common-terraform-modules.md) describes `authmeta`, `k8s/cluster`, `k8s/pod-role` and `aws/account-bootstrap`.
 - [../components/teleport.md](../components/teleport.md) uses a pod role and two secrets under `apikeys/`.
 - [../components/config.md](../components/config.md) describes `config/auth.yaml` and `config/aws.yaml`.
 - [../components/terraform-modules.md](../components/terraform-modules.md) gives the apply order of the root modules.
 
 ## Intent
 
-- The issuer has its own hostname. The API endpoint has no publicly signed certificate, and a Cloudflare certificate on it would break mTLS. Evidence: code comment in `foundation/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
-- `k8s-roles.tf` builds the OIDC provider ARN from strings. This avoids a dependency cycle through the server resource. Evidence: code comment in `foundation/hetzner/management/bootstrap/k8s-roles.tf`.
+- The issuer has its own hostname. The API endpoint has no publicly signed certificate, and a Cloudflare certificate on it would break mTLS. Evidence: code comment in `cloud/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
+- `k8s-roles.tf` builds the OIDC provider ARN from strings. This avoids a dependency cycle through the server resource. Evidence: code comment in `cloud/hetzner/management/bootstrap/k8s-roles.tf`.
 - The ACK IAM controller role has a path restriction and a permissions boundary. A compromised cluster then cannot get IAM administrator rights. Evidence: statement from the user, 2026-12-03.
 - The path for roles and policies that the controller manages is `/k8s/`. Evidence: statement from the user, 2026-12-03.
 - Unknown. Why the ACK IAM controller is deployed. The user said that the reason does not change the design.
@@ -85,7 +85,7 @@ The ACK IAM controller lets the cluster create IAM roles and policies from Kuber
 - `charts/external-secrets/` is a wrapper chart. The upstream chart version is in `charts/external-secrets/Chart.yaml`. The values are below the key `external-secrets` in `deployments/management/external-secrets/values.yaml`.
 - The pod-role module fails to plan until the bootstrap root module has applied. The SSM parameters do not exist before that.
 - `cluster_name` in a `pod-role` call must match the name in the `k8s/cluster` call. Today it is `management`.
-- The role name is `terraform` in three places: `common/tfmodules/meta/aws.tf`, `account-bootstrap` and the policy in `github-actions.tf`. Change all three together.
+- The role name is `terraform` in three places: `common/terraform-modules/meta/aws.tf`, `account-bootstrap` and the policy in `github-actions.tf`. Change all three together.
 - The secrets under `apikeys/` are not created by any Terraform in this repository. They are created outside this repository. Make sure they exist before you apply a module that needs them.
 - `.github/actions/github-app-token/` reads a different secret from `authmeta`. The action reads `apikeys/github/org-argocd`. `authmeta` reads `apikeys/github/terraform-core-infrastructure`.
 - The role ARN in `deployments/management/teleport-cluster/values.yaml` is a literal. It follows the default name of `pod-role`, as in the External Secrets values.

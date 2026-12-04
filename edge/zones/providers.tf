@@ -1,5 +1,5 @@
 module "authmeta" {
-  source            = "../../common/tfmodules/authmeta"
+  source            = "../../common/terraform-modules/authmeta"
   enable_cloudflare = true
 }
 

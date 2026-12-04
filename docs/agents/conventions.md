@@ -7,7 +7,7 @@ These rules apply across the repository. Reasons appear where the git history or
 - Terraform runs only in the pipeline. Do not run it locally. The pipeline is described in [flows/terraform-pipeline.md](flows/terraform-pipeline.md).
 - Each container has a CPU request, a memory request and a memory limit. `limits.memory` must equal `requests.memory`. Do not set a CPU limit. [flows/rendered-manifests.md](flows/rendered-manifests.md) records the accepted exceptions.
 - Do not use `try()` in Terraform. Use `lookup()` for an optional key. Handle an empty list at the point of use.
-- Put Terraform `import` blocks in `_refactoring.tf`. Start the file with a comment that says to delete the file after the apply. `foundation/github/org/_refactoring.tf` shows the form.
+- Put Terraform `import` blocks in `_refactoring.tf`. Start the file with a comment that says to delete the file after the apply.
 - Move resources between state files with `terraform state mv`, not with `jq`.
 - For credentials of a workload in the cluster, use the Password generator of the External Secrets Operator (ESO), not Terraform `random_password`. Commit 4a82c80 shows the reason for one chart. The Grafana chart generated a new admin password on each render, which caused constant manifest diffs.
 - Pin each external GitHub action to a full commit SHA. Put the version in a comment on the same line. The owner of an action can move a tag, so a tag does not fix the code that runs.
@@ -19,7 +19,7 @@ These rules apply across the repository. Reasons appear where the git history or
 
 Most root modules use these file names. Each file has one job. No module has every file.
 
-- `meta.tf` instantiates `common/tfmodules/meta`. The module exposes the shared values from `config/`. `foundation/terraform-state-backend` has no `meta.tf` and instantiates the module in `providers.tf`. `edge/zones` has no `meta` module.
+- `meta.tf` instantiates `common/terraform-modules/meta`. The module exposes the shared values from `config/`. `cicd/terraform-state-backend` has no `meta.tf` and instantiates the module in `providers.tf`. `edge/zones` has no `meta` module.
 - `providers.tf` configures the providers. Each root module that deploys to AWS sets an `assume_role` with a role ARN from the `meta` module.
 - `versions.tf` sets `required_version` and `required_providers` with version constraints.
 - `_data-*.tf` holds `data` sources only. The suffix names the provider or service, for example `_data-aws.tf` and `_data-s3.tf`. The underscore sorts these files first.

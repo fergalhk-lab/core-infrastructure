@@ -27,9 +27,9 @@ A flow is a process that crosses directories.
 A component is a part that has one home in the tree.
 
 - [components/config.md](components/config.md): the YAML files in `config/` and how the `meta` module exposes them.
-- [components/terraform-modules.md](components/terraform-modules.md): the root modules in `foundation/`, `edge/` and `apps/`, and their order of dependency.
+- [components/terraform-modules.md](components/terraform-modules.md): the root modules in `cloud/`, `security/`, `edge/`, `cicd/` and `apps/`, and their order of dependency.
 - [components/firewall-sync.md](components/firewall-sync.md): the two CronJobs that keep the `cloudflare-ingress` Hetzner firewalls equal to the Cloudflare IP ranges.
-- [components/common-tfmodules.md](components/common-tfmodules.md): the shared Terraform modules in `common/tfmodules/`.
+- [components/common-terraform-modules.md](components/common-terraform-modules.md): the shared Terraform modules in `common/terraform-modules/`.
 - [components/cluster-chart.md](components/cluster-chart.md): the Helm chart in `charts/cluster/hetzner/` that describes a cluster.
 - [components/capi-bootstrapper.md](components/capi-bootstrapper.md): the Helm chart in `charts/capi-bootstrapper/` that watches CAPI kubeconfig secrets and creates ArgoCD cluster secrets.
 - [components/kyverno-policies.md](components/kyverno-policies.md): the Helm chart in `charts/kyverno-policies/` that holds all Kyverno policies, and the Kyverno deployment in `deployments/common/kyverno/`.

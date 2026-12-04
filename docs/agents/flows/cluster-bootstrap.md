@@ -1,6 +1,6 @@
 ---
 sources:
-  - foundation/hetzner/management/bootstrap/
+  - cloud/hetzner/management/bootstrap/
   - cluster-bootstrap/
   - deployments/management/argocd/
   - deployments/management/cluster-api-operator/
@@ -17,7 +17,7 @@ This page follows the management cluster from nothing to a cluster that manages 
 
 ## How it works
 
-**Stage 1: Terraform creates the server.** The pipeline applies `foundation/hetzner/management/bootstrap/`. See [terraform-pipeline.md](terraform-pipeline.md).
+**Stage 1: Terraform creates the server.** The pipeline applies `cloud/hetzner/management/bootstrap/`. See [terraform-pipeline.md](terraform-pipeline.md).
 
 1. `network.tf` and `ssh.tf` create the Hetzner network and the SSH keys.
 2. `k8s.tf` creates the server. The image is a snapshot found by the label `instance=k3s` and the version in `locals.management_k8s.image_version`. [server-images.md](server-images.md) explains how the image is built.
@@ -66,9 +66,9 @@ The render command for step 1 is `go run ./util/render-chart -config deployments
 
 - The first ArgoCD install is manual. Evidence: statement from the user, 2026-11-28.
 - The `cluster-local` Secret and its `cluster-type` label exist so that a group selector can match the management cluster. Evidence: selector-based deployments design specification of 2026-11-28 (not in git). Commit 30e0675 added the Secret.
-- The issuer has its own hostname because the API endpoint has no public certificate. Evidence: code comment in `foundation/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
+- The issuer has its own hostname because the API endpoint has no public certificate. Evidence: code comment in `cloud/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
 - The Teleport record is unproxied because `kubectl` must work through Teleport without a local proxy. Evidence: statement from the user, 2026-12-03.
-- Teleport uses a dedicated port because the `cloudflare-ingress` firewall limits port 443 to Cloudflare. A Hetzner Load Balancer costs too much. The rule for the port is in `foundation/hetzner/management/bootstrap/firewall.tf`. Evidence: statement from the user, 2026-12-03.
+- Teleport uses a dedicated port because the `cloudflare-ingress` firewall limits port 443 to Cloudflare. A Hetzner Load Balancer costs too much. The rule for the port is in `cloud/hetzner/management/bootstrap/firewall.tf`. Evidence: statement from the user, 2026-12-03.
 - Ports 22, 80 and 6443 are closed to the internet. Teleport is the only remote access path. Evidence: statement from the user, 2026-12-03.
 - Unknown. Why the server ignores image changes.
 - Unknown. Why the user closed ports 22, 80 and 6443.
