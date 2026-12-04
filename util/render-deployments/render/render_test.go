@@ -9,8 +9,6 @@ import (
 	"github.com/fergalhk-lab/core-infrastructure/util/render-deployments/meta"
 )
 
-const testRevision = "abc123"
-
 var group = meta.Group{
 	Name:            "mgmt",
 	ClusterSelector: map[string]any{"matchLabels": map[string]any{"k": "v"}},
@@ -30,7 +28,7 @@ func newRepo(t *testing.T) repo {
 }
 
 func (r repo) options() Options {
-	return Options{RepoRoot: r.root, DeploymentsDir: r.dep, OutputDir: r.out, Revision: testRevision}
+	return Options{RepoRoot: r.root, DeploymentsDir: r.dep, OutputDir: r.out}
 }
 
 // addApp writes deployments/<group>/<name>/config.yaml.
@@ -141,7 +139,7 @@ func TestGroup_LocalChartPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := r.appSet(t, "mgmt-app-a")
-	for _, want := range []string{"path: charts/podinfo", "targetRevision: " + testRevision} {
+	for _, want := range []string{"path: charts/podinfo", "targetRevision: HEAD"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("appset missing %q: %s", want, got)
 		}

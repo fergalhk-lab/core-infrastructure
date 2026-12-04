@@ -50,12 +50,10 @@ jobs:
           path: k8s-deployments
 
       - name: Render deployments
-        env:
-          REVISION: ${{ github.sha }}
         run: |
           set -euo pipefail
           rm -rf k8s-deployments/appsets k8s-deployments/groups
-          go run ./util/render-deployments -deployments deployments -output k8s-deployments -revision "$REVISION"
+          go run ./util/render-deployments -deployments deployments -output k8s-deployments
 
       - name: Commit and push
         working-directory: k8s-deployments
@@ -116,7 +114,7 @@ jobs:
             fi
             (cd before && go run ./util/render-deployments -deployments deployments -output "$RUNNER_TEMP/out/before" "${before_flags[@]}")
           fi
-          (cd after && go run ./util/render-deployments -deployments deployments -output "$RUNNER_TEMP/out/after" -revision pr-diff)
+          (cd after && go run ./util/render-deployments -deployments deployments -output "$RUNNER_TEMP/out/after")
 
       - name: Generate diff comment
         run: |

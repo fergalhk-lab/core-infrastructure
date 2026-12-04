@@ -48,12 +48,12 @@ Each matched cluster becomes one Application named `{group}-{cluster}-{app}`.
 For example, the `podinfo` app in the `management` group becomes `management-{cluster}-podinfo`.
 Each Application has a list of `sources`:
 
-- The chart. A remote chart uses the repo URL, the chart name and the chart version. A local chart uses the path in this repo at the pinned revision.
-- A `ref: values` source for this repo at the pinned revision. The renderer adds it only when the app has a `values.yaml`.
+- The chart. A remote chart uses the repo URL, the chart name and the chart version. A local chart uses the path in this repo at `HEAD`.
+- A `ref: values` source for this repo at `HEAD`. The renderer adds it only when the app has a `values.yaml`.
 
 The Helm release name is `name`.
 ArgoCD reads `values.yaml` as a plain Helm values file, from `$values/deployments/{group}/{app}/values.yaml`.
-The pipeline passes the commit SHA with the `-revision` flag.
+ArgoCD resolves `HEAD` to the latest commit of the default branch.
 Two apps must not give the same `{group}-{app}` name.
 For example, the app `c` in group `a-b` and the app `b-c` in group `a` both give `a-b-c`.
 The render command stops with an error in that case.
@@ -135,7 +135,7 @@ It needs no network access.
 
 ```bash
 out="$(mktemp -d)"
-go run ./util/render-deployments -deployments deployments -output "$out" -revision "$(git rev-parse HEAD)"
+go run ./util/render-deployments -deployments deployments -output "$out"
 find "$out" -type f | sort
 ```
 

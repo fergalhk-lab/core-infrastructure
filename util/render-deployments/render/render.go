@@ -14,12 +14,11 @@ import (
 	"github.com/fergalhk-lab/core-infrastructure/util/render-deployments/meta"
 )
 
-// Options sets the paths and the revision of a render.
+// Options sets the paths of a render.
 type Options struct {
 	RepoRoot       string // absolute path of the repository root
 	DeploymentsDir string
 	OutputDir      string
-	Revision       string // core-infrastructure commit SHA
 }
 
 // Group reads each directory <DeploymentsDir>/<group>/<app>/.
@@ -84,7 +83,7 @@ func renderApp(o Options, g meta.Group, dir string, seen map[string]string) erro
 		RespectIgnoreDifferences: cfg.GetRespectIgnoreDifferences(),
 		Chart:                    chart,
 		ValuesFile:               valuesFile,
-	}, o.Revision)
+	})
 	if err != nil {
 		return fmt.Errorf("building ApplicationSet: %w", err)
 	}
