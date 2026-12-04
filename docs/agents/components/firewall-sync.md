@@ -1,6 +1,7 @@
 ---
 sources:
-  - deployments/management/charts/firewall-sync.yaml
+  - deployments/management/firewall-sync/
+  - charts/firewall-sync/
   - foundation/hetzner/management/bootstrap/firewall.tf
   - foundation/hetzner/apps-01/network/
 ---
@@ -9,13 +10,13 @@ sources:
 
 ## Purpose
 
-Two CronJobs run in the management cluster. They keep the inbound rules of one Hetzner firewall in each project equal to the Cloudflare IP ranges on one TCP port. The config `deployments/management/charts/firewall-sync.yaml` sets the port and the schedule. The program is `firewall-sync/` in `github.com/fergalhk-lab/apps`.
+Two CronJobs run in the management cluster. They keep the inbound rules of one Hetzner firewall in each project equal to the Cloudflare IP ranges on one TCP port. The values file `deployments/management/firewall-sync/values.yaml` sets the port and the schedule. The program is `firewall-sync/` in `github.com/fergalhk-lab/apps`.
 
 ## How it works
 
 Terraform creates each firewall with no rules. It ignores later changes to the rules. The `management` project has its firewall in `foundation/hetzner/management/bootstrap/firewall.tf`. The `apps-01` project has its firewall in `foundation/hetzner/apps-01/network/`.
 
-The config uses the [application chart](application-chart.md) and its `fromSecret` source. Each CronJob has one project. Each CronJob gets `HCLOUD_TOKEN` from its own Secret. An ExternalSecret in the same config creates each Secret. The ExternalSecret reads `apikeys/hetzner/<project>` from AWS Secrets Manager.
+The config uses the [application chart](application-chart.md) and its `fromSecret` source. Each CronJob has one project. Each CronJob gets `HCLOUD_TOKEN` from its own Secret. An ExternalSecret in `charts/firewall-sync/templates/` creates each Secret. The ExternalSecret reads `apikeys/hetzner/<project>` from AWS Secrets Manager.
 
 The `sync` mode makes the program the owner of all inbound rules of the firewall. A run fails and changes nothing when the firewall does not exist. A run also fails and changes nothing when the Cloudflare source fails.
 
@@ -25,7 +26,7 @@ The `sync` mode makes the program the owner of all inbound rules of the firewall
 - [k8s-config-chart.md](k8s-config-chart.md) lets the CronJobs pull their image from ECR. The CronJobs have no AWS token volume, so the kubelet needs that RBAC to get a pull token.
 - [terraform-modules.md](terraform-modules.md) describes the two root modules that create the firewalls.
 - [../flows/rendered-manifests.md](../flows/rendered-manifests.md) explains how the config reaches the cluster.
-- [namespaces-chart.md](namespaces-chart.md) creates the namespace `firewall-sync`. The list is in `deployments/common/charts/namespaces.yaml`.
+- [namespaces-chart.md](namespaces-chart.md) creates the namespace `firewall-sync`. The list is in `deployments/common/namespaces/values.yaml`.
 
 ## Intent
 
@@ -41,7 +42,8 @@ The `sync` mode makes the program the owner of all inbound rules of the firewall
 - Do not add a rule for another purpose to these firewalls, by hand or in Terraform. The next run removes an inbound rule that a person adds. The program keeps outbound rules. Put such a rule in a second firewall.
 - When a firewall applies to a server, Hetzner drops public inbound traffic that no rule of any attached firewall permits. Attach a firewall with care.
 - The CronJobs fail with "not found" until the pipeline applies both Terraform modules.
-- A new image needs a manual edit of the `tag` in the config.
+- A new image needs a manual edit of the `tag` in `deployments/management/firewall-sync/values.yaml`.
+- `charts/firewall-sync/` is a wrapper chart. Its dependency is `charts/application/` through `file://../application`. The values are below the key `application` in `deployments/management/firewall-sync/values.yaml`. `charts/firewall-sync/Chart.yaml` pins the `file://../application` dependency to the exact version in `charts/application/Chart.yaml`. A version change in `charts/application/Chart.yaml` needs the same change in `charts/firewall-sync/Chart.yaml`. It also needs a new `Chart.lock` from `helm dependency update charts/firewall-sync`. Otherwise the dependency build fails in ArgoCD and in `render-chart`.
 - The CronJobs set no `concurrencyPolicy`, because the `application` chart renders none. A pod can fail to start, for example when the image tag is not in the registry or the token Secret does not exist. The pod then stays Pending and its Job does not end. Each scheduled run then adds one more Pending pod for each CronJob. Check the pods of the namespace after the first deployment and after each change of the image tag.
 - The firewall `teleport-ingress` holds the rule for the Teleport port. It is in `foundation/hetzner/management/bootstrap/firewall.tf`. It is attached to the management server together with `cloudflare-ingress`. A change that removes `teleport-ingress` from `firewall_ids` makes Teleport unreachable.
 - An empty `cloudflare-ingress` firewall that is attached closes port 443. `firewall-sync` then cannot get its image or token. See [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md).

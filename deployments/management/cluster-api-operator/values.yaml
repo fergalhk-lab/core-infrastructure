@@ -1,0 +1,65 @@
+cluster-api-operator:
+  resources:
+    manager:
+      requests:
+        cpu: 10m
+        memory: 256Mi
+      limits:
+        cpu: null
+        memory: 256Mi
+
+  core:
+    cluster-api:
+      namespace: capi-system
+      version: v1.12.4
+      deployment:
+        containers:
+          - name: manager
+            resources:
+              requests:
+                cpu: 30m
+                memory: 128Mi
+              limits:
+                memory: 128Mi
+
+  bootstrap:
+    kubeadm:
+      namespace: capi-kubeadm-bootstrap-system
+      version: v1.12.4
+      deployment:
+        containers:
+          - name: manager
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 128Mi
+
+  controlPlane:
+    kubeadm:
+      namespace: capi-kubeadm-control-plane-system
+      version: v1.12.4
+      deployment:
+        containers:
+          - name: manager
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 128Mi
+
+  infrastructure:
+    hetzner:
+      namespace: caph-system
+      version: v1.0.11
+      deployment:
+        containers:
+          - name: manager
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+              limits:
+                memory: 96Mi

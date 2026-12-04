@@ -1,7 +1,8 @@
 ---
 sources:
-  - deployments/management/charts/teleport-cluster.yaml
-  - deployments/management/charts/teleport-config.yaml
+  - deployments/management/teleport-cluster/
+  - charts/teleport-cluster/
+  - deployments/management/teleport-config/
   - charts/teleport-config/
   - foundation/teleport/
 ---
@@ -18,7 +19,7 @@ Teleport gives the owner access to the management cluster. The owner logs in wit
 
 1. The DNS record for the Teleport name is unproxied. It points at the management server. See [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md).
 2. The Hetzner firewall `teleport-ingress` admits the Teleport port. It is attached to the management server together with `cloudflare-ingress`. See `firewall_ids` in `foundation/hetzner/management/bootstrap/k8s.tf` and [firewall-sync.md](firewall-sync.md).
-3. The Service `teleport-cluster-public` in `extraObjects` is a `LoadBalancer` Service. The k3s ServiceLB opens the port on the server and sends traffic to the proxy pods.
+3. The Service `teleport-cluster-public` in `charts/teleport-cluster/templates/` is a `LoadBalancer` Service. The k3s ServiceLB opens the port on the server and sends traffic to the proxy pods.
 4. The Teleport proxy answers on that port in multiplex mode. One port carries the web UI, SSH and Kubernetes traffic.
 
 The chart creates its own proxy Service. The chart template fixes that Service at port 443, and Traefik owns port 443 on the server. The config therefore sets that Service to `ClusterIP`.
@@ -27,7 +28,7 @@ The chart creates its own proxy Service. The chart template fixes that Service a
 
 Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a projected token volume below `auth:`. The proxy pod has none of these. The pattern is the same as in [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
 
-**Certificate.** cert-manager issues the certificate. The Issuer `letsencrypt` in `extraObjects` uses the ACME DNS-01 solver with Cloudflare. An ExternalSecret reads the Cloudflare token from `apikeys/cloudflare/main`. The chart asks for the cluster name and the wildcard name below it. A wildcard name needs DNS-01.
+**Certificate.** cert-manager issues the certificate. The Issuer `letsencrypt` in `charts/teleport-cluster/templates/` uses the ACME DNS-01 solver with Cloudflare. An ExternalSecret reads the Cloudflare token from `apikeys/cloudflare/main`. The chart asks for the cluster name and the wildcard name below it. A wildcard name needs DNS-01.
 
 **Login.** The chart operator is on. It reads the custom resources that the `teleport-config` chart deploys to the same namespace. It writes them to Teleport.
 
@@ -64,12 +65,13 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 
 ## Gotchas
 
-- The role ARN in the chart config is a literal. It follows the default name of `pod-role`. Change it with the namespace, the service account or the cluster short name.
+- The role ARN in `deployments/management/teleport-cluster/values.yaml` is a literal. It follows the default name of `pod-role`. Change it with the namespace, the service account or the cluster short name.
 - `clusterName` cannot change after the first start.
 - The GitHub OAuth app and its secret are not in Terraform.
 - The port is in four places that must agree: `publicAddr`, the public Service, the firewall rule and the OAuth callback URL. The callback URL is in the `teleport-config` chart.
 - The `teleport-config` Application can sync before the `teleport-cluster` Application installs the CRDs. The sync retry of the ApplicationSet covers this. See [render-deployments.md](render-deployments.md).
-- The chart config `teleport-config.yaml` must keep `namespace: teleport`, because the operator reads only the objects in its own namespace.
+- `deployments/management/teleport-config/config.yaml` must keep `namespace: teleport`, because the operator reads only the objects in its own namespace.
 - The proxy init container `wait-auth-update` has resources that the chart template fixes, including a CPU limit. The chart has no value key for them. [../flows/rendered-manifests.md](../flows/rendered-manifests.md) records this as an accepted exception.
 - The config sets `validateConfigOnDeploy` to false, so no Job validates the Teleport configuration before a rollout. A bad configuration shows as a failed rollout of the auth or proxy Deployment.
+- `charts/teleport-cluster/` is a wrapper chart. The upstream chart version is in `charts/teleport-cluster/Chart.yaml`. The values are below the key `teleport-cluster` in `deployments/management/teleport-cluster/values.yaml`.
 - The cluster state table has deletion protection. A delete needs a first apply that turns the protection off.

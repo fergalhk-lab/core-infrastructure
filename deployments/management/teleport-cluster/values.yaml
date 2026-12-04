@@ -1,0 +1,73 @@
+teleport-cluster:
+  # The cluster name cannot change after the first start.
+  clusterName: teleport.fergal.website
+  kubeClusterName: management
+  chartMode: aws
+  aws:
+    region: eu-west-1
+    backendTable: teleport-backend
+    auditLogTable: teleport-events
+    sessionRecordingBucket: fergalhk-teleport-sessions
+    backups: false
+  proxyListenerMode: multiplex
+  publicAddr:
+    - teleport.fergal.website:3080
+  service:
+    # The chart fixes this Service at port 443. The public Service is in charts/teleport-cluster/templates/.
+    type: ClusterIP
+  authentication:
+    type: github
+    localAuth: false
+  highAvailability:
+    replicaCount: 1
+    certManager:
+      enabled: true
+      issuerName: letsencrypt
+      issuerKind: Issuer
+  # The chart renders its configuration validation Jobs as Helm hooks.
+  # ArgoCD runs the hooks before each sync, and a failed Job stops the sync.
+  validateConfigOnDeploy: false
+  operator:
+    enabled: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 128Mi
+      limits:
+        memory: 128Mi
+  # Only the auth pod gets the AWS credentials.
+  auth:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 512Mi
+      limits:
+        memory: 512Mi
+    extraEnv:
+      - name: AWS_ROLE_ARN
+        value: arn:aws:iam::740994137039:role/k8s-mgmt-teleport-teleport-cluster
+      - name: AWS_WEB_IDENTITY_TOKEN_FILE
+        value: /var/run/secrets/eks.amazonaws.com/serviceaccount/token
+      - name: AWS_REGION
+        value: eu-west-1
+    extraVolumes:
+      - name: aws-iam-token
+        projected:
+          sources:
+            - serviceAccountToken:
+                audience: sts.amazonaws.com
+                expirationSeconds: 86400
+                path: token
+    extraVolumeMounts:
+      - name: aws-iam-token
+        mountPath: /var/run/secrets/eks.amazonaws.com/serviceaccount
+        readOnly: true
+  proxy:
+    highAvailability:
+      replicaCount: 1
+    resources:
+      requests:
+        cpu: 25m
+        memory: 256Mi
+      limits:
+        memory: 256Mi

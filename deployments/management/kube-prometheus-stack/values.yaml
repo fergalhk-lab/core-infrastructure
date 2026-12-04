@@ -1,0 +1,118 @@
+kube-prometheus-stack:
+  grafana:
+    enabled: true
+
+    admin:
+      existingSecret: grafana-admin-credentials
+      userKey: admin-user
+      passwordKey: admin-password
+
+    envFromSecret: grafana-github-oauth
+
+    env:
+      GF_AUTH_GITHUB_ENABLED: "true"
+      GF_AUTH_GITHUB_SCOPES: "user:email,read:org"
+      GF_AUTH_GITHUB_ALLOWED_ORGANIZATIONS: "fergalhk-lab"
+      GF_AUTH_GITHUB_ROLE_ATTRIBUTE_PATH: "'Admin'"
+      GF_AUTH_GITHUB_ROLE_ATTRIBUTE_STRICT: "true"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_SERVER_ROOT_URL: "https://grafana.fergal.website"
+
+    initChownData:
+      enabled: false
+
+    persistence:
+      enabled: true
+      size: 1Gi
+
+    ingress:
+      enabled: true
+      ingressClassName: traefik
+      hosts:
+        - grafana.fergal.website
+      tls:
+        - hosts:
+            - grafana.fergal.website
+
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        memory: 256Mi
+
+    sidecar:
+      resources:
+        requests:
+          cpu: 5m
+          memory: 128Mi
+        limits:
+          memory: 128Mi
+
+  # AlertManager disabled — no alerting configured yet.
+  alertmanager:
+    enabled: false
+
+  prometheus:
+    prometheusSpec:
+      retention: 7d
+
+      storageSpec:
+        volumeClaimTemplate:
+          spec:
+            storageClassName: local-path
+            accessModes:
+              - ReadWriteOnce
+            resources:
+              requests:
+                storage: 20Gi
+
+      resources:
+        requests:
+          cpu: 75m
+          memory: 1Gi
+        limits:
+          memory: 1Gi
+
+  # kube-state-metrics and node-exporter are enabled by default.
+  # The chart creates ServiceMonitors for both automatically.
+  kube-state-metrics:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 64Mi
+
+  # prometheus-node-exporter is the sub-chart name; resources go here, not under nodeExporter:
+  prometheus-node-exporter:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 32Mi
+      limits:
+        memory: 32Mi
+
+  prometheusOperator:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 64Mi
+    admissionWebhooks:
+      patch:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 64Mi
+    prometheusConfigReloader:
+      resources:
+        requests:
+          cpu: 5m
+          memory: 32Mi
+        limits:
+          memory: 32Mi

@@ -1,0 +1,6 @@
+name: dev-main-01
+# Argo CD must keep the control plane host that the provider fills.
+syncOptions:
+  respectIgnoreDifferences: true
+chart:
+  source: ../../../charts/cluster/hetzner/

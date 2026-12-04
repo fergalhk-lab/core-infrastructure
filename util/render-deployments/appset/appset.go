@@ -6,8 +6,17 @@ import (
 	"sigs.k8s.io/yaml"
 )
 
-// RepoURL is the Git repository that holds the deployments.
-const RepoURL = "https://github.com/fergalhk-lab/k8s-deployments"
+// CoreRepoURL is the Git repository that holds the deployments and the local charts.
+const CoreRepoURL = "https://github.com/fergalhk-lab/core-infrastructure"
+
+// Chart says where the Helm chart of an app comes from.
+// A remote chart sets RepoURL, Name and Version. A local chart sets Path.
+type Chart struct {
+	RepoURL string // Helm repository URL, or OCI registry path without "oci://"
+	Name    string // chart name in RepoURL
+	Version string // chart version
+	Path    string // repository-relative path of a local chart
+}
 
 // App holds the values of one app that the ApplicationSet needs.
 type App struct {
@@ -16,6 +25,9 @@ type App struct {
 	Prune     bool
 	// RespectIgnoreDifferences adds the sync option RespectIgnoreDifferences=true.
 	RespectIgnoreDifferences bool
+	Chart                    Chart
+	// ValuesFile is the repository-relative path of values.yaml. It is empty when the app has none.
+	ValuesFile string
 }
 
 // Name returns the ApplicationSet name: g.Name + "-" + app.
@@ -25,8 +37,9 @@ func Name(g meta.Group, app string) string {
 
 // Build returns the ApplicationSet for app a of group g as a plain data structure.
 // The ApplicationSet creates one Application for each cluster that g selects.
+// Revision is the Git revision of the core repository that the local chart and the values file use.
 // The {{ }} strings are ArgoCD templates. They are kept as literal text.
-func Build(g meta.Group, a App) map[string]any {
+func Build(g meta.Group, a App, revision string) map[string]any {
 	syncOptions := []any{"ServerSideApply=true"}
 	// RespectIgnoreDifferences makes a sync keep the live value of each field that an ignoreDifferences rule names.
 	// For an array path, the sync keeps the complete live array. For this reason it is off by default.
@@ -59,11 +72,7 @@ func Build(g meta.Group, a App) map[string]any {
 				},
 				"spec": map[string]any{
 					"project": "default",
-					"source": map[string]any{
-						"repoURL":        RepoURL,
-						"targetRevision": "HEAD",
-						"path":           "groups/" + g.Name + "/" + a.Namespace + "/" + a.Name,
-					},
+					"sources": sources(a, revision),
 					"destination": map[string]any{
 						"server":    "{{.server}}",
 						"namespace": a.Namespace,
@@ -91,7 +100,36 @@ func Build(g meta.Group, a App) map[string]any {
 	}
 }
 
-// Marshal returns the YAML of Build(g, a).
-func Marshal(g meta.Group, a App) ([]byte, error) {
-	return yaml.Marshal(Build(g, a))
+// sources returns the sources of the Application.
+// The chart source comes first.
+// When the app has a values file, a second source with ref "values" makes the file available to the chart.
+func sources(a App, revision string) []any {
+	helm := map[string]any{"releaseName": a.Name}
+	if a.ValuesFile != "" {
+		helm["valueFiles"] = []any{"$values/" + a.ValuesFile}
+	}
+	chart := map[string]any{"helm": helm}
+	if a.Chart.Path != "" {
+		chart["repoURL"] = CoreRepoURL
+		chart["path"] = a.Chart.Path
+		chart["targetRevision"] = revision
+	} else {
+		chart["repoURL"] = a.Chart.RepoURL
+		chart["chart"] = a.Chart.Name
+		chart["targetRevision"] = a.Chart.Version
+	}
+	out := []any{chart}
+	if a.ValuesFile != "" {
+		out = append(out, map[string]any{
+			"repoURL":        CoreRepoURL,
+			"targetRevision": revision,
+			"ref":            "values",
+		})
+	}
+	return out
+}
+
+// Marshal returns the YAML of Build(g, a, revision).
+func Marshal(g meta.Group, a App, revision string) ([]byte, error) {
+	return yaml.Marshal(Build(g, a, revision))
 }

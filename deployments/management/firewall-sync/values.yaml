@@ -1,0 +1,36 @@
+application:
+  cronJobs:
+    - name: sync-management
+      image: &image
+        repository: 740994137039.dkr.ecr.eu-west-1.amazonaws.com/firewall-sync
+        tag: "6c000a4a294d569daba36e305e2023215926ce7d"
+      resources: &resources
+        cpu: "10m"
+        memory: "32Mi"
+      args: &args
+        - --source-provider
+        - cloudflare
+        - --destination-type
+        - hetzner-firewall
+        - --name
+        - cloudflare-ingress
+        - --port
+        - "443"
+        - --mode
+        - sync
+      env:
+        - name: HCLOUD_TOKEN
+          fromSecret:
+            name: hetzner-token-management
+            key: token
+      schedule: "0 * * * *"
+    - name: sync-apps-01
+      image: *image
+      resources: *resources
+      args: *args
+      env:
+        - name: HCLOUD_TOKEN
+          fromSecret:
+            name: hetzner-token-apps-01
+            key: token
+      schedule: "0 * * * *"

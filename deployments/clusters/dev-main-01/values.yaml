@@ -1,0 +1,6 @@
+controlPlane:
+  replicas: 1
+  machineType: cx23
+workers:
+  replicas: 2
+  machineType: cx23

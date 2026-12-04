@@ -1,0 +1,6 @@
+dependencies:
+- name: application
+  repository: file://../application
+  version: 0.1.0
+digest: sha256:810fd13a66c3453ced97bdb5775f636296133dfaa5154dbadea9728aeef42ad9
+generated: "2026-12-04T11:33:26.342785207Z"

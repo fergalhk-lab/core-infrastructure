@@ -1,0 +1,4 @@
+name: teleport-cluster
+namespace: teleport
+chart:
+  source: ../../../charts/teleport-cluster
