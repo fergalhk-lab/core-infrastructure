@@ -58,9 +58,15 @@ resource "aws_dynamodb_table" "teleport_events" {
 
   global_secondary_index {
     name            = "timesearchV2"
-    hash_key        = "CreatedAtDate"
-    range_key       = "CreatedAt"
     projection_type = "ALL"
+    key_schema {
+      attribute_name = "CreatedAtDate"
+      key_type       = "HASH"
+    }
+    key_schema {
+      attribute_name = "CreatedAt"
+      key_type       = "RANGE"
+    }
   }
 
   ttl {
