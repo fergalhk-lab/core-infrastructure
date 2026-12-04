@@ -57,3 +57,11 @@ This page records deferred work and the trade-off behind each item. Each section
 **Why deferred.** The review of the `capi-node` image found the gap. The `k3s-instance` image had it before.
 
 **Evidence.** Review of the `capi-node` image, 2026-12-04.
+
+## Move `capi-node` to containerd 2.x
+
+**Outstanding.** Kubernetes 1.35 is the last minor release that supports containerd 1.x. The next Kubernetes minor needs containerd 2.x. The containerd 2.x config format changes the `sandbox_image` and `SystemdCgroup` keys. The `capi-node` playbook edits both keys. Update the playbook before the cluster chart moves to the next Kubernetes minor.
+
+**Why deferred.** The image uses Kubernetes 1.35 now. See `images/server/capi-node/build.pkr.hcl` for the versions.
+
+**Evidence.** Final review of the `capi-node` branch, 2026-12-04.

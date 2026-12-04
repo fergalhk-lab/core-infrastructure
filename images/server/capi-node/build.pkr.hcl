@@ -1,7 +1,7 @@
 locals {
   kubernetes_version              = "1.35.3"
-  containerd_version              = "1.7.26"
-  runc_version                    = "1.2.5"
+  containerd_version              = "1.7.36"
+  runc_version                    = "1.2.9"
   ecr_credential_provider_version = "v1.35.1"
   go_version                      = "1.24.2"
 }

@@ -40,7 +40,7 @@ Pull requests build the image but do not keep it. Only a build on `main` saves t
 **The build action.** `.github/actions/packer-build/` does three things.
 
 1. It calls `.github/actions/get-hcloud-token/`. That action assumes the `github-core-infrastructure` role and reads the secret `apikeys/hetzner/<project>`. See [auth-and-identity.md](auth-and-identity.md).
-2. It installs Packer and Ansible from the HashiCorp apt repository.
+2. It adds the HashiCorp apt repository. It installs Packer from that repository and Ansible from the Ubuntu archive.
 3. It runs `packer init .` and `packer build` in the image directory.
 
 **What Packer builds for `k3s-instance`.** The files are in `images/server/k3s-instance/`.
@@ -51,11 +51,11 @@ Pull requests build the image but do not keep it. Only a build on `main` saves t
 
 **What Packer builds for `capi-node`.** The files are in `images/server/capi-node/`.
 
-- `image.pkr.hcl` starts a temporary server from a stock Ubuntu image. It labels that server `type=packer-build`. It names the snapshot `capi-node-<kubernetes version>-<build time>`. It labels the snapshot with `caph-image-name` (equal to the name), `instance=capi-node`, `kubernetes-version` and `version=<build time>`. CAPH finds the snapshot with `caph-image-name`.
+- `image.pkr.hcl` starts a temporary server from a stock Ubuntu image. It labels that server `type=packer-build`. It names the snapshot `capi-node-<kubernetes version>-<build time>`. It labels the snapshot with `base`, `caph-image-name` (equal to the name), `instance=capi-node`, `kubernetes-version` and `version=<build time>`. CAPH finds the snapshot with `caph-image-name`.
 - `build.pkr.hcl` holds the version locals for Kubernetes, containerd, runc, the ECR credential provider and Go. It passes them to Ansible.
 - `ansible/playbook.yml` provisions the server.
 
-The playbook puts these items in the image.
+The playbook puts these main items in the image. The list is not complete.
 
 - The upgraded apt packages, the base packages, the locale, and the kernel modules and sysctl files for Cilium and Kubernetes.
 - No swap entry in `fstab`.
@@ -63,20 +63,22 @@ The playbook puts these items in the image.
 - The held `kubeadm`, `kubelet` and `kubectl` packages from the Kubernetes apt repository.
 - The container images that `kubeadm` needs, pulled into containerd.
 - The `ecr-credential-provider` binary at `/usr/local/lib/kubelet-credential-provider/bin/ecr-credential-provider`. The playbook builds it with a temporary Go toolchain. It then removes the toolchain and the source.
+- The fail2ban config, the sshd config, `ufw disable`, the kubelet `resolv.conf` and two lines in the `.bashrc` of root. The playbook also stops kubelet.
 
 The playbook then makes the node immutable. It masks the automatic update units. It removes the Kubernetes apt source and key.
 
 The playbook ends with assertions. The build fails if one does not hold. They check these facts.
 
-- The tool versions equal the pinned versions.
+- The versions of `kubeadm`, `kubelet`, containerd and runc equal the pinned versions. The assertions check no other tool.
 - containerd holds every image that `kubeadm` needs.
 - The containerd sandbox image is the one that `kubeadm` names.
+- The containerd config uses the systemd cgroup driver.
 - The image has no kubelet config and no `pki` directory.
 - No apt source names the Kubernetes repository.
 - No automatic update unit is enabled.
 - The credential provider file exists and is executable.
 
-The last task is `cloud-init clean` with `--machine-id`. Each new server therefore gets its own machine ID and runs cloud-init.
+The playbook empties `/root/.ssh/authorized_keys` to remove the temporary Packer key. Cloud-init writes the key of the new server at first boot. The last task is `cloud-init clean` with `--machine-id`. Each new server therefore gets its own machine ID and runs cloud-init.
 
 **How a cluster selects the `capi-node` image.** The cluster chart composes `caph-image-name` from `kubernetes.version` and `image.buildTime`. The chart gives that name to CAPH as the image name. A new snapshot is never used until a person updates `image.buildTime`.
 
@@ -128,8 +130,8 @@ A server is orphaned when two conditions hold. It matches the label selector. It
 - Security fixes reach CAPI nodes only through a rebuild of `capi-node` and a chart change.
 - A merge to `main` that changes `images/server/` creates a snapshot. Nothing uses it until someone edits `image_version` in `k8s.tf`. Even then only a new or replaced server boots from it, because the server ignores image changes. See [cluster-bootstrap.md](cluster-bootstrap.md).
 - `images/server/README.md` says to run Packer by hand with a token. The pipeline is the normal route.
-- The snapshot label `base` says `ubuntu-22.04`. The source image in `image.pkr.hcl` is Ubuntu 24.04. Do not trust the label.
+- In `k3s-instance`, the snapshot label `base` says `ubuntu-22.04`. The source image in `image.pkr.hcl` is Ubuntu 24.04. Do not trust the label.
 - `get-hcloud-token` hard-codes the role ARN in the action file. The account ID is in that file.
-- The playbook hard-codes the Go version for the temporary toolchain. It does not read it from `go.mod`.
+- In `k3s-instance`, the playbook hard-codes the Go version for the temporary toolchain. It does not read it from `go.mod`.
 - The build job matrix runs once for each Hetzner project. Adding a project to `config/hetzner.yaml` builds and saves a snapshot in it.
 - A manual run on `main` saves a new snapshot in each Hetzner project.

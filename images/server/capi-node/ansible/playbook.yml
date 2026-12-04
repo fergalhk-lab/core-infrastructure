@@ -350,6 +350,10 @@
       ansible.builtin.command: grep -E '^\s*sandbox_image = ' /etc/containerd/config.toml
       register: sandbox_image_line
       changed_when: false
+    - name: Read the containerd config
+      ansible.builtin.command: cat /etc/containerd/config.toml
+      register: containerd_config
+      changed_when: false
     - name: Check for files that a node must not have
       ansible.builtin.stat:
         path: "{{ item }}"
@@ -380,7 +384,8 @@
           - (' v' ~ containerd_version ~ ' ') in containerd_version_out.stdout
           - runc_version_out.stdout_lines[0] == 'runc version ' ~ runc_version
           - kubeadm_images.stdout_lines | difference(containerd_images.stdout_lines) | length == 0
-          - sandbox_image_line.stdout is search('"' ~ pause_image ~ '"')
+          - sandbox_image_line.stdout is search('"' ~ (pause_image | regex_escape) ~ '"')
+          - "'SystemdCgroup = true' in containerd_config.stdout"
           - node_state_files.results | selectattr('stat.exists') | list | length == 0
           - auto_update_state.results | map(attribute='stdout') | select('in', ['enabled', 'static']) | list | length == 0
           - credential_provider_stat.stat.exists
@@ -392,5 +397,11 @@
       ansible.builtin.systemd_service:
         name: kubelet
         state: stopped
+    # Packer's temporary key is in authorized_keys. Cloud-init writes the server's key again at first boot.
+    - name: Remove the Packer SSH key
+      ansible.builtin.copy:
+        content: ""
+        dest: /root/.ssh/authorized_keys
+        mode: "0600"
     - name: Reset cloud-init and the machine ID
       ansible.builtin.command: cloud-init clean --logs --machine-id
