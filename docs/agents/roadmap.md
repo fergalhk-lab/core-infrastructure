@@ -34,6 +34,14 @@ This page records deferred work and the trade-off behind each item. Each section
 
 **Evidence.** Statement from the user, 2026-12-04.
 
+## Delete old machine templates of CAPI clusters
+
+**Outstanding.** Each change to `image.buildTime` creates new `HCloudMachineTemplate` and `KubeadmConfigTemplate` objects. Argo CD does not prune the old ones, because CAPI gives them an owner reference to the `Cluster`. A person deletes them by hand today. See [components/cluster-chart.md](components/cluster-chart.md).
+
+**Why deferred.** A cleanup must not delete a template that a MachineSet still uses. Old templates do no harm until they are many.
+
+**Evidence.** Observed after the first `capi-node` rollout of `dev-main-01`, 2026-12-04.
+
 ## A list of Hetzner projects for each image
 
 **Outstanding.** Today each image builds in each project of `config/hetzner.yaml`. An image should be able to name its own projects.

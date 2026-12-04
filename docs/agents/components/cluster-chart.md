@@ -24,7 +24,7 @@ The CAPI objects use API version `v1beta2`. These are the `Cluster`, the `Machin
 
 The Kubernetes version, the image build time, the replica counts and the machine types are values. The machines boot from the `capi-node` snapshot. The values `image.buildTime` and `kubernetes.version` select it. The helper `hetzner-cluster.imageName` in `_helpers.tpl` composes the snapshot name. The kubeadm templates have no `files` and no `preKubeadmCommands`. The image holds the files, containerd, runc and the kubelet. See [../flows/server-images.md](../flows/server-images.md).
 
-The names of the two `HCloudMachineTemplate` objects end with `image.buildTime`. The `KubeadmControlPlane` and the `MachineDeployment` refer to them by these names.
+The names of the two `HCloudMachineTemplate` objects and of the `KubeadmConfigTemplate` end with `image.buildTime`. The `KubeadmControlPlane` and the `MachineDeployment` refer to them by these names. Each image build thus gets its own set of templates. An old MachineSet keeps the templates of its own revision.
 
 The CRDs come from the CAPI providers that the `cluster-api-operator` chart installs. See [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md).
 
@@ -56,7 +56,8 @@ The CRDs come from the CAPI providers that the `cluster-api-operator` chart inst
 - When a machine gets no node, read `/var/log/cloud-init-output.log` on the machine to find the failed step.
 - A change to `image.buildTime` creates new machine templates. It replaces all control plane machines and all worker machines. A change to `kubernetes.version` also replaces the machines, because the `version` fields change.
 - A change of the Kubernetes version needs a new `capi-node` build first. That build has a new build time. Change `kubernetes.version` and `image.buildTime` together. Otherwise the snapshot name does not exist.
-- Machine templates are immutable. For this reason their names carry the build time.
+- Machine templates are immutable. For this reason their names carry the build time. CAPH rejects a change to the spec of an `HCloudMachineTemplate` with the message `HCloudMachineTemplate.Spec is immutable`. A server-side dry run on 2026-12-04 showed this.
+- Argo CD does not delete the templates of an old build. CAPI adds an owner reference to the `Cluster` on each template. Argo CD then does not list the template as a resource of the Application, so it does not prune it. Delete old templates by hand after a rollout. First make sure that no `KubeadmControlPlane`, `MachineDeployment`, MachineSet or Machine refers to them. Observed on 2026-12-04, after the first `capi-node` rollout. See [../roadmap.md](../roadmap.md).
 - `kubernetes.version` in `values.yaml` has no `v` prefix. The templates add the prefix to the `version` fields. The helper removes a leading `v` from the value.
 - A change to the `KubeadmControlPlane` spec or to the `MachineDeployment` template replaces machines. Before you merge such a change, run a server-side `kubectl diff` of the rendered chart against the management cluster. Give the namespace with `-n`, because the rendered objects have no namespace.
 - The ExternalSecret and its `Secret` have the fixed name `hetzner`. Two releases in one namespace collide on these objects.
