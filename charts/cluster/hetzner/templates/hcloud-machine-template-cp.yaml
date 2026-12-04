@@ -1,10 +1,10 @@
 apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
 kind: HCloudMachineTemplate
 metadata:
-  name: {{ .Release.Name }}-control-plane
+  name: {{ .Release.Name }}-control-plane-{{ .Values.image.buildTime }}
 spec:
   template:
     spec:
-      imageName: ubuntu-24.04
+      imageName: {{ include "hetzner-cluster.imageName" . }}
       placementGroupName: control-plane
       type: {{ .Values.controlPlane.machineType }}

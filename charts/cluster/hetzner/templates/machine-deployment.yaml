@@ -22,5 +22,5 @@ spec:
       infrastructureRef:
         apiGroup: infrastructure.cluster.x-k8s.io
         kind: HCloudMachineTemplate
-        name: {{ .Release.Name }}-md-0
+        name: {{ .Release.Name }}-md-0-{{ .Values.image.buildTime }}
       version: v{{ .Values.kubernetes.version }}

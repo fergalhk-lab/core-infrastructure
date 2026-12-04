@@ -7,6 +7,9 @@ argocd:
 kubernetes:
   version: "1.35.3"
 
+image:
+  buildTime: "20261204152028"
+
 hetzner:
   region: nbg1
   sshKeyName: laptop
