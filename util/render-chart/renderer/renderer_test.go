@@ -2,7 +2,6 @@ package renderer
 
 import (
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/fergalhk-lab/core-infrastructure/util/render-chart/config"
@@ -71,23 +70,22 @@ func TestHelmArgs(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg := &config.Config{Name: "my-release", Namespace: tt.namespace, Chart: tt.chart, ValuesPath: tt.valuesPath}
-			assert.Equal(t, tt.want, helmArgs(cfg))
+			got, err := helmArgs(cfg)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
 		})
 	}
 }
 
-func TestResolveValuesPath(t *testing.T) {
-	t.Run("relative path becomes absolute", func(t *testing.T) {
-		cfg := &config.Config{ValuesPath: "deployments/g/app/values.yaml"}
-		got, err := resolveValuesPath(cfg)
-		require.NoError(t, err)
-		assert.True(t, filepath.IsAbs(got.ValuesPath))
-		assert.True(t, strings.HasSuffix(got.ValuesPath, "/deployments/g/app/values.yaml"))
-		assert.Equal(t, "deployments/g/app/values.yaml", cfg.ValuesPath, "input must not change")
-	})
-	t.Run("empty path stays empty", func(t *testing.T) {
-		got, err := resolveValuesPath(&config.Config{})
-		require.NoError(t, err)
-		assert.Empty(t, got.ValuesPath)
-	})
+func TestHelmArgsMakesValuesPathAbsolute(t *testing.T) {
+	cfg := &config.Config{
+		Name:       "my-release",
+		Chart:      config.ChartConfig{Source: "../../charts/my-chart"},
+		ConfigDir:  "deployments/g/app",
+		ValuesPath: "deployments/g/app/values.yaml",
+	}
+	got, err := helmArgs(cfg)
+	require.NoError(t, err)
+	require.Equal(t, "--values", got[len(got)-2])
+	assert.True(t, filepath.IsAbs(got[len(got)-1]), "got %q", got[len(got)-1])
 }

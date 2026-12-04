@@ -13,7 +13,9 @@ import (
 )
 
 // helmArgs builds the helm template arguments for cfg. It adds --values only when cfg has a values file.
-func helmArgs(cfg *config.Config) []string {
+// Helm runs in ConfigDir for a local chart. A relative values path would resolve against ConfigDir,
+// not against the working directory of this process. For this reason helmArgs makes the path absolute.
+func helmArgs(cfg *config.Config) ([]string, error) {
 	args := []string{"template", cfg.Name}
 	switch {
 	case cfg.Chart.IsLocal():
@@ -25,30 +27,19 @@ func helmArgs(cfg *config.Config) []string {
 	}
 	args = append(args, "--namespace", cfg.GetNamespace(), "--include-crds")
 	if cfg.ValuesPath != "" {
-		args = append(args, "--values", cfg.ValuesPath)
+		valuesPath, err := filepath.Abs(cfg.ValuesPath)
+		if err != nil {
+			return nil, fmt.Errorf("resolving values path: %w", err)
+		}
+		args = append(args, "--values", valuesPath)
 	}
-	return args
-}
-
-// resolveValuesPath returns a copy of cfg with an absolute ValuesPath.
-// Helm runs in ConfigDir for a local chart. A relative values path would then resolve twice.
-func resolveValuesPath(cfg *config.Config) (*config.Config, error) {
-	resolved := *cfg
-	if cfg.ValuesPath == "" {
-		return &resolved, nil
-	}
-	abs, err := filepath.Abs(cfg.ValuesPath)
-	if err != nil {
-		return nil, fmt.Errorf("resolving values path: %w", err)
-	}
-	resolved.ValuesPath = abs
-	return &resolved, nil
+	return args, nil
 }
 
 // Render runs helm template and writes the output to w. For a local chart, it first runs
 // helm dependency build. Helm stderr stays on os.Stderr.
 func Render(cfg *config.Config, w io.Writer) error {
-	cfg, err := resolveValuesPath(cfg)
+	args, err := helmArgs(cfg)
 	if err != nil {
 		return err
 	}
@@ -74,7 +65,7 @@ func Render(cfg *config.Config, w io.Writer) error {
 			cfg.ChartName(), cfg.Chart.Version, cfg.Name, cfg.GetNamespace())
 	}
 
-	cmd := exec.Command("helm", helmArgs(cfg)...)
+	cmd := exec.Command("helm", args...)
 	cmd.Dir = workDir
 	cmd.Stdout = w
 	cmd.Stderr = os.Stderr
