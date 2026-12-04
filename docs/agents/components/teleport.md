@@ -24,7 +24,7 @@ Teleport gives the owner access to the management cluster. The owner logs in wit
 
 The chart creates its own proxy Service. The chart template fixes that Service at port 443, and Traefik owns port 443 on the server. The config therefore sets that Service to `ClusterIP`.
 
-**Storage.** Teleport keeps no state in a PersistentVolume. `security/teleport/` creates two DynamoDB tables and one S3 bucket. One table holds the cluster state. The other holds the audit events. The bucket holds the session recordings. The same module creates the IAM role for the service account `teleport-cluster` in the namespace `teleport`, with the `pod-role` module. See [common-terraform-modules.md](common-terraform-modules.md).
+**Storage.** Teleport keeps no state in a PersistentVolume. `security/teleport/` creates two DynamoDB tables and one S3 bucket. One table holds the cluster state. The other holds the audit events. The bucket holds the session recordings. The same module creates the IAM role for the service account `teleport-cluster` in the namespace `teleport`, with the `pod-role` module. See [common-terraform-modules.md](common-terraform-modules.md). `app-service-role.tf` creates a second role, for the service account `teleport-kube-agent` of the application service. Its inline policy allows `sts:AssumeRole` on the engineer roles. See [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
 
 Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a projected token volume below `auth:`. The proxy pod has none of these. The pattern is the same as in [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
 

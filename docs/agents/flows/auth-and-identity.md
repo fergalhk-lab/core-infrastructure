@@ -11,6 +11,8 @@ sources:
   - charts/external-secrets/
   - deployments/management/ack-iam-controller/
   - security/teleport/role.tf
+  - security/teleport/app-service-role.tf
+  - security/teleport/locals.tf
   - images/server/k3s-instance/ansible/files/oidc-anonymous-access.yaml
 ---
 
@@ -40,7 +42,7 @@ This page shows which identity trusts which. Two chains reach AWS. One starts in
 4. The `common/terraform-modules/k8s/cluster` module writes the provider ARN, the issuer URL and the short cluster name to SSM parameters under `/k8s/<cluster name>/`.
 5. `common/terraform-modules/k8s/pod-role` reads those parameters. It creates a role that trusts the provider. The condition names the audience `sts.amazonaws.com` and the subject `system:serviceaccount:<namespace>:<service account>`.
 6. A `*` for the namespace or the service account switches the subject test to `StringLike`. A `*` namespace requires `role_name`.
-7. Callers: `cloud/hetzner/management/config/roles.tf`, `cloud/hetzner/management/config/ack-iam.tf`, `security/teleport/role.tf` and `apps/billsplit/main.tf`.
+7. Callers: `cloud/hetzner/management/config/roles.tf`, `cloud/hetzner/management/config/ack-iam.tf`, `security/teleport/role.tf`, `security/teleport/app-service-role.tf` and `apps/billsplit/main.tf`.
 
 The main consumer is the External Secrets Operator. `cloud/hetzner/management/config/roles.tf` creates its role. `deployments/management/external-secrets/values.yaml` names that role by a literal ARN in `AWS_ROLE_ARN` and mounts a projected service account token. The `aws-secrets-manager` ClusterSecretStore in `charts/external-secrets/templates/` uses it. Every ExternalSecret in the cluster depends on this role.
 
@@ -50,10 +52,10 @@ The ACK IAM controller lets the cluster create IAM roles and policies from Kuber
 
 **Teleport to AWS.** Engineers open the AWS console and the AWS CLI through Teleport. The chain has two steps.
 
-1. The Teleport application service runs in the namespace `teleport` with the service account `teleport-kube-agent`. It gets its own role, `k8s-mgmt-teleport-teleport-kube-agent`, through a projected token, as in "Pod to AWS".
+1. The Teleport application service runs in the namespace `teleport` with the service account `teleport-kube-agent`. It gets its own role, `k8s-mgmt-teleport-teleport-kube-agent`, through a projected token, as in "Pod to AWS". `security/teleport/app-service-role.tf` creates the role.
 2. It assumes `engineer-admin` or `engineer-readonly`. `common/terraform-modules/aws/account-bootstrap/` creates these two roles in each account.
 
-The trust policy of each engineer role names the account root of `platform` as principal. The condition `ArnEquals` on `aws:PrincipalArn` limits it to the role of the application service. With the account root as principal, IAM also needs an identity policy on the caller. The role of the application service has an inline policy that allows `sts:AssumeRole` on the engineer roles. See [../components/teleport.md](../components/teleport.md) for the Teleport side.
+The trust policy of each engineer role names the account root of `platform` as principal. The condition `ArnEquals` on `aws:PrincipalArn` limits it to the role of the application service. With the account root as principal, IAM also needs an identity policy on the caller. The role of the application service has an inline policy that allows `sts:AssumeRole` on the engineer roles. `security/teleport/locals.tf` builds their ARNs from each account in `config/aws.yaml`. See [../components/teleport.md](../components/teleport.md) for the Teleport side.
 
 **Image pulls.** `k8s-roles.tf` creates the role `k8s-management-ecr-pull`. The kubelet credential provider requests tokens for any pod, so the subject condition accepts any service account. `bootstrap-k3s.sh` in the server image receives the role ARN as an argument. See [cluster-bootstrap.md](cluster-bootstrap.md). Before each pull, the kubelet requests a token for the ServiceAccount of the pod, with the audience `sts.amazonaws.com`. The `NodeRestriction` admission plugin rejects that request unless a volume of the pod uses the audience or RBAC grants the node this audience. The [k8s-config chart](../components/k8s-config-chart.md) grants it to all nodes.
 
