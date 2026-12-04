@@ -48,6 +48,13 @@ The Teleport auth pod is a second user of the projected token pattern. `deployme
 
 The ACK IAM controller lets the cluster create IAM roles and policies from Kubernetes objects. `cloud/hetzner/management/config/ack-iam.tf` creates its role and the boundary policy `k8s-workload-boundary`. `deployments/management/ack-iam-controller/values.yaml` names the role by a literal ARN and mounts a projected token, as the External Secrets chart does. IAM enforces the limit on the controller. The role may create and change roles and policies only below the path `/k8s/`. It may create or re-bound a role only when the role has the boundary as its permissions boundary. The boundary has three statements. One allows every action. One denies IAM, Organizations, Account and IAM Identity Center actions. One denies `sts:AssumeRole` on every resource. A role that trusts the account root could give administrator rights, so a role with the boundary cannot assume any role. A workload still gets its own role through `sts:AssumeRoleWithWebIdentity`, which the boundary does not deny. A role that the controller creates can therefore not change IAM or assume another role. The Kyverno policies in [../components/kyverno-policies.md](../components/kyverno-policies.md) are a convenience. They reject bad objects early. They are not the security control. See `ack-iam.tf` for the action lists.
 
+**Teleport to AWS.** Engineers open the AWS console and the AWS CLI through Teleport. The chain has two steps.
+
+1. The Teleport application service runs in the namespace `teleport` with the service account `teleport-kube-agent`. It gets its own role, `k8s-mgmt-teleport-teleport-kube-agent`, through a projected token, as in "Pod to AWS".
+2. It assumes `engineer-admin` or `engineer-readonly`. `common/terraform-modules/aws/account-bootstrap/` creates these two roles in each account.
+
+The trust policy of each engineer role names the account root of `platform` as principal. The condition `ArnEquals` on `aws:PrincipalArn` limits it to the role of the application service. With the account root as principal, IAM also needs an identity policy on the caller. The role of the application service has an inline policy that allows `sts:AssumeRole` on the engineer roles. See [../components/teleport.md](../components/teleport.md) for the Teleport side.
+
 **Image pulls.** `k8s-roles.tf` creates the role `k8s-management-ecr-pull`. The kubelet credential provider requests tokens for any pod, so the subject condition accepts any service account. `bootstrap-k3s.sh` in the server image receives the role ARN as an argument. See [cluster-bootstrap.md](cluster-bootstrap.md). Before each pull, the kubelet requests a token for the ServiceAccount of the pod, with the audience `sts.amazonaws.com`. The `NodeRestriction` admission plugin rejects that request unless a volume of the pod uses the audience or RBAC grants the node this audience. The [k8s-config chart](../components/k8s-config-chart.md) grants it to all nodes.
 
 **API tokens.** `common/terraform-modules/authmeta/` reads secrets under `apikeys/` in Secrets Manager. It outputs the Cloudflare token, Hetzner tokens by project and GitHub App values. Each flag or project list switches one secret on. `config/auth.yaml` holds the public SSH keys. `common/terraform-modules/meta/` exposes them. Secrets under `apikeys/` also have a reader in the cluster. ExternalSecrets read `apikeys/hetzner/management`, `apikeys/hetzner/apps-01`, `apikeys/cloudflare/main`, `apikeys/github/org-argocd`, `apikeys/github-oauth/argocd` and `apikeys/github-oauth/grafana` through that store. `apikeys/cloudflare/main` has two readers, `external-dns` and the Teleport Issuer. `apikeys/github-oauth/teleport` has one reader, the ExternalSecret in the `teleport-config` chart.
@@ -67,6 +74,8 @@ The ACK IAM controller lets the cluster create IAM roles and policies from Kuber
 
 ## Intent
 
+- Engineers reach AWS through Teleport, so that the owner can stop using the root user for daily work. The root user stays as the break-glass path. Evidence: statement from the user, 2026-12-04.
+- The engineer roles trust the account root with an `aws:PrincipalArn` condition, not the role ARN. This removes the apply order between `security/teleport` and the platform bootstrap, and a recreate of the agent role does not break the trust. Evidence: statement from the user, 2026-12-04.
 - The issuer has its own hostname. The API endpoint has no publicly signed certificate, and a Cloudflare certificate on it would break mTLS. Evidence: code comment in `cloud/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
 - `k8s-roles.tf` builds the OIDC provider ARN from strings. This avoids a dependency cycle through the server resource. Evidence: code comment in `cloud/hetzner/management/bootstrap/k8s-roles.tf`.
 - The ACK IAM controller role has a path restriction and a permissions boundary. A compromised cluster then cannot get IAM administrator rights. Evidence: statement from the user, 2026-12-03.
@@ -78,6 +87,8 @@ The ACK IAM controller lets the cluster create IAM roles and policies from Kuber
 
 ## Gotchas
 
+- The agent role ARN in `common/terraform-modules/aws/account-bootstrap/locals.tf` is a literal. It follows the default name of `pod-role`. Change it with the namespace, the service account or the cluster short name.
+- Role chaining limits each session with an engineer role to 1 hour. The application service already has a role when it assumes the engineer role.
 - The `gh-ecr-<org>-<repo>` roles need `ecr:BatchGetImage`, although they only push. The push client sends a HEAD request for the manifest before it sends the manifest. Without the action, ECR accepts the layers and then returns `403 Forbidden` on that request.
 - The trust policy of `github-core-infrastructure` accepts every ref of the repository, including pull requests. A plan on a pull request from this repository can read secrets under `apikeys/` and assume `terraform`. A pull request from a fork gets no OIDC token.
 - The workflows give the OIDC token only to the jobs that assume the role. The trust policy still accepts every ref of the repository. See [../conventions.md](../conventions.md) for the rule.
