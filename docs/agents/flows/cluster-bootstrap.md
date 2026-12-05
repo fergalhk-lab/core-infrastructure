@@ -24,7 +24,7 @@ This page follows the management cluster from nothing to a cluster that manages 
 3. The server has the `cloudflare-ingress` and `teleport-ingress` firewalls. Public inbound traffic is permitted only on TCP 443 from Cloudflare IPs and on TCP 3080 from any IP. Egress is not restricted. See `firewall.tf` and `compute/deployments/management/firewall-sync/values.yaml`.
 4. The `user_data` runs `/root/bootstrap-k3s.sh` with three arguments. They are the API hostname, the issuer hostname and the ARN of the ECR pull role.
 5. The script writes the ECR credential provider config and then installs k3s. It waits for the API and does nothing more. ArgoCD later applies the charts that let AWS read the OIDC discovery endpoints. See [auth-and-identity.md](auth-and-identity.md).
-6. `k8s.tf` creates two Cloudflare records. They are the API server record and the Teleport record. `k8s-aws-oidc.tf` creates the issuer record and the IAM OIDC provider. See [auth-and-identity.md](auth-and-identity.md).
+6. `k8s.tf` creates one Cloudflare record, the API server record. external-dns creates the Teleport records. See [../components/teleport.md](../components/teleport.md). `k8s-aws-oidc.tf` creates the issuer record and the IAM OIDC provider. See [auth-and-identity.md](auth-and-identity.md).
 7. `ignore_changes = [image]` on the server means a new image version does not replace the running server.
 
 **Stage 2: manual ArgoCD install.** Nothing in the cluster exists to install ArgoCD, so a person does it. The steps are:
@@ -67,7 +67,6 @@ The render command for step 1 is `go run ./util/render-chart -config compute/dep
 - The first ArgoCD install is manual. Evidence: statement from the user, 2026-11-28.
 - The `cluster-local` Secret and its `cluster-type` label exist so that a group selector can match the management cluster. Evidence: selector-based deployments design specification of 2026-11-28 (not in git). Commit 30e0675 added the Secret.
 - The issuer has its own hostname because the API endpoint has no public certificate. Evidence: code comment in `cloud/hetzner/management/bootstrap/k8s-aws-oidc.tf`.
-- The Teleport record is unproxied because `kubectl` must work through Teleport without a local proxy. Evidence: statement from the user, 2026-12-03.
 - Teleport uses a dedicated port because the `cloudflare-ingress` firewall limits port 443 to Cloudflare. A Hetzner Load Balancer costs too much. The rule for the port is in `cloud/hetzner/management/bootstrap/firewall.tf`. Evidence: statement from the user, 2026-12-03.
 - Ports 22, 80 and 6443 are closed to the internet. Teleport is the only remote access path. Evidence: statement from the user, 2026-12-03.
 - `reposerver.parallelism.limit` in `compute/deployments/management/argocd/values.yaml` limits the repo server to one manifest generation request at a time. Other repo server calls are not limited by it. Examples are app details for the UI, revision metadata and `ls-remote`. The repo server was repeatedly OOM-killed at its memory limit. The user does not want to keep raising its memory. Evidence: statement from the user, 2026-12-04.

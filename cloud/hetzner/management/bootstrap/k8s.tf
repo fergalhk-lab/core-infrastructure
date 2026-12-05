@@ -54,13 +54,3 @@ EOD
     ]
   }
 }
-
-// Teleport needs raw TLS. The Cloudflare proxy breaks kubectl through Teleport.
-module "management_k8s_teleport_dns" {
-  source = "../../../../common/terraform-modules/cloudflare_record"
-
-  zone_name = "fergal.website"
-  subdomain = "teleport"
-  content   = hcloud_server.management_k8s.ipv4_address
-  proxied   = false
-}

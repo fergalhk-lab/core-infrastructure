@@ -5,6 +5,11 @@ kind: Service
 metadata:
   name: teleport-cluster-public
   namespace: teleport
+  annotations:
+    # Teleport needs raw TLS. The Cloudflare proxy breaks kubectl through Teleport.
+    # The wildcard name serves Teleport app access, such as aws.teleport.fergal.website.
+    external-dns.alpha.kubernetes.io/hostname: teleport.fergal.website,*.teleport.fergal.website
+    external-dns.alpha.kubernetes.io/cloudflare-proxied: "false"
 spec:
   type: LoadBalancer
   selector:

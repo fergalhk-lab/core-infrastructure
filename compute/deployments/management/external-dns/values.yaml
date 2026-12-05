@@ -3,6 +3,8 @@ external-dns:
     name: cloudflare
   extraArgs:
     - --cloudflare-proxied
+    # Cloudflare rejects a "*" inside the TXT owner record name of a wildcard record.
+    - --txt-wildcard-replacement=wildcard
   env:
     - name: CF_API_TOKEN
       valueFrom:
