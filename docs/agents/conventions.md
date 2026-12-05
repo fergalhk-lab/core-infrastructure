@@ -21,7 +21,7 @@ Most root modules use these file names. Each file has one job. No module has eve
 
 - `meta.tf` instantiates `common/terraform-modules/meta`. The module exposes the shared values from `config/`. `cicd/terraform-state-backend` has no `meta.tf` and instantiates the module in `providers.tf`. `edge/zones` has no `meta` module.
 - `providers.tf` configures the providers. Each root module that deploys to AWS sets an `assume_role` with a role ARN from the `meta` module.
-- `versions.tf` sets `required_version` and `required_providers` with version constraints.
+- `versions.tf` sets `required_version` and `required_providers`. A root module pins exact versions, not ranges. A shared module in `common/terraform-modules/` or `edge/zones/modules/` sets a major-version range for each provider, so that only the root module selects the exact version. The `terraform_version` in `.github/actions/terraform-run/action.yml` must equal the `required_version` of each root module. Evidence: statement from the user, 2026-12-05.
 - `_data-*.tf` holds `data` sources only. The suffix names the provider or service, for example `_data-aws.tf` and `_data-s3.tf`. The underscore sorts these files first.
 - `_refactoring.tf` holds temporary `import` blocks. Delete it after the apply.
 - `locals.tf` holds the `locals` block of a module, when the module has one. A comment above the block can describe the shape of a map.

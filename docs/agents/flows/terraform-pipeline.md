@@ -44,6 +44,8 @@ The pipeline is the only place where Terraform runs. It plans each changed root 
 
 **Plan summary.** After a plan, the `terraform-run` action appends to the GitHub step summary of the run. It writes the heading, a table from `util/terraform-plan-summary/`, and the full plan text. The table has the columns Action and Resource. It lists create, update, delete and replace. It skips no-op and read changes. It prints `_No changes._` for an empty plan. The tool reads `terraform show -json` on standard input.
 
+**Terraform version.** The `terraform-run` action installs the Terraform version that its `setup-terraform` step names. Each root module sets the same exact version in `required_version`, and exact provider versions in `versions.tf`. The repository commits no `.terraform.lock.hcl`. See [../conventions.md](../conventions.md).
+
 **Credentials.** The action assumes the AWS role `github-core-infrastructure` through GitHub OIDC. Only the `plan` and `apply` jobs can request the OIDC token. The `generate-matrix` job cannot. See [auth-and-identity.md](auth-and-identity.md). Each root module then assumes the `terraform` role in its AWS account. Cloudflare, Hetzner and GitHub tokens come from Secrets Manager through `common/terraform-modules/authmeta`.
 
 ## Relationships
@@ -63,10 +65,12 @@ The pipeline is the only place where Terraform runs. It plans each changed root 
 - Unknown. Why the plan summary exists. Commit c317a9e added it with no reason in the message.
 - Unknown. Why the plan is saved in S3 and not as a workflow artifact.
 - Unknown. Why the state key follows the directory path.
+- Terraform and provider versions are pinned, not floating. Evidence: statement from the user, 2026-12-05.
 
 ## Gotchas
 
 - A change outside a module directory selects no module. Edits to `common/terraform-modules/`, `config/` and `.github/` do not trigger a plan. Run the workflow with `workflow_dispatch` to plan every module.
+- A Terraform version bump in `.github/actions/terraform-run/action.yml` selects no module. Change `required_version` in each root module in the same commit, or `init` fails on the next run of each module.
 - Moving or renaming a module directory changes the state key. Terraform then sees an empty state and plans to create everything again. The old state stays in the bucket. Before the merge, copy the state to the new key. Update `config/terraform.yaml` too. A one-off script did the copy for the move out of `foundation/`.
 - The order of `config/terraform.yaml` is not an apply order. Matrix jobs run in parallel. See [../components/terraform-modules.md](../components/terraform-modules.md) for the dependencies.
 - Plans on a pull request use the same AWS role as applies. The `terraform` role has administrator rights. See [auth-and-identity.md](auth-and-identity.md).
