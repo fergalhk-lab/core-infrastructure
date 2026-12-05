@@ -26,7 +26,7 @@ The chart creates its own proxy Service. The chart template fixes that Service a
 
 **Storage.** Teleport keeps no state in a PersistentVolume. `security/teleport/` creates two DynamoDB tables and one S3 bucket. One table holds the cluster state. The other holds the audit events. The bucket holds the session recordings. The same module creates the IAM role for the service account `teleport-cluster` in the namespace `teleport`, with the `pod-role` module. See [common-terraform-modules.md](common-terraform-modules.md). `app-service-role.tf` creates a second role, for the service account `teleport-kube-agent` of the application service. Its inline policy allows `sts:AssumeRole` on the engineer roles. See [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
 
-Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a projected token volume below `auth:`. The proxy pod has none of these. The pattern is the same as in [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
+Only the auth pod uses AWS. The config puts the annotation `eks.amazonaws.com/role-arn` on the auth ServiceAccount, below `auth.annotations.serviceAccount`. The proxy ServiceAccount has no annotation. The pod identity webhook adds the credentials and the AWS region variables to the auth pod, because the values file sets no region. The pattern is the same as in [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
 
 **Certificate.** cert-manager issues the certificate. The Issuer `letsencrypt` in `compute/charts/teleport-cluster/templates/` uses the ACME DNS-01 solver with Cloudflare. An ExternalSecret reads the Cloudflare token from `apikeys/cloudflare/main`. The chart asks for the cluster name and the wildcard name below it. A wildcard name needs DNS-01.
 
@@ -41,7 +41,7 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 
 - The agent joins with the `kubernetes` join method, type `in_cluster`. The `TeleportProvisionToken` `app-service` in `compute/charts/teleport-config/templates/provision-token.yaml` allows the service account `teleport:teleport-kube-agent`. The auth service checks the token with the Kubernetes API. The `teleport-cluster` chart gives the auth service account `system:auth-delegator` for this.
 - The agent serves the app `aws` with the label `cloud: aws`.
-- The agent gets its AWS role through a projected token, as the auth pod does. It assumes `engineer-admin` or `engineer-readonly`. See [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
+- The agent gets its AWS role through the annotation on its ServiceAccount, as the auth pod does. The webhook also sets its AWS region variables. It assumes `engineer-admin` or `engineer-readonly`. See [../flows/auth-and-identity.md](../flows/auth-and-identity.md).
 - The `TeleportRoleV7` `aws-access` allows apps with `cloud: aws` and lists the two engineer role ARNs. The connector gives it to the team `admins`.
 
 **Manual steps.** Two steps are not in code.
@@ -74,7 +74,7 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 
 ## Gotchas
 
-- The role ARN in `compute/deployments/management/teleport-cluster/values.yaml` is a literal. It follows the default name of `pod-role`. Change it with the namespace, the service account or the cluster short name.
+- The role ARN in the ServiceAccount annotation in `compute/deployments/management/teleport-cluster/values.yaml` is a literal. It follows the default name of `pod-role`. Change it with the namespace, the service account or the cluster short name.
 - `clusterName` cannot change after the first start.
 - The GitHub OAuth app and its secret are not in Terraform.
 - The port is in four places that must agree: `publicAddr`, the public Service, the firewall rule and the OAuth callback URL. The callback URL is in the `teleport-config` chart.
@@ -87,6 +87,6 @@ Only the auth pod uses AWS. The config puts `AWS_ROLE_ARN`, the token path and a
 - The `teleport-kube-agent` chart names its objects from the release name, such as the StatefulSet `teleport-config` and its pod label `app`. Thus one release runs only one agent. Add a new app to the `apps` list in `compute/deployments/management/teleport-config/values.yaml`. All apps share a pod that can assume `engineer-admin`.
 - The `teleport-kube-agent` version in `compute/charts/teleport-config/Chart.yaml` must equal the `teleport-cluster` version in `compute/charts/teleport-cluster/Chart.yaml`.
 - Role chaining limits each AWS session to 1 hour. After 1 hour, open the app again from Teleport.
-- The role ARNs in `compute/charts/teleport-config/templates/roles.yaml` and the agent role ARN in `compute/deployments/management/teleport-config/values.yaml` are literals. Change them with the Terraform that creates the roles.
+- The role ARNs in `compute/charts/teleport-config/templates/roles.yaml` and the agent role ARN in the ServiceAccount annotation in `compute/deployments/management/teleport-config/values.yaml` are literals. Change them with the Terraform that creates the roles.
 - The agent chart has a `helm.sh/hook: post-delete` Job that removes the agent state. Argo CD runs this hook as a `PostDelete` hook. The ApplicationSet keeps the resources when it deletes an Application, so the Job would delete the state of a running agent, and a failed Job would block the deletion. The values set `skipHooks: true` to remove the Job.
 - The values set `rbac.create: false`. The chart ClusterRole lets the agent impersonate any Kubernetes user or group, and the application service does not need it. The Role for the agent state Secret does not depend on this value.

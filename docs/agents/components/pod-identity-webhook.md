@@ -12,7 +12,7 @@ The `pod-identity-webhook` chart installs the AWS `amazon-eks-pod-identity-webho
 
 ## How it works
 
-**The mutation.** The webhook gets each pod CREATE request. It reads the ServiceAccount of the pod. If the ServiceAccount has the annotation `eks.amazonaws.com/role-arn`, the webhook adds `AWS_ROLE_ARN`, `AWS_WEB_IDENTITY_TOKEN_FILE` and a projected token volume to the pod. A pod whose ServiceAccount has no annotation stays unchanged. A pod with the label `eks.amazonaws.com/skip-pod-identity-webhook` is not sent to the webhook. The chart keeps the upstream defaults for the audience, the token path, the token expiry and the annotation prefix. The webhook has a timeout of 3 seconds, so a webhook that is down delays each pod create for a short time only. The image and the flags are in `compute/charts/pod-identity-webhook/templates/deployment.yaml`.
+**The mutation.** The webhook gets each pod CREATE request. It reads the ServiceAccount of the pod. If the ServiceAccount has the annotation `eks.amazonaws.com/role-arn`, the webhook adds `AWS_ROLE_ARN`, `AWS_WEB_IDENTITY_TOKEN_FILE` and a projected token volume to the pod. The webhook also sets `AWS_REGION` and `AWS_DEFAULT_REGION` from its `--aws-default-region` flag. The Teleport auth pod and the Teleport application service use these variables, because their values files set no region. A pod whose ServiceAccount has no annotation stays unchanged. A pod with the label `eks.amazonaws.com/skip-pod-identity-webhook` is not sent to the webhook. The chart keeps the upstream defaults for the audience, the token path, the token expiry and the annotation prefix. The webhook has a timeout of 3 seconds, so a webhook that is down delays each pod create for a short time only. The image and the flags are in `compute/charts/pod-identity-webhook/templates/deployment.yaml`.
 
 **The objects.** The chart has one Deployment with one replica, one Service, a ServiceAccount, a ClusterRole and a ClusterRoleBinding. The role only reads ServiceAccounts. The webhook runs with `--in-cluster=false`, so it manages no Secrets and no certificate signing requests.
 
@@ -38,14 +38,15 @@ The `pod-identity-webhook` chart installs the AWS `amazon-eks-pod-identity-webho
 - The chart is local, because the user does not want third-party charts. Evidence: statement from the user, 2026-12-04.
 - The consumers move to the annotation in a stacked follow-up pull request. A failed install of the webhook then breaks nothing. Evidence: statement from the user, 2026-12-04.
 - The webhook has `failurePolicy: Ignore`, so that a failed install does not stop pods from starting. Evidence: statement from the user, 2026-12-04.
+- The user keeps `failurePolicy: Ignore` and the default grace period after the consumers move to the annotation. Evidence: statement from the user, 2026-12-04.
 
 ## Gotchas
 
 - Because of `failurePolicy: Ignore`, a broken webhook gives pods no credentials and no error. A wrong `dnsNames` entry or a wrong `inject-ca-from` value causes this. Check that `caBundle` is not empty.
 - The first sync on a new cluster can fail until cert-manager installs its CRDs. ArgoCD retries the sync a limited number of times. See the retry in the generated ApplicationSet. If cert-manager is not ready before the retries end, a person must start a sync by hand.
 - CAPI clusters have no IAM OIDC provider yet, so no role can trust their tokens. See [../roadmap.md](../roadmap.md).
-- Five consumers still have hand-written IRSA wiring. They are `compute/deployments/management/external-secrets/values.yaml`, `compute/deployments/management/teleport-cluster/values.yaml`, `compute/deployments/management/teleport-config/values.yaml`, `compute/deployments/management/ack-iam-controller/values.yaml` and `iamRoleARN` in `compute/charts/application/`.
+- Five consumers use the annotation. They are External Secrets, the Teleport auth pod, the Teleport application service, the ACK IAM controller and the `application` chart through `iamRoleARN`. Each one has no hand-written AWS environment variables or token volume.
+- A pod that starts before the webhook cache sees a new annotation gets no credentials and shows no error. Delete the pod, or run `kubectl rollout restart` on its workload. A container restart does not help.
 - The image entrypoint is `go-runner`. The chart must set `command`, not `args`. With `args` only, the container runs `go-runner` with the flags and exits.
 - The v0.6.19 source shows that the webhook skips existing environment variables only when the web-identity, region and STS keys are all present. It skips the volume only when a volume named `aws-iam-token` exists. This was read from the source and not tested on a cluster.
 - A hand-wired volume with another name at the same `mountPath` gives a duplicate mount. The API server rejects the pod. `failurePolicy: Ignore` does not help, because the API server raises this error.
-- The follow-up pull request must remove the hand-written wiring in the same change that adds the annotation.

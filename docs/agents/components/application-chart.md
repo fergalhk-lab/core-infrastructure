@@ -24,6 +24,8 @@ The `application` chart accepts a `deployer` config file as its values and rende
 
 The chart renders no Namespace. The [namespaces chart](namespaces-chart.md) owns all Namespaces.
 
+**IAM role.** When a workload has `iamRoleARN`, the chart sets the annotation `eks.amazonaws.com/role-arn` on the ServiceAccount of that workload. This applies to services, `initJobs` and `cronJobs`. The chart adds no AWS environment variable, no token volume and no volume mount. The [pod identity webhook](pod-identity-webhook.md) adds them to each new pod. A workload without `iamRoleARN` gets a ServiceAccount with no `annotations` key.
+
 **Templates.** Each file in `compute/charts/application/templates/` loops over one list and calls helpers. `_helpers.tpl` holds each rule once, in a named template. The workload kinds share the container, the pod spec and the pod template.
 
 **Schema.** `values.schema.json` mirrors the `deployer` types. Every object has `additionalProperties: false`, except that the root also allows `global`. These inputs fail at render time. A wrong key fails. A wrong type fails. A missing required field fails. An `env` entry that does not have exactly one of its three sources fails. A `path` with both `prefix` and `literal` fails.
@@ -52,6 +54,7 @@ To write the `expected.yaml` files again, run `util/helm-unittest/run-in-docker.
 
 ## Relationships
 
+- [pod-identity-webhook.md](pod-identity-webhook.md) reads the ServiceAccount annotation and gives the pod its AWS credentials.
 - [helm-unittest.md](helm-unittest.md) is the harness that runs the tests.
 - [render-chart.md](render-chart.md) renders a config that names this chart as a local source. The config `compute/deployments/apps/billsplit/config.yaml` uses the chart.
 - [firewall-sync.md](firewall-sync.md) is a second config that uses the chart. The config is in `compute/deployments/management/firewall-sync/`. The wrapper chart `compute/charts/firewall-sync/` has this chart as its dependency.
@@ -68,11 +71,14 @@ To write the `expected.yaml` files again, run `util/helm-unittest/run-in-docker.
 - The owner approved the deliberate differences 1 to 4, 6 and 7, which the designer proposed. Evidence: statement from the user, 2026-12-01.
 - The chart has no `name` value. The release name replaces it, and the owner accepted that a `deployer` config needs this one edit. Evidence: statement from the user, 2026-12-01.
 - The chart can add features that `deployer` lacks. An earlier statement on this page said the opposite, and it was wrong. Evidence: statement from the user, 2026-12-03.
+- The chart sets the IAM role as a ServiceAccount annotation and leaves the pod wiring to the webhook. Evidence: statement from the user, 2026-12-04.
 - The chart is a local source and is not published to a chart repository. Evidence: the application chart design specification of 2026-12-01 (not in git).
 - The `fromGeneratedSecret` value need not name a `generatedSecrets` entry, because `deployer` does not check it. Evidence: the application chart design specification of 2026-12-01 (not in git). The specification marks this as a call by the designer.
 
 ## Gotchas
 
+- A pod that starts before the webhook sees a new annotation has no AWS credentials. Delete the pod, or run `kubectl rollout restart` on its workload. A container restart does not help.
+- The chart has no volume input. If a person adds one, it must not mount a volume at `/var/run/secrets/eks.amazonaws.com/serviceaccount`.
 - A person must add the namespace of an application to `compute/deployments/common/namespaces/values.yaml`. The chart renders no Namespace, so an unlisted namespace fails at sync time.
 - A snapshot passes by definition after a person regenerates it. A change to a template needs a read of the diff of each `expected.yaml`.
 - `deployer` matches keys without regard to case, and the chart does not. A config with `healthCheck` or `iamRoleArn` works in `deployer` and needs an edit for the chart.
