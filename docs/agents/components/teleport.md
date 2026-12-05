@@ -17,7 +17,7 @@ Teleport gives the owner access to the management cluster and to AWS. The owner 
 
 **Path of a connection.**
 
-1. The DNS record for the Teleport name is unproxied. It points at the management server. See [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md).
+1. external-dns creates the DNS records from the annotations on the Service `teleport-cluster-public` in `compute/charts/teleport-cluster/templates/`. It creates the Teleport name and the wildcard name below it. The wildcard name serves app access names, such as `aws.teleport.fergal.website`. Both records are unproxied and point at the address of the Service, which is the management server.
 2. The Hetzner firewall `teleport-ingress` admits the Teleport port. It is attached to the management server together with `cloudflare-ingress`. See `firewall_ids` in `cloud/hetzner/management/bootstrap/k8s.tf` and [firewall-sync.md](firewall-sync.md).
 3. The Service `teleport-cluster-public` in `compute/charts/teleport-cluster/templates/` is a `LoadBalancer` Service. The k3s ServiceLB opens the port on the server and sends traffic to the proxy pods.
 4. The Teleport proxy answers on that port in multiplex mode. One port carries the web UI, SSH and Kubernetes traffic.
@@ -53,7 +53,7 @@ Only the auth pod uses AWS. The config puts the annotation `eks.amazonaws.com/ro
 
 - [terraform-modules.md](terraform-modules.md) describes `security/teleport` and its order of apply.
 - [firewall-sync.md](firewall-sync.md) describes the firewall `teleport-ingress`.
-- [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md) describes the DNS record.
+- [../flows/rendered-manifests.md](../flows/rendered-manifests.md) covers the external-dns config in `compute/deployments/management/external-dns/`, which creates the DNS records.
 - [../flows/auth-and-identity.md](../flows/auth-and-identity.md) describes the role pattern and the readers of `apikeys/`.
 - [namespaces-chart.md](namespaces-chart.md) creates the namespace `teleport`.
 - [../flows/rendered-manifests.md](../flows/rendered-manifests.md) explains how the config reaches the cluster.
@@ -63,6 +63,8 @@ Only the auth pod uses AWS. The config puts the annotation `eks.amazonaws.com/ro
 
 - Teleport uses raw TCP and has no Cloudflare proxy, because `kubectl` must work directly. Evidence: statement from the user, 2026-12-03.
 - Teleport has a dedicated port, because the `cloudflare-ingress` firewall limits port 443 to Cloudflare and a Hetzner Load Balancer costs too much. Evidence: statement from the user, 2026-12-03.
+- external-dns creates the Teleport records, not Terraform. This keeps the config in Kubernetes and not spread across Terraform and Kubernetes, which makes a migration easier. Evidence: statement from the user, 2026-12-05.
+- The wildcard record serves Teleport app access names, such as `aws.teleport.fergal.website`. Evidence: statement from the user, 2026-12-05.
 - Teleport uses DynamoDB and S3 and no PersistentVolume. Evidence: statement from the user, 2026-12-03.
 - Terraform owns the AWS resources. Evidence: statement from the user, 2026-12-03.
 - The runtime configuration is in a separate chart with literal templates, to keep it simple. Evidence: statement from the user, 2026-12-03. The chart has values only for the `teleport-kube-agent` subchart. Evidence: statement from the user, 2026-12-04.
@@ -76,6 +78,10 @@ Only the auth pod uses AWS. The config puts the annotation `eks.amazonaws.com/ro
 
 - The role ARN in the ServiceAccount annotation in `compute/deployments/management/teleport-cluster/values.yaml` is a literal. It follows the default name of `pod-role`. Change it with the namespace, the service account or the cluster short name.
 - `clusterName` cannot change after the first start.
+- The external-dns config sets `--cloudflare-proxied` for all records. The annotation `external-dns.alpha.kubernetes.io/cloudflare-proxied: "false"` on `teleport-cluster-public` overrides it. Without the annotation, Cloudflare proxies the Teleport records and `kubectl` through Teleport fails.
+- The hostnames are in the annotation on `teleport-cluster-public`. Change them with `clusterName` and `publicAddr`.
+- external-dns writes a TXT owner record for each name. For a wildcard name, the TXT name contains `*`, and Cloudflare can reject it. The external-dns config sets `--txt-wildcard-replacement=wildcard`, so the TXT name of the wildcard record is `a-wildcard.teleport.fergal.website`. Evidence: `registry/txt.go` of external-dns v0.20.0.
+- external-dns does not take over a record that it does not own. A record that another tool created must be deleted before external-dns can create it.
 - The GitHub OAuth app and its secret are not in Terraform.
 - The port is in four places that must agree: `publicAddr`, the public Service, the firewall rule and the OAuth callback URL. The callback URL is in the `teleport-config` chart.
 - The `teleport-config` Application can sync before the `teleport-cluster` Application installs the CRDs. The sync retry of the ApplicationSet covers this. See [render-deployments.md](render-deployments.md).
