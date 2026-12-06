@@ -134,6 +134,26 @@ data "aws_iam_policy_document" "ack_iam_controller" {
     ]
     resources = [local.ack_iam_oidc_provider_arns]
   }
+
+  # ACK resource adoption is on by default. Without this statement, a user of
+  # ACK objects could adopt and delete the providers that the platform needs.
+  # The GitHub provider is in cloud/aws/platform/bootstrap/github-actions.tf.
+  statement {
+    sid    = "ProtectPlatformOIDCProviders"
+    effect = "Deny"
+    actions = [
+      "iam:DeleteOpenIDConnectProvider",
+      "iam:AddClientIDToOpenIDConnectProvider",
+      "iam:RemoveClientIDFromOpenIDConnectProvider",
+      "iam:UpdateOpenIDConnectProviderThumbprint",
+      "iam:TagOpenIDConnectProvider",
+      "iam:UntagOpenIDConnectProvider",
+    ]
+    resources = [
+      format("arn:aws:iam::%s:oidc-provider/token.actions.githubusercontent.com", module.meta.aws_account_ids[local.auth_aws_account]),
+      data.aws_ssm_parameter.management_oidc_provider_arn.value,
+    ]
+  }
 }
 
 module "ack_iam_controller_role" {
