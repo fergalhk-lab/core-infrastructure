@@ -37,8 +37,10 @@ resource "aws_iam_policy" "k8s_workload_boundary" {
 }
 
 locals {
-  ack_iam_role_arns   = format("arn:aws:iam::%s:role/k8s/*", module.meta.aws_account_ids[local.auth_aws_account])
-  ack_iam_policy_arns = format("arn:aws:iam::%s:policy/k8s/*", module.meta.aws_account_ids[local.auth_aws_account])
+  ack_iam_role_arns          = format("arn:aws:iam::%s:role/k8s/*", module.meta.aws_account_ids[local.auth_aws_account])
+  ack_iam_policy_arns        = format("arn:aws:iam::%s:policy/k8s/*", module.meta.aws_account_ids[local.auth_aws_account])
+  # An OIDC provider ARN has no path, so the controller can manage every OIDC provider in the account.
+  ack_iam_oidc_provider_arns = format("arn:aws:iam::%s:oidc-provider/*", module.meta.aws_account_ids[local.auth_aws_account])
 }
 
 data "aws_iam_policy_document" "ack_iam_controller" {
@@ -113,6 +115,44 @@ data "aws_iam_policy_document" "ack_iam_controller" {
       "iam:UntagPolicy",
     ]
     resources = [local.ack_iam_policy_arns]
+  }
+
+  # capi-bootstrapper creates an ACK OpenIDConnectProvider for each workload cluster.
+  statement {
+    sid    = "ManageOIDCProviders"
+    effect = "Allow"
+    actions = [
+      "iam:CreateOpenIDConnectProvider",
+      "iam:GetOpenIDConnectProvider",
+      "iam:DeleteOpenIDConnectProvider",
+      "iam:AddClientIDToOpenIDConnectProvider",
+      "iam:RemoveClientIDFromOpenIDConnectProvider",
+      "iam:UpdateOpenIDConnectProviderThumbprint",
+      "iam:TagOpenIDConnectProvider",
+      "iam:UntagOpenIDConnectProvider",
+      "iam:ListOpenIDConnectProviderTags",
+    ]
+    resources = [local.ack_iam_oidc_provider_arns]
+  }
+
+  # ACK resource adoption is on by default. Without this statement, a user of
+  # ACK objects could adopt and delete the providers that the platform needs.
+  # The GitHub provider is in cloud/aws/platform/bootstrap/github-actions.tf.
+  statement {
+    sid    = "ProtectPlatformOIDCProviders"
+    effect = "Deny"
+    actions = [
+      "iam:DeleteOpenIDConnectProvider",
+      "iam:AddClientIDToOpenIDConnectProvider",
+      "iam:RemoveClientIDFromOpenIDConnectProvider",
+      "iam:UpdateOpenIDConnectProviderThumbprint",
+      "iam:TagOpenIDConnectProvider",
+      "iam:UntagOpenIDConnectProvider",
+    ]
+    resources = [
+      format("arn:aws:iam::%s:oidc-provider/token.actions.githubusercontent.com", module.meta.aws_account_ids[local.auth_aws_account]),
+      data.aws_ssm_parameter.management_oidc_provider_arn.value,
+    ]
   }
 }
 
