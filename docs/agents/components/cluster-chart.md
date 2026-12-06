@@ -46,7 +46,7 @@ The CRDs come from the CAPI providers that the `cluster-api-operator` chart inst
 - Commit 969ddf4 created the chart and `cluster-test.yaml` together. Its subject is "deploy hetzner cluster via cluster api (#56)".
 - The CAPI objects moved from `v1beta1` to `v1beta2` to remove a persistent Argo CD diff. The `v1beta1` form and the values that the server normalizes caused the diff. Evidence: statement from the user, 2026-12-03.
 - The nodes use a pinned Packer image. Node start is then fast, deterministic and independent of external repositories. Evidence: statement from the user, 2026-12-04.
-- Each cluster uses a public service account issuer from `oidcIssuer.hostname`. The reason is IRSA roles in a later change. The value is required and has no default, so two releases cannot share one issuer. Evidence: statement from the user, 2026-12-06.
+- Each cluster uses a public service account issuer from `oidcIssuer.hostname`. The reason is IRSA roles in a later change. The value is required and has no default, so two releases do not share a default issuer by accident. Evidence: statement from the user, 2026-12-06.
 - Unknown. Why the kubeadm templates repeat the same kubelet arguments.
 
 ## Gotchas
