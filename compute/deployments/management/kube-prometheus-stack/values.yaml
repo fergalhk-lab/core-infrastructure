@@ -71,9 +71,9 @@ kube-prometheus-stack:
       resources:
         requests:
           cpu: 75m
-          memory: 1Gi
+          memory: 1408Mi
         limits:
-          memory: 1Gi
+          memory: 1408Mi
 
   # kube-state-metrics and node-exporter are enabled by default.
   # The chart creates ServiceMonitors for both automatically.
