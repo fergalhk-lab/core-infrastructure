@@ -18,9 +18,9 @@ cluster-api-operator:
             resources:
               requests:
                 cpu: 30m
-                memory: 48Mi
+                memory: 64Mi
               limits:
-                memory: 48Mi
+                memory: 64Mi
 
   bootstrap:
     kubeadm:
@@ -46,9 +46,9 @@ cluster-api-operator:
             resources:
               requests:
                 cpu: 10m
-                memory: 48Mi
+                memory: 64Mi
               limits:
-                memory: 48Mi
+                memory: 64Mi
 
   infrastructure:
     hetzner:
