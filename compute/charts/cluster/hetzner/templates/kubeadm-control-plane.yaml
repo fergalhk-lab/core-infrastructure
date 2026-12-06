@@ -1,3 +1,4 @@
+{{- $issuerHost := required "oidcIssuer.hostname is required: give the public issuer hostname, with no scheme and no path" (.Values.oidcIssuer | default dict).hostname }}
 apiVersion: controlplane.cluster.x-k8s.io/v1beta2
 kind: KubeadmControlPlane
 metadata:
@@ -47,6 +48,10 @@ spec:
           value: X-Remote-Group
         - name: requestheader-username-headers
           value: X-Remote-User
+        - name: service-account-issuer
+          value: https://{{ $issuerHost }}
+        - name: service-account-jwks-uri
+          value: https://{{ $issuerHost }}/openid/v1/jwks
         - name: service-account-key-file
           value: /etc/kubernetes/pki/sa.pub
         - name: service-account-lookup
