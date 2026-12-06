@@ -75,6 +75,7 @@ ArgoCD reads `k8s-deployments` with the repo credentials that the ArgoCD chart c
 - Unknown. Why `preserveResourcesOnDeletion` is true. The specification gives the effect only.
 - The manual cutover of commit d8635f1 is complete. The user deleted the old ApplicationSet and the `legacy/` directory in `k8s-deployments` by hand. Evidence: statement from the user, 2026-11-28.
 - Each pod that `compute/deployments/` puts in a cluster must have a CPU request, a memory request and a memory limit. Evidence: statement from the user, 2026-12-03.
+- Each memory request is sized so that the peak RSS over 2 days is 70% of the request. The peak RSS over 7 days is the floor, and 32Mi is the minimum. A container with an OOM kill gets twice its old size. The memory limit equals the request. Evidence: statements from the user, 2026-12-06.
 - The `flannel` init containers `install-cni-plugin` and `install-cni` are an accepted exception, because the chart has no value key for their resources. Evidence: statement from the user, 2026-12-03.
 - The proxy init container `wait-auth-update` of the `teleport-cluster` chart is an accepted exception. The chart template fixes its resources, including a CPU limit, and has no value key for them. Evidence: statement from the user, 2026-12-03.
 - `compute/deployments/`, `compute/charts/` and `compute/cluster-bootstrap/` are below `compute/`, which continues the layout by domain of #103. Evidence: statements from the user, 2026-12-04.
