@@ -38,17 +38,17 @@ kube-prometheus-stack:
     resources:
       requests:
         cpu: 50m
-        memory: 256Mi
+        memory: 192Mi
       limits:
-        memory: 256Mi
+        memory: 192Mi
 
     sidecar:
       resources:
         requests:
           cpu: 5m
-          memory: 128Mi
+          memory: 112Mi
         limits:
-          memory: 128Mi
+          memory: 112Mi
 
   # AlertManager disabled — no alerting configured yet.
   alertmanager:
@@ -81,9 +81,9 @@ kube-prometheus-stack:
     resources:
       requests:
         cpu: 10m
-        memory: 64Mi
+        memory: 32Mi
       limits:
-        memory: 64Mi
+        memory: 32Mi
 
   # prometheus-node-exporter is the sub-chart name; resources go here, not under nodeExporter:
   prometheus-node-exporter:
@@ -98,9 +98,9 @@ kube-prometheus-stack:
     resources:
       requests:
         cpu: 10m
-        memory: 64Mi
+        memory: 32Mi
       limits:
-        memory: 64Mi
+        memory: 32Mi
     admissionWebhooks:
       patch:
         resources:

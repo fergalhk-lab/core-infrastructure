@@ -23,6 +23,6 @@ external-dns:
   resources:
     requests:
       cpu: 10m
-      memory: 48Mi
+      memory: 32Mi
     limits:
-      memory: 48Mi
+      memory: 32Mi

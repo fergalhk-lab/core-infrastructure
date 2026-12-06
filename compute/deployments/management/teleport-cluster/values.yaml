@@ -32,17 +32,17 @@ teleport-cluster:
     resources:
       requests:
         cpu: 10m
-        memory: 128Mi
+        memory: 48Mi
       limits:
-        memory: 128Mi
+        memory: 48Mi
   # Only the auth pod gets the AWS credentials.
   auth:
     resources:
       requests:
         cpu: 50m
-        memory: 512Mi
+        memory: 224Mi
       limits:
-        memory: 512Mi
+        memory: 224Mi
     annotations:
       serviceAccount:
         eks.amazonaws.com/role-arn: arn:aws:iam::740994137039:role/k8s-mgmt-teleport-teleport-cluster
@@ -52,6 +52,6 @@ teleport-cluster:
     resources:
       requests:
         cpu: 25m
-        memory: 256Mi
+        memory: 128Mi
       limits:
-        memory: 256Mi
+        memory: 128Mi

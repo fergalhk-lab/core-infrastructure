@@ -39,9 +39,9 @@ argo-cd:
     resources:
       requests:
         cpu: 135m
-        memory: 2Gi
+        memory: 1280Mi
       limits:
-        memory: 2Gi
+        memory: 1280Mi
     # Prevent excessive memory usage during big syncs
     extraArgs:
       - --status-processors=2
@@ -51,9 +51,9 @@ argo-cd:
     resources:
       requests:
         cpu: 5m
-        memory: 64Mi
+        memory: 48Mi
       limits:
-        memory: 64Mi
+        memory: 48Mi
 
   redisSecretInit:
     resources:
@@ -75,9 +75,9 @@ argo-cd:
     resources:
       requests:
         cpu: 20m
-        memory: 256Mi
+        memory: 80Mi
       limits:
-        memory: 256Mi
+        memory: 80Mi
     ingress:
       enabled: true
       ingressClassName: traefik

@@ -3,9 +3,9 @@ crds:
 resources:
   requests:
     cpu: 10m
-    memory: 64Mi
+    memory: 48Mi
   limits:
-    memory: 64Mi
+    memory: 48Mi
 webhook:
   resources:
     requests:
