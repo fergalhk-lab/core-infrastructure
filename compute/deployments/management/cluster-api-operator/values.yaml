@@ -3,10 +3,10 @@ cluster-api-operator:
     manager:
       requests:
         cpu: 10m
-        memory: 256Mi
+        memory: 112Mi
       limits:
         cpu: null
-        memory: 256Mi
+        memory: 112Mi
 
   core:
     cluster-api:
@@ -18,9 +18,9 @@ cluster-api-operator:
             resources:
               requests:
                 cpu: 30m
-                memory: 128Mi
+                memory: 64Mi
               limits:
-                memory: 128Mi
+                memory: 64Mi
 
   bootstrap:
     kubeadm:
@@ -32,9 +32,9 @@ cluster-api-operator:
             resources:
               requests:
                 cpu: 10m
-                memory: 128Mi
+                memory: 48Mi
               limits:
-                memory: 128Mi
+                memory: 48Mi
 
   controlPlane:
     kubeadm:
@@ -46,9 +46,9 @@ cluster-api-operator:
             resources:
               requests:
                 cpu: 10m
-                memory: 128Mi
+                memory: 64Mi
               limits:
-                memory: 128Mi
+                memory: 64Mi
 
   infrastructure:
     hetzner:
@@ -60,6 +60,6 @@ cluster-api-operator:
             resources:
               requests:
                 cpu: 10m
-                memory: 96Mi
+                memory: 32Mi
               limits:
-                memory: 96Mi
+                memory: 32Mi

@@ -27,9 +27,9 @@ teleport-kube-agent:
   resources:
     requests:
       cpu: 25m
-      memory: 256Mi
+      memory: 80Mi
     limits:
-      memory: 256Mi
+      memory: 80Mi
   annotations:
     serviceAccount:
       eks.amazonaws.com/role-arn: arn:aws:iam::740994137039:role/k8s-mgmt-teleport-teleport-kube-agent

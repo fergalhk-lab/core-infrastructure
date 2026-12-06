@@ -9,7 +9,7 @@ services:
       tag: "6c000a4a294d569daba36e305e2023215926ce7d"
     resources:
       cpu: "20m"
-      memory: "64Mi"
+      memory: "32Mi"
     command: ["/usr/local/bin/billsplit"]
     iamRoleARN: "arn:aws:iam::740994137039:role/k8s-mgmt-billsplit"
     env: &env
