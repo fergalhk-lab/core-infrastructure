@@ -18,6 +18,8 @@ external-dns:
   sources:
     - service
     - ingress
+    # capi-bootstrapper creates a DNSEndpoint for the issuer hostname of each workload cluster.
+    - crd
   resources:
     requests:
       cpu: 10m
