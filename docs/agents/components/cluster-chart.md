@@ -7,7 +7,7 @@ sources:
 
 ## Purpose
 
-The chart in `compute/charts/cluster/hetzner/` describes one workload cluster on Hetzner Cloud as Cluster API objects. The config `compute/deployments/clusters/dev-main-01/config.yaml` deploys the chart.
+The chart in `compute/charts/cluster/hetzner/` describes one workload cluster on Hetzner Cloud as Cluster API objects. No config deploys the chart now. Commit a82446a removed the last one, `compute/deployments/clusters/dev-main-01/`.
 
 ## How it works
 
@@ -26,6 +26,8 @@ The Kubernetes version, the image build time, the replica counts and the machine
 
 The names of the two `HCloudMachineTemplate` objects and of the `KubeadmConfigTemplate` end with `image.buildTime`. The `KubeadmControlPlane` and the `MachineDeployment` refer to them by these names. Each image build thus gets its own set of templates. An old MachineSet keeps the templates of its own revision.
 
+The `KubeadmControlPlane` sets the API server arguments `service-account-issuer` and `service-account-jwks-uri` from the value `oidcIssuer.hostname`. The issuer is `https://<hostname>`. The JWKS URI is `https://<hostname>/openid/v1/jwks`. The value is required, and `values.yaml` has no default. The render fails when the value is missing.
+
 The CRDs come from the CAPI providers that the `cluster-api-operator` chart installs. See [../flows/cluster-bootstrap.md](../flows/cluster-bootstrap.md).
 
 ## Relationships
@@ -38,19 +40,23 @@ The CRDs come from the CAPI providers that the `cluster-api-operator` chart inst
 ## Intent
 
 - The chart is not dead code. Do not delete it. Evidence: statement from the user, 2026-11-28.
-- Commit b1405a1 ("chore: deploy dev cluster") added the consumer `compute/deployments/clusters/dev-main-01/config.yaml`.
+- Commit b1405a1 ("chore: deploy dev cluster") added the consumer `compute/deployments/clusters/dev-main-01/config.yaml`. Commit a82446a ("chore: remove cluster") removed it.
 - Two releases must be able to be in one namespace. For this reason, the names of the CAPI and CAPH objects include the release name. The ExternalSecret and its `Secret` do not. See the Gotchas. Evidence: statement from the user, 2026-12-03.
 - Commit 7dd64f9 removed the consumer, `cluster-test.yaml`. Its message is "rm cluster" and gives no reason.
 - Commit 969ddf4 created the chart and `cluster-test.yaml` together. Its subject is "deploy hetzner cluster via cluster api (#56)".
 - The CAPI objects moved from `v1beta1` to `v1beta2` to remove a persistent Argo CD diff. The `v1beta1` form and the values that the server normalizes caused the diff. Evidence: statement from the user, 2026-12-03.
 - The nodes use a pinned Packer image. Node start is then fast, deterministic and independent of external repositories. Evidence: statement from the user, 2026-12-04.
+- Each cluster uses a public service account issuer from `oidcIssuer.hostname`. The reason is IRSA roles in a later change. The value is required and has no default, so two releases cannot share one issuer. Evidence: statement from the user, 2026-12-06.
 - Unknown. Why the kubeadm templates repeat the same kubelet arguments.
 
 ## Gotchas
 
 - The SSH key name in `values.yaml` must exist in the Hetzner project.
+- A change to `oidcIssuer.hostname` replaces all control plane machines. The API server then rejects tokens with the old issuer, because the chart sets one issuer only.
+- The chart does not serve the discovery documents at `oidcIssuer.hostname`. Nothing creates the DNS record, the route or the IAM OIDC provider for a workload cluster yet.
+- Give `oidcIssuer.hostname` with no scheme and no path. The chart does not check the form. A value such as `https://x.example.com/` gives a wrong issuer.
 - Control plane and worker kubelet arguments differ in `max-pods`. Check both templates when you change one.
-- `hcloudNetwork` is disabled and the control plane endpoint host is empty. At creation, Argo CD writes `host: ""`. The provider then fills the host. Argo CD ignores this field, so a later sync does not write `""` back. See the `HetznerCluster` entry in `compute/deployments/management/argocd/values.yaml`. The ignore rule has this effect only with the sync option `RespectIgnoreDifferences=true`. For this reason, each cluster config must set `syncOptions.respectIgnoreDifferences: true`. `compute/deployments/clusters/dev-main-01/config.yaml` is the example. See [render-deployments.md](render-deployments.md).
+- `hcloudNetwork` is disabled and the control plane endpoint host is empty. At creation, Argo CD writes `host: ""`. The provider then fills the host. Argo CD ignores this field, so a later sync does not write `""` back. See the `HetznerCluster` entry in `compute/deployments/management/argocd/values.yaml`. The ignore rule has this effect only with the sync option `RespectIgnoreDifferences=true`. For this reason, each cluster config must set `syncOptions.respectIgnoreDifferences: true`. See [render-deployments.md](render-deployments.md).
 - The cluster Applications use `RespectIgnoreDifferences=true`. Thus a change to `spec.data` of the `hetzner` ExternalSecret possibly does not reach an existing cluster. A new `hetznerProject` is such a change. To apply it, delete the ExternalSecret and let Argo CD create it again. This effect is inferred from the Argo CD source and was not tested on a cluster.
 - Write each value in the form that the API server returns, or Argo CD shows a diff. Durations take the normalized form, for example `3m0s` and not `180s`. The `MachineHealthCheck` timeouts are integer seconds. The `timeout` of a remediation template is a duration. `extraArgs` and `kubeletExtraArgs` are lists of `name` and `value`.
 - When a machine gets no node, read `/var/log/cloud-init-output.log` on the machine to find the failed step.
