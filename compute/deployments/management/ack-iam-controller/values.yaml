@@ -4,6 +4,7 @@ reconcile:
   resources:
     - Role
     - Policy
+    - OpenIDConnectProvider
 resources:
   requests:
     cpu: 10m
