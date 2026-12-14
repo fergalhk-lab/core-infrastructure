@@ -181,6 +181,79 @@ YAML
   assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
 }
 
+@test "env with fromAWSSecretsManager and a second source fails" {
+  cat >"$OVERLAY" <<YAML
+services:
+  - name: web
+$(service_yaml)
+    env:
+      - {name: A, rawValue: x, fromAWSSecretsManager: {secret: s}}
+YAML
+  assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
+}
+
+@test "fromAWSSecretsManager without secret fails" {
+  cat >"$OVERLAY" <<YAML
+services:
+  - name: web
+$(service_yaml)
+    env:
+      - {name: A, fromAWSSecretsManager: {key: k}}
+YAML
+  assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
+}
+
+@test "fromAWSSecretsManager with an unknown key fails" {
+  cat >"$OVERLAY" <<YAML
+services:
+  - name: web
+$(service_yaml)
+    env:
+      - {name: A, fromAWSSecretsManager: {secret: s, version: v}}
+YAML
+  assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
+}
+
+@test "fromAWSSecretsManager with an empty secret fails" {
+  cat >"$OVERLAY" <<YAML
+services:
+  - name: web
+$(service_yaml)
+    env:
+      - {name: A, fromAWSSecretsManager: {secret: ""}}
+YAML
+  assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
+}
+
+@test "fromAWSSecretsManager with an empty key fails" {
+  cat >"$OVERLAY" <<YAML
+services:
+  - name: web
+$(service_yaml)
+    env:
+      - {name: A, fromAWSSecretsManager: {secret: s, key: ""}}
+YAML
+  assert_schema_rejects full full --values "$BASE" --values "$OVERLAY"
+}
+
+@test "generated secret name that equals an AWS Secrets Manager secret name fails" {
+  cat >"$OVERLAY" <<YAML
+services:
+  - name: web
+$(service_yaml)
+    env:
+      - {name: A, fromAWSSecretsManager: {secret: s}}
+generatedSecrets:
+  - {name: web-aws-secrets-manager, length: 8}
+YAML
+  assert_render_fails 'generated secret name "web-aws-secrets-manager" equals the AWS Secrets Manager secret of workload "web"' full full --values "$BASE" --values "$OVERLAY"
+}
+
+@test "workload without fromAWSSecretsManager renders no ExternalSecret for it" {
+  render_json full full "$BATS_TEST_TMPDIR/out.json" --values "$BASE"
+  jq -e 'length > 0 and all(.metadata.name | endswith("-aws-secrets-manager") | not)' "$BATS_TEST_TMPDIR/out.json"
+}
+
 @test "ingress path with prefix and literal fails" {
   cat >"$OVERLAY" <<YAML
 services:

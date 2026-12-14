@@ -1,0 +1,59 @@
+services:
+  - name: web
+    image:
+      repository: reg/web
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    env:
+      - name: A
+        rawValue: x
+      - name: B
+        fromAWSSecretsManager:
+          secret: apikeys/one
+          key: client_id
+      - name: C
+        fromAWSSecretsManager:
+          secret: apikeys/one
+          key: client_secret
+      - name: D
+        fromSecret:
+          name: s
+          key: k
+  - name: plain
+    image:
+      repository: reg/web
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    env:
+      - name: A
+        rawValue: x
+initJobs:
+  - name: seed
+    image:
+      repository: reg/web
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    env:
+      - name: B
+        fromAWSSecretsManager:
+          secret: apikeys/two
+cronJobs:
+  - name: job
+    image:
+      repository: reg/web
+      tag: "1.0.0"
+    resources:
+      cpu: 100m
+      memory: 128Mi
+    schedule: "0 * * * *"
+    env:
+      - name: B
+        fromAWSSecretsManager:
+          secret: apikeys/two
+          key: token

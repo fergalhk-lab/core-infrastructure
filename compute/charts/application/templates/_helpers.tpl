@@ -28,11 +28,21 @@ labels:
 {{- end -}}
 
 {{/*
+Prints the name of the ExternalSecret and of its target Secret for the
+fromAWSSecretsManager env entries of a workload.
+Argument: a workload entry
+*/}}
+{{- define "application.awsSecretsManagerName" -}}
+{{- printf "%s-aws-secrets-manager" .name -}}
+{{- end -}}
+
+{{/*
 Prints the env list of a container.
 Argument: a workload entry. Prints nothing when the list is empty.
 */}}
 {{- define "application.env" -}}
 {{- $env := list -}}
+{{- $w := . -}}
 {{- range .env | default list -}}
   {{- if hasKey . "rawValue" -}}
     {{- $e := dict "name" .name -}}
@@ -44,6 +54,8 @@ Argument: a workload entry. Prints nothing when the list is empty.
     {{- $env = append $env (dict "name" .name "valueFrom" (dict "secretKeyRef" (dict "name" .fromGeneratedSecret "key" "password"))) -}}
   {{- else if hasKey . "fromSecret" -}}
     {{- $env = append $env (dict "name" .name "valueFrom" (dict "secretKeyRef" (dict "name" .fromSecret.name "key" .fromSecret.key))) -}}
+  {{- else if hasKey . "fromAWSSecretsManager" -}}
+    {{- $env = append $env (dict "name" .name "valueFrom" (dict "secretKeyRef" (dict "name" (include "application.awsSecretsManagerName" $w) "key" .name))) -}}
   {{- end -}}
 {{- end -}}
 {{- if $env -}}
@@ -159,5 +171,13 @@ Argument: $
 {{- range .Values.generatedSecrets | default list -}}
   {{- if hasKey $secrets .name -}}{{- fail (printf "duplicate generated secret name %q" .name) -}}{{- end -}}
   {{- $_ := set $secrets .name true -}}
+{{- end -}}
+{{- range (concat (.Values.services | default list) (.Values.initJobs | default list) (.Values.cronJobs | default list)) -}}
+  {{- $w := . -}}
+  {{- range .env | default list -}}
+    {{- if and (hasKey . "fromAWSSecretsManager") (hasKey $secrets (include "application.awsSecretsManagerName" $w)) -}}
+      {{- fail (printf "generated secret name %q equals the AWS Secrets Manager secret of workload %q" (include "application.awsSecretsManagerName" $w) $w.name) -}}
+    {{- end -}}
+  {{- end -}}
 {{- end -}}
 {{- end -}}
