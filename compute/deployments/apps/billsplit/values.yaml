@@ -6,7 +6,7 @@ services:
   - name: billsplit
     image: &image
       repository: 740994137039.dkr.ecr.eu-west-1.amazonaws.com/apps/billsplit
-      tag: "6c000a4a294d569daba36e305e2023215926ce7d"
+      tag: "688b9b00f3f4f5780f7bdcb3cd1fac06f7c813fd"
     resources:
       cpu: "20m"
       memory: "32Mi"
@@ -23,6 +23,10 @@ services:
         rawValue: "720h"
       - name: JWT_SECRET
         fromGeneratedSecret: jwt-signing
+      - name: GOOGLE_CLIENT_ID
+        fromAWSSecretsManager:
+          secret: apikeys/google-auth-clients/billsplit
+          key: client_id
     ingress:
       port: 8080
       public:

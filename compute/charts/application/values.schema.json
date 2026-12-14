@@ -143,7 +143,8 @@
         "oneOf": [
           { "required": ["rawValue"] },
           { "required": ["fromGeneratedSecret"] },
-          { "required": ["fromSecret"] }
+          { "required": ["fromSecret"] },
+          { "required": ["fromAWSSecretsManager"] }
         ],
         "properties": {
           "name": { "type": "string" },
@@ -155,6 +156,15 @@
             "required": ["name", "key"],
             "properties": {
               "name": { "type": "string", "minLength": 1 },
+              "key": { "type": "string", "minLength": 1 }
+            }
+          },
+          "fromAWSSecretsManager": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["secret"],
+            "properties": {
+              "secret": { "type": "string", "minLength": 1 },
               "key": { "type": "string", "minLength": 1 }
             }
           }
