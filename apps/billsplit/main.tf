@@ -19,6 +19,38 @@ resource "aws_s3_bucket_public_access_block" "billsplit_live" {
   restrict_public_buckets = true
 }
 
+resource "aws_s3_bucket_versioning" "billsplit_live" {
+  bucket = aws_s3_bucket.billsplit_live.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "billsplit_live" {
+  bucket = aws_s3_bucket.billsplit_live.id
+
+  depends_on = [aws_s3_bucket_versioning.billsplit_live]
+
+  rule {
+    id     = "expire-old-versions"
+    status = "Enabled"
+
+    filter {
+      prefix = ""
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 7
+    }
+
+    # S3 removes a delete marker when no noncurrent version of the object remains.
+    expiration {
+      expired_object_delete_marker = true
+    }
+  }
+}
+
 resource "aws_iam_role_policy" "billsplit_s3" {
   name = "billsplit-s3"
   role = module.billsplit_role.role_name
