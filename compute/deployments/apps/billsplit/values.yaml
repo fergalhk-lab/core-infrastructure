@@ -6,7 +6,7 @@ services:
   - name: billsplit
     image: &image
       repository: 740994137039.dkr.ecr.eu-west-1.amazonaws.com/apps/billsplit
-      tag: "80ab444524c97b29a2f62579312b109ebdd9e09a"
+      tag: "5a1c9afd0e6491d86eb9718d3b8dca956f180f58"
     resources:
       cpu: "20m"
       memory: "32Mi"
