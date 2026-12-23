@@ -27,6 +27,9 @@ services:
         fromAWSSecretsManager:
           secret: apikeys/google-auth-clients/billsplit
           key: client_id
+      - name: DEEPSEEK_API_KEY
+        fromAWSSecretsManager:
+          secret: apikeys/deepseek/billsplit-live
     ingress:
       port: 8080
       public:
